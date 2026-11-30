@@ -132,6 +132,14 @@
 		}
 
         
+        .ae-sec { border-left: 3px solid var(--c, #888); padding-left: 12px; margin: 16px 0 8px 0; }
+        .ae-h { color: var(--c, #ccc); font-weight: bold; margin: 0 0 6px 0; }
+        .ae-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 6px 0; }
+        .ae-pair { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 16px; margin: 8px 0; }
+        .ae-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; flex: 0 0 340px; max-width: 100%; padding-top: 4px; }
+        .ae-shot { display: none; width: 200px; aspect-ratio: 4 / 3; object-fit: contain; background: #000; border: 1px solid #666; border-radius: 3px; }
+        .ae-hint { color: #ffd24a; font-weight: bold; font-size: 0.95em; margin: 4px 0; }
+        .ae-more { font-size: 0.85em; color: #aaa; margin: 4px 0; }
         .menu-locked { opacity: 0.3 !important; pointer-events: none !important; }
         .mbtn { font-weight: bold; }
         .mbtn.cur { box-shadow: 0 0 10px currentColor; border-color: currentColor !important; background: #1f2630; }
@@ -656,15 +664,16 @@ if (authLocked) {
         <button onclick="send('ASQ_ON_OFF')" id="asqBtn">ASQ</button>
         <button id="sqResetBtn" onclick="send('FULL_ASQ_SQ_SYNC')" style="font-size:0.85em;">A/SQ Res.</button>
 
-        {% set apb = config.active_p_block if config.active_p_block in ('voice', 'custom', 'mode') else 'standard' %}
+        {% set apb = config.active_p_block if config.active_p_block in ('voice', 'custom', 'mode') else 'voice' %}
         <button type="button" class="pArrow" id="pArrL" aria-label="previous key set" onclick="pStep(-1)">&#8249;</button>
         <button type="button" class="pArrow" id="pArrR" aria-label="next key set" onclick="pStep(1)">&#8250;</button>
-        <div class="pblk{% if apb == 'standard' %} on{% endif %}" data-p="standard">
+        {# P1-P4 ausgeklammert (VOX-Gefahr), nicht geloescht:
+        <div class="pblk" data-p="standard">
             <button onclick="send('P1')" id="lbl-p1">P1 {{config.p1_label}}</button>
             <button onclick="send('P2')" id="lbl-p2">P2 {{config.p2_label}}</button>
             <button onclick="send('P3')" id="lbl-p3">P3 {{config.p3_label}}</button>
             <button onclick="send('P4')" id="lbl-p4">P4 {{config.p4_label}}</button>
-        </div>
+        </div> #}
         <div class="pblk{% if apb == 'voice' %} on{% endif %}" data-p="voice">
             <button onclick="send('VOICE_REC')" id="btn-rec" style="color: #ff3333;">REC</button>
             <button onclick="send('VOICE_PLAY')" id="btn-rplay" style="color: #00ff00;">RPLAY</button>
@@ -712,32 +721,74 @@ if (authLocked) {
 
         <p>Modular keys in the 4th row: 
                <select id="pBlockSelect" onchange="pSet(this.value)" style="background: #333; color: white; border: 1px solid #555; padding: 3px; border-radius: 3px;">
-                   <option value="standard" {% if apb == 'standard' %}selected{% endif %}>AMM-500 default (P1-P4)</option>
-                   <option value="voice" {% if config.active_p_block == 'voice' %}selected{% endif %}>QSO (REC/PLAY) CQ (REC/PLAY)</option>
+                   {# <option value="standard">AMM-500 default (P1-P4)</option> #}
+                   <option value="voice" {% if apb == 'voice' %}selected{% endif %}>QSO (REC/PLAY) CQ (REC/PLAY)</option>
                    <option value="mode" {% if config.active_p_block == 'mode' %}selected{% endif %}>Modulation (FM AM USB LSB)</option>
                    <option value="custom" {% if config.active_p_block == 'custom' %}selected{% endif %}>Custom terminal commands</option>
                </select>
         </p>
 
         <p>Multinorm bands: 
-            <select onchange="fetch('/api/cmd/SET_CURRENT_BAND?val=' + this.value).then(() => { setTimeout(() => location.reload(), 150); })" style="background: #333; color: white; border: 1px solid #555; padding: 3px; border-radius: 3px;">
+            <select {% if config.current_band == 'VFO' %}disabled title="Switch back to channel mode with the VFO key first"{% endif %} onchange="fetch('/api/cmd/SET_CURRENT_BAND?val=' + this.value).then(() => { setTimeout(() => location.reload(), 150); })" style="background: #333; color: white; border: 1px solid #555; padding: 3px; border-radius: 3px;">
                 <option value="EU" {% if config.current_band == 'EU' %}selected{% endif %}>EU (40 CH AM/FM/SSB)</option>
                 <option value="DE" {% if config.current_band == 'DE' %}selected{% endif %}>DE (80 CH FM / 40 CH AM/SSB)</option>
                 <option value="UK" {% if config.current_band == 'UK' %}selected{% endif %}>UK (40 CH EU / 40 CH UK-FM)</option>
                 <option value="PL" {% if config.current_band == 'PL' %}selected{% endif %}>PL (40 CH -5kHz AM/FM / 40 CH EU SSB)</option>
                 <option value="IN" {% if config.current_band == 'IN' %}selected{% endif %}>IN (27 CH AM/FM/SSB)</option>
                 <option value="EC" {% if config.current_band == 'EC' %}selected{% endif %}>EC (40 CH FM)</option>
-                <option value="VFO" {% if config.current_band == 'VFO' %}selected{% endif %}>VFO (VFO HAM)</option>
+                {% if config.current_band == 'VFO' %}<option value="VFO" selected>VFO mode (last band: {{ config.last_cb_band or 'EU' }})</option>{% endif %}
 
             </select>
         </p>
 
-        <div class="pset{% if apb == 'standard' %} on{% endif %}" data-p="standard">
+        <div class="ae-sec" style="--c:#4cd964;">
+            <p class="ae-h">VFO key (channel mode &harr; VFO)</p>
+            <div class="ae-row"><button type="button" id="vfoBtn" onclick="vfoToggle()" style="font-weight:bold;">{{ 'VFO > CH' if config.current_band == 'VFO' else 'CH > VFO' }}</button>
+                <span id="vfo_msg" class="ae-hint">Switches radio and WebUI together and forces channel 01 or 27.555 MHz. Uses radio key P4 (set to VFO below). About 5 s.</span></div>
+        </div>
+
+        <div class="ae-sec" style="--c:#17c3b2;">
+            <p class="ae-h">Radio key P4 and firmware</p>
+            <div class="ae-pair">
+                <div class="ae-ctl"><span>P4 is currently set to</span>
+                    <select id="pkey_cur">{% for n in ['OFF','MUTE','MODE','VOX','EMG','ASQ','DW','CT-DC','VFO','SCAN/SKIP','CLARIF'] %}<option value="{{loop.index0}}" {% if loop.index0 == ((config.pkey_ring or {}).get('P4', 0)) %}selected{% endif %}>{{n}}</option>{% endfor %}</select></div>
+                <img id="p4_img" class="ae-shot" alt="P4 on the radio display">
+            </div>
+            <div class="ae-pair">
+                <div class="ae-ctl"><span>Firmware (LCD Soft Ver)</span>
+                    <select id="pkey_model"><option value="new" {% if config.pkey_fw != 'old' %}selected{% endif %}>V 1.12</option><option value="old" {% if config.pkey_fw == 'old' %}selected{% endif %}>V 1.1</option></select></div>
+                <img id="fw_img" class="ae-shot" alt="Firmware on the radio display">
+            </div>
+            <div class="ae-row">
+                <button type="button" class="camread" style="display:none" id="fw_btn" onclick="fwDetect()">Status check (camera)</button>
+                <button type="button" id="pkey_btn" onclick="pkeyAssign()">Set P4 to VFO</button></div>
+            <p id="pkey_msg" class="ae-hint">Status check photographs both displays (about 40 s): read the values from the pictures and set the selections. "Set P4 to VFO" then drives the radio menu (about 8 s).</p>
+            <details class="ae-more"><summary>Notes</summary>Set "currently set to" to what P4 does now (factory: OFF). From OFF the list is only stepped to the right, identical on old and new firmware. Needs mic type TYPE2, and the radio must be in HF mode (power on while holding FUNC, then choose HF mode). Do not touch the radio while the menu is driven. The radio gives no feedback: check the display afterwards.</details>
+        </div>
+
+        <div class="ae-sec camread" style="--c:#b388ff; display:none;">
+            <p class="ae-h">Display check and VFO step (camera)</p>
+            <div class="ae-row"><button type="button" id="dc_btn" onclick="dcRun()">Check display</button>
+                <span id="dc_msg" class="ae-hint">VFO mode, channel mode or menu? Only reads the display, no keys are pressed. 10 to 30 s.</span></div>
+            <div class="ae-pair">
+                <div class="ae-ctl"><span>VFO step on the radio</span>
+                    <select id="vs_cur" onchange="vsSync()">{% for n in ['10 Hz','100 Hz','1 kHz','5 kHz','10 kHz','100 kHz','1 MHz'] %}<option value="{{loop.index0}}" {% if loop.index0 == (config.vfo_step_idx or 0) %}selected{% endif %}>{{n}}</option>{% endfor %}</select>
+                    <button type="button" id="vs_read_btn" onclick="vsRun(false)">Read (camera)</button></div>
+                <img id="vs_img" class="ae-shot" alt="VFO step on the radio display">
+            </div>
+            <div class="ae-row"><span>New step</span>
+                <select id="vs_to">{% for n in ['10 Hz','100 Hz','1 kHz','5 kHz','10 kHz','100 kHz','1 MHz'] %}<option value="{{loop.index0}}">{{n}}</option>{% endfor %}</select>
+                <button type="button" id="vs_set_btn" onclick="vsRun(true)">Set</button></div>
+            <p id="vs_msg" class="ae-hint">Read shows the radio display: choose what you see under "VFO step on the radio". Set then clicks to the new step (about 15 s, radio must be in HF mode).</p>
+        </div>
+
+        {# P-Tasten-Labels ausgeklammert:
+        <div class="pset" data-p="standard">
             <p>P1 Label: <input type="text" value="{{config.p1_label}}" onchange="setCfg('P1', this.value)" style="width:100px;"></p>
             <p>P2 Label: <input type="text" value="{{config.p2_label}}" onchange="setCfg('P2', this.value)" style="width:100px;"></p>
             <p>P3 Label: <input type="text" value="{{config.p3_label}}" onchange="setCfg('P3', this.value)" style="width:100px;"></p>
             <p>P4 Label: <input type="text" value="{{config.p4_label}}" onchange="setCfg('P4', this.value)" style="width:100px;"></p>
-        </div>
+        </div> #}
 
         <div class="pset{% if apb == 'custom' %} on{% endif %}" data-p="custom">
             <div style="border-left: 2px solid #00ff00; padding-left: 10px; margin: 10px 0;">
@@ -765,7 +816,7 @@ if (authLocked) {
         <p>Scan Speed (ms): <input type="number" id="scanSpeedInput" value="{{ config.scan_speed * 1000 | int }}" style="width: 70px;" onchange="send('SETSPEED_' + this.value)"> </p>
         <p>Scroll interval (ms): <input type="number" id="scrollIntervalInput" min="500" max="30000" step="100" value="{{ (config.scroll_interval_s * 1000) | int }}" style="width: 70px;" onchange="send('SETSCROLL_' + this.value)" title="Step time of the long-press channel scroll (S-SCAN / MW). Minimum 500 ms."> </p>
         <p>VFO freq. step: 
-            <select onchange="fetch('/api/cmd/SET_VFO_STEP?val=' + this.value)" style="background: #333; color: white; border: 1px solid #555; padding: 3px; border-radius: 3px;">
+            <select id="vfoStepSel" onchange="fetch('/api/cmd/SET_VFO_STEP?val=' + this.value)" style="background: #333; color: white; border: 1px solid #555; padding: 3px; border-radius: 3px;">
                 <option value="10" {% if config.vfo_step == 10 %}selected{% endif %}>10 Hz</option>
                 <option value="100" {% if config.vfo_step == 100 %}selected{% endif %}>100 Hz</option>
                 <option value="1000" {% if config.vfo_step == 1000 %}selected{% endif %}>1 kHz (Default)</option>
@@ -950,6 +1001,11 @@ if (authLocked) {
             </p>
             <p>Resolution:
                 <select id="camRes" onchange="camApply()" style="width:110px;"></select>
+            </p>
+            <p>Display read allowed:
+                <input type="checkbox" id="camRead" onchange="camApply()" title="Allows the server to operate the radio menu by itself and read the display with the camera (firmware detection, VFO step). Needs tesseract-ocr. Off by default.">
+                <span style="font-size:0.8em; color:#888;">server may drive the radio menu and read the display (needs tesseract-ocr)</span>
+                <br><span style="font-size:0.8em; color:#888;">Tips: resolution 1280x720. Aim the camera so the display fills about a third to half of the picture and the keys around the display are just readable. Text sharp, no pixel grid visible; closer is not better. In glare or with a visible pixel grid, dim the radio display.</span>
             </p>
             <p>Flip:
                 <label><input type="checkbox" id="camH" onchange="camApply()"> horizontal</label>
@@ -2042,7 +2098,7 @@ if (authLocked) {
             socket.on('connect', () => {
                 console.log("Socket.IO verbunden via: " + socket.io.engine.transport.name);
                 const vInd = document.getElementById('versionIndicator');
-                if (vInd) vInd.textContent = "V-271126 WHL";
+                if (vInd) vInd.textContent = "V-301126 VFK";
                 wfJoined = false; if (typeof wfSync === 'function') wfSync();   // nach (Neu-)Verbindung wieder anmelden
             });
 
@@ -2810,12 +2866,102 @@ if (authLocked) {
         });
     }
     function menuReassert() { menuRender(); modeRender(); }
+    let vfoBase = '{{ 'vfo' if config.current_band == 'VFO' else 'ch' }}';   // woraus geschaltet wird: WebUI-Zustand oder letzter Display-Check
+    function vfoLabel() { const b = document.getElementById('vfoBtn'); if (b) b.textContent = (vfoBase === 'vfo') ? 'VFO > CH' : 'CH > VFO'; }
+    function vfoToggle() {
+        const b = document.getElementById('vfoBtn'), msg = document.getElementById('vfo_msg');
+        b.disabled = true; msg.textContent = 'Switching ...';
+        fetch('/api/cmd/SET_VFO_TOGGLE?base=' + vfoBase).then(r => r.json()).then(d => {
+            if (d.VFO_TOGGLE_OK === false) { msg.textContent = d.MENU_NOTE || 'Refused.'; b.disabled = false; return; }
+            msg.textContent = 'Keys are being sent to the radio ...';
+            setTimeout(() => location.reload(), 1500);
+        }).catch(() => { msg.textContent = 'Request failed.'; b.disabled = false; });
+    }
+    function dcRun() {
+        const btn = document.getElementById('dc_btn'), msg = document.getElementById('dc_msg');
+        btn.disabled = true; msg.textContent = 'Starting ...';
+        const fin = d => { msg.textContent = d.MENU_NOTE || 'Done.'; btn.disabled = false; if (d.DC_STATE === 'vfo' || d.DC_STATE === 'channel') { vfoBase = (d.DC_STATE === 'vfo') ? 'vfo' : 'ch'; vfoLabel(); } };
+        const poll = () => {
+            fetch('/api/cmd/FW_STATUS').then(r => r.json()).then(d => {
+                if (d.FW_DONE) { fin(d); return; }
+                msg.textContent = (d.FW_PHASE || 'Working') + ' ... ' + (d.FW_PHASE_S || 0).toFixed(0) + ' s   (total ' + (d.FW_TOTAL_S || 0).toFixed(0) + ' s)';
+                setTimeout(poll, 500);
+            }).catch(() => { msg.textContent = 'Lost connection to the server.'; btn.disabled = false; });
+        };
+        fetch('/api/cmd/DISPLAY_CHECK').then(r => r.json()).then(d => { if (d.FW_DONE) { fin(d); return; } poll(); })
+            .catch(() => { msg.textContent = 'Request failed.'; btn.disabled = false; });
+    }
+    function vsSync() {
+        const idx = document.getElementById('vs_cur').value;
+        fetch('/api/cmd/VFOSTEP_SYNC?idx=' + idx).then(r => r.json()).then(d => {
+            if (d.VS_HZ) { const sel = document.getElementById('vfoStepSel'); if (sel) sel.value = String(d.VS_HZ); if (typeof vfoStepHz !== 'undefined') vfoStepHz = d.VS_HZ; }
+        }).catch(() => {});
+    }
+    function vsRun(doSet) {
+        const msg = document.getElementById('vs_msg'), b1 = document.getElementById('vs_read_btn'), b2 = document.getElementById('vs_set_btn');
+        const to = document.getElementById('vs_to').value, cur = document.getElementById('vs_cur').value;
+        if (!confirm('The radio menu will be operated automatically. Do not touch the radio. The radio must be in HF mode. Continue?')) return;
+        b1.disabled = b2.disabled = true; msg.textContent = 'Starting ...';
+        const fin = d => {
+            msg.textContent = d.MENU_NOTE || 'Done.';
+            if (d.VS_IMG) { const im = document.getElementById('vs_img'); im.src = d.VS_IMG; im.style.display = 'block'; }
+            if (d.VS_HZ) {
+                const sel = document.getElementById('vfoStepSel'); if (sel) sel.value = String(d.VS_HZ); if (typeof vfoStepHz !== 'undefined') vfoStepHz = d.VS_HZ;
+                if (doSet) document.getElementById('vs_cur').value = to;
+            }
+            b1.disabled = b2.disabled = false;
+        };
+        const poll = () => {
+            fetch('/api/cmd/FW_STATUS').then(r => r.json()).then(d => {
+                if (d.FW_DONE) { fin(d); return; }
+                msg.textContent = (d.FW_PHASE || 'Working') + ' ... ' + (d.FW_PHASE_S || 0).toFixed(0) + ' s   (total ' + (d.FW_TOTAL_S || 0).toFixed(0) + ' s)';
+                setTimeout(poll, 500);
+            }).catch(() => { msg.textContent = 'Lost connection to the server.'; b1.disabled = b2.disabled = false; });
+        };
+        fetch('/api/cmd/VFOSTEP?to=' + (doSet ? to : '') + '&from=' + (doSet ? cur : '')).then(r => r.json()).then(d => {
+            if (d.FW_DONE) { fin(d); return; }
+            poll();
+        }).catch(() => { msg.textContent = 'Request failed.'; b1.disabled = b2.disabled = false; });
+    }
+    function fwDetect() {
+        const btn = document.getElementById('fw_btn'), msg = document.getElementById('pkey_msg');
+        if (!confirm('The radio menu will be operated automatically (about 40 seconds): the firmware version display and the P4 key display are photographed. You read the pictures and choose the values. Do not touch the radio. Camera must be on and the radio must be in HF mode. Continue?')) return;
+        btn.disabled = true; msg.textContent = 'Starting ...';
+        const fin = d => {
+            msg.textContent = d.MENU_NOTE || 'Done.';
+                        if (d.FW_IMG) { const fi = document.getElementById('fw_img'); fi.src = d.FW_IMG; fi.style.display = 'block'; }
+            if (d.P4_IMG) { const im = document.getElementById('p4_img'); im.src = d.P4_IMG; im.style.display = 'block'; }
+            btn.disabled = false;
+        };
+        const poll = () => {
+            fetch('/api/cmd/FW_STATUS').then(r => r.json()).then(d => {
+                if (d.FW_DONE) { fin(d); return; }
+                msg.textContent = (d.FW_PHASE || 'Working') + ' ... ' + (d.FW_PHASE_S || 0).toFixed(0) + ' s   (total ' + (d.FW_TOTAL_S || 0).toFixed(0) + ' s)';
+                setTimeout(poll, 500);
+            }).catch(() => { msg.textContent = 'Lost connection to the server.'; btn.disabled = false; });
+        };
+        fetch('/api/cmd/FW_DETECT').then(r => r.json()).then(d => {
+            if (d.FW_DONE) { fin(d); return; }
+            poll();
+        }).catch(() => { msg.textContent = 'Request failed.'; btn.disabled = false; });
+    }
+    function pkeyAssign() {
+        const k = 'P4', cur = document.getElementById('pkey_cur').value;   // Taste fest P4
+        const btn = document.getElementById('pkey_btn'), msg = document.getElementById('pkey_msg');
+        if (!confirm('Radio menu will be operated automatically for about 8 seconds. Do not touch the radio. The radio must be in HF mode (FUNC held at power-on) and mic type TYPE2. Continue?')) return;
+        btn.disabled = true; msg.textContent = 'Running ... ' + k + ' -> VFO';
+        fetch('/api/cmd/PKEY_ASSIGN?key=' + k + '&from=' + cur + '&to=8&model=' + document.getElementById('pkey_model').value)
+            .then(r => r.json())
+            .then(d => { msg.textContent = d.MENU_NOTE || 'Done.'; if (d.PKEY_OK) { document.getElementById('pkey_cur').value = '8'; setTimeout(() => location.reload(), 2500); } })
+            .catch(() => { msg.textContent = 'Request failed.'; })
+            .finally(() => { btn.disabled = false; });
+    }
     function menuOpenClick() { menuOpeningUntil = Date.now() + 2300; menuRender(); send('MENU_OPEN'); }
     setInterval(() => { if (menuEnds || menuOpeningUntil) { if (menuEnds && Date.now() >= menuEnds) menuEnds = 0; menuRender(); } }, 250);
 
     // --- 4. Tastenreihe: Wischen oder Pfeile, gilt fuer alle Geraete (Server merkt sich den Satz) ---
-    const P_ORDER = ['standard', 'voice', 'mode', 'custom'];
-    function pCur() { const e = document.querySelector('.pblk.on'); return e ? e.dataset.p : 'standard'; }
+    const P_ORDER = ['voice', 'mode', 'custom'];   // 'standard' (P1-P4) ausgeklammert
+    function pCur() { const e = document.querySelector('.pblk.on'); return e ? e.dataset.p : 'voice'; }
     function pPlace() {
         const L = document.getElementById('pArrL'), R = document.getElementById('pArrR'), box = document.querySelector('.controls');
         const first = document.querySelector('.pblk.on button');
@@ -2825,7 +2971,7 @@ if (authLocked) {
         L.style.left = '-11px'; R.style.right = '-11px';
     }
     function pApply(v) {
-        if (P_ORDER.indexOf(v) < 0) v = 'standard';
+        if (P_ORDER.indexOf(v) < 0) v = 'voice';
         document.querySelectorAll('.pblk').forEach(e => e.classList.toggle('on', e.dataset.p === v));
         document.querySelectorAll('.pset').forEach(e => e.classList.toggle('on', e.dataset.p === v));
         const sel = document.getElementById('pBlockSelect'); if (sel && sel.value !== v) sel.value = v;
@@ -3025,12 +3171,14 @@ if (authLocked) {
             const en = document.getElementById('camEnable'), box = document.getElementById('camBox'), hint = document.getElementById('camHint');
             if (!d.available || !d.ffmpeg) {
                 en.checked = false; en.disabled = true; box.style.display = 'none';
+                document.querySelectorAll('.camread').forEach(e => { e.style.display = 'none'; });
                 hint.textContent = d.available ? ' ffmpeg missing: sudo apt install ffmpeg' : ' camera module missing';
                 return;
             }
             en.disabled = false; en.checked = d.enabled;
             hint.textContent = d.devices.length ? '' : ' no USB camera found';
             box.style.display = d.enabled ? 'block' : 'none';
+            document.querySelectorAll('.camread').forEach(e => { e.style.display = (d.enabled && d.read) ? '' : 'none'; });
             const sel = document.getElementById('camDev'); sel.innerHTML = '';
             d.devices.forEach(c => { const o = document.createElement('option'); o.value = c.dev; o.textContent = c.name; sel.appendChild(o); });
             if (d.dev && !d.devices.some(c => c.dev === d.dev)) {      // gespeicherte Kamera gerade nicht angesteckt
@@ -3040,6 +3188,7 @@ if (authLocked) {
             const rs = document.getElementById('camRes'); rs.innerHTML = '';
             d.resolutions.forEach(r => { const o = document.createElement('option'); o.value = r; o.textContent = r; rs.appendChild(o); });
             rs.value = d.res;
+            document.getElementById('camRead').checked = !!d.read;
             document.getElementById('camH').checked = d.hflip;
             document.getElementById('camV').checked = d.vflip;
             document.getElementById('camState').textContent = d.enabled ? d.state : '';
@@ -3052,6 +3201,7 @@ if (authLocked) {
             + (document.getElementById('camDev').selectedOptions.length && document.getElementById('camDev').selectedOptions[0].textContent.indexOf('(not connected)') === 0
                 ? '' : '&dev=' + encodeURIComponent(document.getElementById('camDev').value || ''))
             + '&res=' + encodeURIComponent(document.getElementById('camRes').value || '640x480')
+            + '&read=' + (document.getElementById('camRead').checked ? 1 : 0)
             + '&hflip=' + (document.getElementById('camH').checked ? 1 : 0)
             + '&vflip=' + (document.getElementById('camV').checked ? 1 : 0);
         fetch('/api/cam/set?' + q).then(r => r.json()).then(d => {
@@ -3296,7 +3446,30 @@ if (authLocked) {
     if (_setupDet) _setupDet.addEventListener('toggle', () => wfSync());
 
     // ---- HF-Wasserfall als 4. Anzeige-Modus: gleiche Zeilen, aber ueber die ganze Display-Flaeche (Rand zu Rand) ----
-    let rfMainOv = null, rfMainTmp = null, rfMainMeta = null, rfMainMsgShown = false;
+    let rfMainOv = null, rfMainTmp = null, rfMainMeta = null, rfMainMsgShown = false, rfMainHits = [], rfGotoBusy = false;
+    // Klick auf eine kleine Kanalnummer: im Kanalmodus diesen Kanal, im VFO genau diese Frequenz (7 Ziffern in 10-Hz-Einheiten, unabhaengig vom VFO-Step)
+    async function rfGoto(h) {
+        if (rfGotoBusy) return;
+        let digits;
+        if (currentBandGlobal === 'VFO') digits = String(Math.round(h.f * 100)).padStart(7, '0');
+        else if (/^\d+$/.test(h.ch)) digits = String(h.ch).padStart(2, '0');
+        else return;
+        rfGotoBusy = true;
+        try { for (const d of digits) { await fetch('/api/cmd/K' + d); } } catch (e) {}
+        rfGotoBusy = false;
+    }
+    function rfMainClick(e) {
+        if (visualizerMode !== 'rf' || !rfMainOv || !rfMainHits.length) return;
+        const r = rfMainOv.getBoundingClientRect(); if (!r.width) return;
+        const k = rfMainOv.width / r.width;
+        const px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k;
+        if (Math.abs(py - 44) > 16 * k) return;        // nur die Zeile mit den Kanalnummern
+        let best = null, bd = 18 * k;
+        rfMainHits.forEach(h => { const d = Math.abs(h.x - px); if (d < bd) { bd = d; best = h; } });
+        if (!best) return;
+        e.stopPropagation(); e.preventDefault();
+        rfGoto(best);
+    }
     function rfMainOverlay() {
         if (rfMainOv) return rfMainOv;
         if (!canvas || !canvas.parentNode) return null;
@@ -3304,6 +3477,7 @@ if (authLocked) {
         rfMainOv.id = 'rfMainOverlay';
         rfMainOv.style.cssText = 'position:absolute; top:0; left:0; width:100%; height:100%; z-index:1; pointer-events:none;';
         canvas.parentNode.insertBefore(rfMainOv, canvas.nextSibling);
+        canvas.parentNode.addEventListener('click', rfMainClick, true);
         rfMainOv.width = canvas.width; rfMainOv.height = canvas.height;
         return rfMainOv;
     }
@@ -3320,6 +3494,7 @@ if (authLocked) {
         const o = rfMainOverlay(); if (!o) return;
         const g = o.getContext('2d'), W = o.width, H = o.height;
         g.clearRect(0, 0, W, H);
+        rfMainHits = [];
         const lo = m.f - m.span / 2;
         g.font = 'bold 11px monospace'; g.textAlign = 'center';
         (m.chans || []).forEach(ch => {
@@ -3329,10 +3504,12 @@ if (authLocked) {
                 g.strokeStyle = 'rgba(220,220,220,0.18)'; g.lineWidth = 1;
                 g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
             }
-            g.fillStyle = cur ? '#0f0' : 'rgba(230,230,230,0.8)';
+            if (cur) return;             // aktueller Kanal: nur die grosse Anzeige, keine zweite kleine Nummer
+            g.fillStyle = 'rgba(230,230,230,0.8)';
             g.shadowColor = '#000'; g.shadowBlur = 3;
             g.fillText(ch[0], x, 44);
             g.shadowBlur = 0;
+            rfMainHits.push({ x: x, ch: ch[0], f: ch[1] });
         });
     }
     function rfMainMessage(txt) {
