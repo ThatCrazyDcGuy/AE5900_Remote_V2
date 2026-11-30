@@ -6,7 +6,18 @@ Always update with `git pull`, then restart the program.
 
 Note: some version labels in older entries were corrected (the date part is DDMMYY).
 
-### V-271126 WHL (current)
+### V-301126 VFK (current)
+
+1. New: VFO key. In Setup & Sync there is a key "CH > VFO" / "VFO > CH" that switches the radio and the web interface together between channel mode and VFO. It forces channel 01 (when going to channel mode, in the country band you used last) or 27.555 MHz (when going to VFO), so both sides are in the same, known state afterwards. It operates the radio key P4, which has to be set to VFO (see 3). VFO is no longer part of the list "Multinorm bands"; the list is locked while VFO is active, and the key brings you back to the remembered country band.
+2. Change (safety): the P1-P4 keys are no longer offered in the web interface (they are commented out in the code, not deleted). Reason: with a P key on the radio the radio's own VOX could be switched on, which is not acceptable with the T/R switch. Only P4 is used, and only through the VFO key. The key row "AMM-500 default (P1-P4)" is gone from the selection; if it was selected, REC/PLAY is shown instead. The P1-P4 labels are not needed any more.
+3. New: Setup & Sync -> "Radio key P4 and firmware". "Set P4 to VFO" drives the radio menu and sets P4 to VFO (needs mic type TYPE 2 and the radio in HF mode). With a camera and "Display read allowed", "Status check (camera)" takes a picture of the firmware display (V 1.1 or V 1.12) and of the P4 display. You read the pictures and set the two selections yourself; there is no text recognition in this step.
+4. New: VFO step on the radio, readable and settable with the camera: "Read (camera)" shows the radio display, you choose the value under "VFO step on the radio"; "Set" clicks to the new step (with a check picture) and adjusts the "VFO freq. step" of the web interface. The step only affects the UP/DOWN keys and the wheel; typed frequencies are always exact.
+5. New: "Check display" reads with the camera whether the radio shows VFO mode, channel mode or a menu, and compares that with the web interface. The VFO key then goes by the display. This is the only step that uses text recognition (tesseract).
+6. New: RF waterfall: the current channel is shown only as the big number; the neighbouring channels are small numbers and can be clicked (channel mode: switches to that channel; VFO: sets exactly that channel frequency, independent of the VFO step). In VFO mode all 11 m channels are shown (EU 1-40, DE 41-80, UK as U01-U40).
+7. Change: the new Setup areas are coloured sections like VOX and T/R switch, and the pictures have the same size everywhere.
+8. All camera functions need "Display read allowed" (Setup & Sync -> Camera) and a switched-on camera. Tips: see the README, section "Camera: reading the radio display".
+
+### V-271126 WHL
 
 1. New: VFO wheel. In the VFO band the buttons S-SCAN and MW are replaced by a horizontal wheel (swipe left/right, or the mouse wheel on a desktop; swipe right = frequency up). One notch is the "VFO freq. step" of Setup & Sync. A few notches are sent to the radio as single UP/DOWN presses; if you turn faster (6 notches or more at once) the program collects them and sends the finished frequency like a typed entry, which also brings the radio and the display back in line. The frequency in the display follows the wheel at once. The wheel is dimmed while transmitting, in PA mode, with LOCK and while the radio menu is open. In all other regions S-SCAN and MW stay as they were. Important: the step in "VFO freq. step" and the step set on the radio must be the same, see the README.
 2. New: auto-completion in the VFO keypad. 1-2 digits still select a channel, 7 digits are sent at once; now 3-6 digits are filled with zeros after the short wait (27555 gives 27.555 MHz, 275 gives 27.5 MHz). A result outside 24.715-30.105 MHz is dropped as before.

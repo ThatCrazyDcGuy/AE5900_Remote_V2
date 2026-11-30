@@ -73,6 +73,7 @@ Flexible solutions provide better access. And that's exactly what this project s
 18. Change the background image for individual style (just for fun)
 19. Radio menu keys (BACK/UP/DOWN/ENTER/MENU) under the camera picture, and a modulation quick row FM/AM/USB/LSB
 20. VFO mode with a tuning wheel and auto-completion of typed frequencies
+21. A VFO key that switches radio and web interface between channel mode and VFO, optional camera support for the radio menu (P4 key, VFO step, display check), clickable channel numbers in the RF waterfall
 
 > **Note:** The web interface can be open on several devices at the same time (for example a second screen). Transmit from one device at a time. If the device that holds PTT in the web interface disappears (crash, lost connection), the PTT kill switch cuts TX after 30 seconds, even if other devices are still connected. Hamlib/Rigctl software (e.g. OpenWebRX, fldigi) next to a browser is fine.
 
@@ -167,11 +168,11 @@ Update later with `git pull` and restart the program. Your own settings (`config
 4. Turn up the AE-5900's output volume from 0 to approximately 75% using the volume control.
 5. Ensure proper grounding to avoid RF interference.
 6. Ideally, the AE5900 should already be set to FM and channel 1.
-7. Set the microphone type to "TYPE 2" on your AE5900 and configure your P1–P4 key shortcuts. Of all functions you can put on P1–P4, only the **VFO** key is really worth setting (you need it for the VFO mode). Everything else is replaced by software now (VOX, scan, ...). The radio's own VOX on a P key can even be a disadvantage: the program uses the software VOX and stops a radio that transmits by itself, but it would transmit briefly each time.
+7. Set the microphone type to "TYPE 2" on your AE5900. The key P4 of the radio is used as the VFO key (needed for the VFO mode); the program can set it for you, see step 11. The P1–P4 keys are no longer offered in the web interface: everything else is replaced by software (VOX, scan, ...), and a radio VOX on a P key could transmit without the T/R switch noticing.
 8. Run `python3 ae_5900_v2.py` on the host machine/server (the installer already starts it automatically at boot).
 9. Open `http://HOSTNAMEIP:5000` or `https://HOSTNAMEIP:5443` in your browser on your client device. At the first visit the page asks you to set a password (once per device you log in with). Then you should have control over your AE5900.
 10. Open the "Setup" section at the very bottom of the WebUI and perform the sync.
-11. Set the labels for the P1–P4 buttons to match the settings on your AE5900.
+11. In Setup & Sync under "Radio key P4 and firmware" choose what P4 does now (factory setting: OFF) and press "Set P4 to VFO". The program drives the radio menu (about 8 s, do not touch the radio; the radio must be in HF mode: power on while holding FUNC, then choose HF mode).
 12. You may need to make adjustments in the volume control (pavucontrol) on the host machine. Typical adjustments include setting your network-connected sound card as the default sound card under the "Configuration" tab.
 
 The script supports all regions, including VFO mode.
@@ -180,11 +181,32 @@ That's basically it; anyone with a basic level of technical knowledge should be 
 
 ### VFO mode (optional):
 
-Choose the band "VFO (VFO HAM)" in Setup & Sync and set the AE5900 to VFO (a P key set to VFO helps). The range is 24.715 to 30.105 MHz.
+Press the **VFO key** in Setup & Sync ("CH > VFO"). It switches the radio (with its P4 key) and the web interface to VFO and sets 27.555 MHz; "VFO > CH" goes back to channel 01 of the country band you used before. The key forces these two values on purpose, so both sides are in the same state afterwards. The range is 24.715 to 30.105 MHz. If the radio and the web interface show something different (for example after using the radio by hand), run "Check display" first (camera); the key then goes by the display.
 
-- **Step:** "VFO freq. step" in Setup & Sync and the step set on the radio **must be the same** (for example 1 kHz on both). Otherwise the display and the radio drift apart when you turn the wheel or press UP/DOWN. Screenshot of the setting on the radio: ![VFO settings](/pictures/vfosettings.png)
+- **Step:** "VFO freq. step" in Setup & Sync and the step set on the radio **must be the same** (for example 1 kHz on both). Otherwise the display and the radio drift apart when you turn the wheel or press UP/DOWN. With a camera the program reads and sets the step on the radio for you ("VFO step" in Setup & Sync). Typed frequencies and the clicks on channel numbers are always exact, whatever the step is. Screenshot of the setting on the radio: ![VFO settings](/pictures/vfosettings.png)
 - **Keypad:** 1-2 digits select a CB channel, 7 digits set a frequency at once (entered in units of 10 Hz: 2755500 = 27.555 MHz). After the short wait, 3-6 digits are filled with zeros: 27555 gives 27.555 MHz, 275 gives 27.5 MHz.
+- **Waterfall:** in the RF waterfall display the current channel shows only as the big number. The small neighbouring channels can be clicked: in channel mode this switches to the channel, in VFO it sets exactly that frequency. In VFO all 11 m channels are shown (EU 1-40, DE 41-80, UK as U01-U40).
 - **VFO wheel:** it replaces S-SCAN and MW in this band (all other regions keep them). Swipe right = up, left = down; with a mouse use the mouse wheel. One notch is one VFO step. Up to 5 notches go to the radio as single UP/DOWN presses; if you turn faster, the program collects the notches and sends the finished frequency (takes about 1.4 s, however far you turn). The wheel is dimmed while transmitting, in PA mode, with LOCK and while the radio menu is open.
+
+### Camera: reading the radio display (optional):
+
+The radio gives no feedback over its serial connection, so the program can look at the display with the camera (Setup & Sync -> Camera). All of this works only with the camera switched on and the checkbox **"Display read allowed"** ticked; without it the keys of this section do not appear.
+
+- **Status check (camera):** pictures of the firmware display (V 1.1 / V 1.12) and of the P4 display, to set the selections right.
+- **VFO step:** read from the display, set through the radio menu.
+- **Check display:** VFO mode, channel mode or menu?
+
+Needed on the host: `sudo apt install ffmpeg tesseract-ocr` (`bash install.sh --with-cam` installs both; `tesseract` turns the pictures the right way up and reads the display for "Check display").
+
+**Setting up the camera (matters more than you think):**
+
+1. Set the camera to 1280x720.
+2. The display should fill about a third to a half of the picture width, and the keys around it should be just readable.
+3. Sharp, no visible pixel grid of the display. Closer is not better: very close the grid and the focus get in the way and the reading gets worse.
+4. Dim the display of the radio if the reading is unsteady.
+5. A camera that is mounted upside down is turned automatically.
+
+During a menu run (about 5 to 45 s) do not touch the radio. The radio must be in **HF mode** (power on while holding FUNC, then choose HF mode) and the microphone type must be **TYPE 2**.
 
 ### Audio Setup (especially for those wishing to use Mumble instead of WebAudio):
 
@@ -268,18 +290,19 @@ Check out OpenwebrxPlus: https://luarvique.github.io/ppa/ RTL-SDR Blog v4: https
 
 ### Version Info & Changelog
 
-Current version: **V-271126 WHL**. Always update using `git pull`.
+Current version: **V-301126 VFK**. Always update using `git pull`.
 
-1. New: VFO wheel instead of S-SCAN/MW in the VFO band (swipe or mouse wheel; one notch = "VFO freq. step"; fast turning sends the finished frequency). Also in VFO: 3-6 typed digits are filled with zeros (27555 gives 27.555 MHz). See the section "VFO mode". The "VFO freq. step" and the step on the radio must be the same.
-2. New: RF waterfall "around the channel" up to 400 kHz (about 40 channels).
-3. Fix: the PTT key no longer lights up orange when released (orange = software VOX transmits). Calmer look while keys are processed, and no more flickering of the "WebAudio rate" list on Android.
-4. Also new since V-201126 CTL: remote control of the radio menu (BACK, UP, DOWN, ENTER, MENU) under the camera picture and on `/cam`. MENU is held for 2 seconds; while the menu is open the normal keys are locked, and the program shows how many BACK presses close the menu. Do not press BACK more often than shown (in the closed menu it operates the EMG key of the radio).
-5. Also since V-201126 CTL: modulation quick row FM / AM / USB / LSB as 4th key row (respects Skip PA / Skip CW). Tested without FW 1.12; feedback with FW 1.12 is welcome.
-6. Also new since V-181126 CID: Security: the PTT kill switch now watches the device that is transmitting. If the device that holds PTT in the web interface disappears, TX is cut after 30 seconds, even if other browsers or phones stay connected (for example a forgotten computer at home). The web interface can be open on several devices at the same time.
-7. Also since V-181126 CID: fix: keypad channel entry. After a mistaken first digit ("0-" on the display) the first press of a device key (channel up/down, mode, A/SQ, ASQ, LOCK, MUTE, P1-P4, PTT) now only ends the input, on the radio and in the web interface alike; the next press acts on both. Before, the web interface and the radio ended up one step apart.
-8. Also since V-181126 CID: "Status correction override": the checkbox "VOX - Reverse status" is gone (the VOX is software now).
-9. Also new since V-111126 ADR: the VOX is now a software function (V-151126 VOX, Setup & Sync -> Radio & keys -> "VOX (software)"). The VOX of the radio itself is not used any more. After the update the VOX starts switched off; if it was on before, check in the AE-5900 menu that the VOX of the radio is off.
-10. Also new since V-111126 ADR (V-141126 TRS): the optional T/R switch that grounds an SDR on the same antenna while transmitting, see [TRSWITCH.md](TRSWITCH.md).
+1. New: the VFO key in Setup & Sync (switches radio and web interface between channel mode and VFO, forces channel 01 or 27.555 MHz), the P4 key assignment through the radio menu, VFO step and display check with the camera ("Display read allowed"), clickable channel numbers in the RF waterfall and all 11 m channels in VFO. Changed for safety: the P1-P4 keys are no longer offered in the web interface. See the section "Camera: reading the radio display".
+2. New: VFO wheel instead of S-SCAN/MW in the VFO band (swipe or mouse wheel; one notch = "VFO freq. step"; fast turning sends the finished frequency). Also in VFO: 3-6 typed digits are filled with zeros (27555 gives 27.555 MHz). See the section "VFO mode". The "VFO freq. step" and the step on the radio must be the same.
+3. New: RF waterfall "around the channel" up to 400 kHz (about 40 channels).
+4. Fix: the PTT key no longer lights up orange when released (orange = software VOX transmits). Calmer look while keys are processed, and no more flickering of the "WebAudio rate" list on Android.
+5. Also new since V-201126 CTL: remote control of the radio menu (BACK, UP, DOWN, ENTER, MENU) under the camera picture and on `/cam`. MENU is held for 2 seconds; while the menu is open the normal keys are locked, and the program shows how many BACK presses close the menu. Do not press BACK more often than shown (in the closed menu it operates the EMG key of the radio).
+6. Also since V-201126 CTL: modulation quick row FM / AM / USB / LSB as 4th key row (respects Skip PA / Skip CW). Tested without FW 1.12; feedback with FW 1.12 is welcome.
+7. Also new since V-181126 CID: Security: the PTT kill switch now watches the device that is transmitting. If the device that holds PTT in the web interface disappears, TX is cut after 30 seconds, even if other browsers or phones stay connected (for example a forgotten computer at home). The web interface can be open on several devices at the same time.
+8. Also since V-181126 CID: fix: keypad channel entry. After a mistaken first digit ("0-" on the display) the first press of a device key (channel up/down, mode, A/SQ, ASQ, LOCK, MUTE, P1-P4, PTT) now only ends the input, on the radio and in the web interface alike; the next press acts on both. Before, the web interface and the radio ended up one step apart.
+9. Also since V-181126 CID: "Status correction override": the checkbox "VOX - Reverse status" is gone (the VOX is software now).
+10. Also new since V-111126 ADR: the VOX is now a software function (V-151126 VOX, Setup & Sync -> Radio & keys -> "VOX (software)"). The VOX of the radio itself is not used any more. After the update the VOX starts switched off; if it was on before, check in the AE-5900 menu that the VOX of the radio is off.
+11. Also new since V-111126 ADR (V-141126 TRS): the optional T/R switch that grounds an SDR on the same antenna while transmitting, see [TRSWITCH.md](TRSWITCH.md).
 
 The complete history is in the [CHANGELOG](CHANGELOG.md).
 

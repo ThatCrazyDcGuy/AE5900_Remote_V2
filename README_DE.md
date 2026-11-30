@@ -65,7 +65,7 @@ Während der Installation zeigt Tailscale einen Anmelde-Link. Diesen im Browser 
 
 3. Im Browser `http://IP-DES-RASPBERRY:5000` öffnen (oder `https://IP-DES-RASPBERRY:5443`, wenn auch gesendet werden soll). Beim ersten Besuch fordert die Seite dazu auf, ein Passwort zu setzen (einmal pro Gerät, mit dem du dich anmeldest).
 4. Ganz unten auf "SETUP & SYNC" tippen und den Sync ausführen.
-5. Die Labels der Tasten P1 bis P4 so eintragen, wie sie am AE5900 eingestellt sind (Mic Type 2).
+5. Im Setup unter „Radio key P4 and firmware“ „Set P4 to VFO“ drücken (Mic Type 2, Funkgerät im HF-Modus), siehe Abschnitt „So funktioniert es“.
 
 Aktualisieren später immer mit `git pull` und das Programm neu starten. Eigene Einstellungen und das eigene Hintergrundbild bleiben dabei erhalten.
 
@@ -103,6 +103,7 @@ Flexible Lösungen verschaffen besseren Zugang. Und genau das soll dieses Projek
 18. Hintergrundbild für einen individuellen Stil ändern (einfach nur zum Spaß)
 19. Menütasten des Funkgeräts (BACK/UP/DOWN/ENTER/MENU) unter dem Kamerabild und eine Modulations-Schnellreihe FM/AM/USB/LSB
 20. VFO-Modus mit Tuning-Rad und Auto-Ergänzung getippter Frequenzen
+21. Eine VFO-Taste, die Funkgerät und Weboberfläche zwischen Kanalmodus und VFO umschaltet, optionale Kamera-Unterstützung für das Geräte-Menü (P4-Taste, VFO-Schrittweite, Display-Prüfung) und anklickbare Kanalnummern im HF-Wasserfall
 
 Hier werden verschiedene Funktionen demonstriert. Rigctl und Hamlib sowie ein Bluetooth-S-Meter sind implementiert.
 
@@ -175,11 +176,11 @@ Wer Tailscale nutzen möchte: Den erzeugten Tailscale-Link in den Browser kopier
 4. Stelle die Ausgabelautstärke des AE5900 von 0 auf etwa 75 % am Lautstärkeregler hoch.
 5. Sorge für eine ordnungsgemäße Erdung, um HF-Störungen zu vermeiden.
 6. Bestenfalls ist das AE5900 bereits auf FM und den Kanal 1 gesetzt.
-7. Stelle an deinem AE5900 Mikrofon TYPE 2 ein und setze deine P1 - P4 Key-Shortcuts. Von allen Funktionen, die man auf P1 - P4 legen kann, lohnt sich eigentlich nur die **VFO**-Taste (du brauchst sie für den VFO-Modus). Alles andere wurde durch Software ersetzt (VOX, Suchlauf, ...). Die VOX des Funkgeräts auf einer P-Taste kann sogar nachteilig sein: Das Programm nutzt die Software-VOX und stoppt ein von selbst sendendes Funkgerät, es würde aber jedes Mal kurz senden.
+7. Stelle an deinem AE5900 Mikrofon TYPE 2 ein. Die Taste P4 des Funkgeräts dient als VFO-Taste (für den VFO-Modus); das Programm kann sie für dich setzen, siehe Schritt 11. Die Tasten P1 - P4 werden in der Weboberfläche nicht mehr angeboten: Alles andere wurde durch Software ersetzt (VOX, Suchlauf, ...), und eine VOX des Funkgeräts auf einer P-Taste könnte senden, ohne dass der T/R-Umschalter es merkt.
 8. Führe `python3 ae_5900_v2.py` auf dem Hostrechner/Server aus (der Installer startet es beim Booten bereits automatisch).
 9. Öffne auf dem Endgerät `http://HOSTNAMEIP:5000` oder `https://HOSTNAMEIP:5443` in deinem Browser. Beim ersten Besuch setzt du ein Passwort. Danach solltest du bereits Kontrolle über dein AE5900 haben.
 10. Öffne ganz unten im WebUI das Setup und führe den Sync aus.
-11. Setze die entsprechenden Labels für die P1 bis P4 Tasten so, wie du sie am AE5900 gesetzt hast.
+11. Wähle im Setup & Sync unter „Radio key P4 and firmware“, was P4 gerade tut (Werkseinstellung: OFF), und drücke „Set P4 to VFO“. Das Programm bedient das Geräte-Menü (etwa 8 s, das Funkgerät nicht anfassen; das Funkgerät muss im HF-Modus sein: einschalten und dabei FUNC halten, dann HF-Modus wählen).
 12. Auf dem Hostrechner solltest du im Lautstärkeregler (pavucontrol) gegebenenfalls Anpassungen machen. Typische Anpassung: Menüpunkt "Konfiguration", Standard-Soundkarte deine im Netzwerk angebundene Soundkarte.
 
 Das Script ist für alle Regionen inkl. VFO-Mode ausgelegt.
@@ -188,11 +189,32 @@ Das ist eigentlich alles, und wer nicht komplett ahnungslos ist, bekommt das sch
 
 ### VFO-Modus (optional):
 
-Im Setup & Sync das Band „VFO (VFO HAM)“ wählen und das AE5900 auf VFO stellen (eine P-Taste mit VFO hilft dabei). Der Bereich geht von 24,715 bis 30,105 MHz.
+Im Setup & Sync die **VFO-Taste** drücken („CH > VFO“). Sie schaltet das Funkgerät (über seine P4-Taste) und die Weboberfläche auf VFO und setzt 27,555 MHz; „VFO > CH“ geht zurück auf Kanal 01 im vorher benutzten Ländercode. Die Taste erzwingt diese beiden Werte mit Absicht, damit beide Seiten danach im gleichen Zustand sind. Der Bereich geht von 24,715 bis 30,105 MHz. Zeigen Funkgerät und Weboberfläche etwas Verschiedenes (zum Beispiel nach Bedienung von Hand), zuerst „Check display“ ausführen (Kamera); die Taste richtet sich dann nach dem Display.
 
-- **Schrittweite:** „VFO freq. step“ im Setup & Sync und die am Funkgerät eingestellte Schrittweite **müssen gleich sein** (zum Beispiel beide 1 kHz). Sonst laufen Anzeige und Funkgerät beim Drehen des Rads oder bei UP/DOWN auseinander. Screenshot der Einstellung am Funkgerät: ![VFO-Einstellungen](/pictures/vfosettings.png)
+- **Schrittweite:** „VFO freq. step“ im Setup & Sync und die am Funkgerät eingestellte Schrittweite **müssen gleich sein** (zum Beispiel beide 1 kHz). Sonst laufen Anzeige und Funkgerät beim Drehen des Rads oder bei UP/DOWN auseinander. Mit Kamera liest und setzt das Programm die Schrittweite am Funkgerät für dich („VFO step“ im Setup & Sync). Getippte Frequenzen und Klicks auf Kanalnummern sind immer exakt, egal welche Schrittweite eingestellt ist. Screenshot der Einstellung am Funkgerät: ![VFO-Einstellungen](/pictures/vfosettings.png)
 - **Tastenfeld:** 1-2 Ziffern wählen einen CB-Kanal, 7 Ziffern setzen sofort eine Frequenz (Eingabe in 10-Hz-Einheiten: 2755500 = 27,555 MHz). Nach der kurzen Wartezeit werden 3-6 Ziffern mit Nullen aufgefüllt: 27555 ergibt 27,555 MHz, 275 ergibt 27,5 MHz.
+- **Wasserfall:** In der HF-Wasserfall-Anzeige erscheint der aktuelle Kanal nur als große Zahl. Die kleinen Nachbarkanäle lassen sich anklicken: Im Kanalmodus wechselt das auf den Kanal, im VFO setzt es genau diese Frequenz. Im VFO werden alle 11-m-Kanäle gezeigt (EU 1-40, DE 41-80, UK als U01-U40).
 - **VFO-Rad:** Es ersetzt in diesem Band S-SCAN und MW (alle anderen Regionen behalten sie). Nach rechts wischen = hoch, nach links = runter; mit der Maus das Mausrad benutzen. Ein Rastpunkt ist ein VFO-Schritt. Bis zu 5 Rastpunkte gehen als einzelne UP/DOWN-Tipps ans Funkgerät; wer schneller dreht, dem sammelt das Programm die Rastpunkte und schickt die fertige Frequenz (dauert etwa 1,4 s, egal wie weit man dreht). Beim Senden, im PA-Modus, bei LOCK und bei offenem Geräte-Menü ist das Rad abgedunkelt.
+
+### Kamera: das Geräte-Display lesen (optional):
+
+Das Funkgerät meldet über die serielle Verbindung nichts zurück, deshalb kann das Programm mit der Kamera aufs Display schauen (Setup & Sync -> Camera). Das funktioniert nur bei eingeschalteter Kamera und angehaktem Feld **„Display read allowed“**; ohne das erscheinen die Tasten dieses Abschnitts nicht.
+
+- **Status check (camera):** Bilder der Firmware-Anzeige (V 1.1 / V 1.12) und der P4-Anzeige, damit du die Auswahlfelder richtig setzt.
+- **VFO step:** am Display lesen, über das Geräte-Menü setzen.
+- **Check display:** VFO-Modus, Kanalmodus oder Menü?
+
+Auf dem Host nötig: `sudo apt install ffmpeg tesseract-ocr` (`bash install.sh --with-cam` installiert beides; `tesseract` dreht die Bilder richtig herum und liest das Display bei „Check display“).
+
+**Kamera einrichten (wichtiger als man denkt):**
+
+1. Kamera auf 1280x720 stellen.
+2. Das Display sollte etwa ein Drittel bis die Hälfte der Bildbreite füllen, und die Tasten drumherum sollten gerade so lesbar sein.
+3. Scharf, kein sichtbares Pixelraster des Displays. Näher ist nicht besser: Ganz nah stören Raster und Fokus, und das Lesen wird schlechter.
+4. Das Display des Funkgeräts dimmen, wenn das Lesen unruhig ist.
+5. Eine auf dem Kopf montierte Kamera wird automatisch gedreht.
+
+Bei einem Menülauf (etwa 5 bis 45 s) das Funkgerät nicht anfassen. Das Funkgerät muss im **HF-Modus** sein (einschalten und dabei FUNC halten, dann HF-Modus wählen), und der Mikrofontyp muss **TYPE 2** sein.
 
 ### Audio Setup, besonders für jene, die Mumble anstatt WebAudio nutzen möchten:
 
@@ -274,18 +296,19 @@ Ein guter WebSDR lässt sich einfach mit OpenWebRX, einem Raspberry Pi, einem RT
 
 ### Versionsinformationen & Änderungsübersicht
 
-Aktuell: **V-271126 WHL**. Aktualisieren immer mit `git pull`.
+Aktuell: **V-301126 VFK**. Aktualisieren immer mit `git pull`.
 
-1. Neu: VFO-Rad statt S-SCAN/MW im VFO-Band (Wischen oder Mausrad; ein Rastpunkt = „VFO freq. step“; schnelles Drehen sendet die fertige Frequenz). Außerdem im VFO: 3-6 getippte Ziffern werden mit Nullen aufgefüllt (27555 ergibt 27,555 MHz). Siehe Abschnitt „VFO-Modus“. Die „VFO freq. step“ und die Schrittweite am Funkgerät müssen gleich sein.
-2. Neu: HF-Wasserfall „around the channel“ bis 400 kHz (etwa 40 Kanäle).
-3. Fehlerbehebung: Die PTT-Taste leuchtet beim Loslassen nicht mehr orange (Orange = Software-VOX sendet). Ruhigeres Aussehen, solange Tasten verarbeitet werden, und kein Flackern der Liste „WebAudio rate“ unter Android mehr.
-4. Außerdem neu seit V-201126 CTL: Fernbedienung des Funkgerät-Menüs (BACK, UP, DOWN, ENTER, MENU) unter dem Kamerabild und auf `/cam`. MENU wird 2 Sekunden gehalten; solange das Menü offen ist, sind die normalen Tasten gesperrt, und das Programm zeigt, wie oft BACK das Menü schließt. Nicht öfter BACK drücken als angezeigt (im geschlossenen Menü bedient es die EMG-Taste des Funkgeräts).
-5. Außerdem seit V-201126 CTL: Modulations-Schnellreihe FM / AM / USB / LSB als 4. Tastenreihe (beachtet Skip PA / Skip CW). Getestet ohne FW 1.12; Rückmeldungen mit FW 1.12 sind willkommen.
-6. Außerdem neu seit V-181126 CID: Sicherheit: Der PTT-Kill-Schalter beobachtet jetzt das Gerät, das gerade sendet. Verschwindet das Gerät, das PTT in der Weboberfläche hält, wird TX nach 30 Sekunden getrennt, auch wenn andere Browser oder Handys verbunden bleiben (zum Beispiel ein vergessener Rechner zu Hause). Die Weboberfläche kann auf mehreren Geräten gleichzeitig offen sein.
-7. Außerdem seit V-181126 CID: Fehlerbehebung: Kanaleingabe am Tastenfeld. Nach einer versehentlichen ersten Ziffer („0-“ im Display) beendet der erste Druck auf eine Gerätetaste (Kanal hoch/runter, Modus, A/SQ, ASQ, LOCK, MUTE, P1-P4, PTT) jetzt nur die Eingabe, am Funkgerät und in der Weboberfläche gleichermaßen; erst der nächste wirkt auf beide. Vorher lagen Weboberfläche und Funkgerät danach einen Schritt auseinander.
-8. Außerdem seit V-181126 CID: „Status correction override“: Die Checkbox „VOX - Reverse status“ entfällt (die VOX ist jetzt Software).
-9. Außerdem neu seit V-111126 ADR: Die VOX ist jetzt eine Software-Funktion (V-151126 VOX, Setup & Sync -> Radio & keys -> „VOX (software)“). Die VOX des Funkgeräts selbst wird nicht mehr benutzt. Nach dem Update startet die VOX ausgeschaltet; falls sie vorher an war, bitte im Menü des AE-5900 prüfen, dass die VOX des Funkgeräts aus ist.
-10. Außerdem neu seit V-111126 ADR (V-141126 TRS): der optionale T/R-Umschalter, der einen SDR an der gleichen Antenne beim Senden erdet, siehe [TRSWITCH_DE.md](TRSWITCH_DE.md).
+1. Neu: die VFO-Taste im Setup & Sync (schaltet Funkgerät und Weboberfläche zwischen Kanalmodus und VFO um, erzwingt Kanal 01 oder 27,555 MHz), die P4-Zuweisung über das Geräte-Menü, VFO-Schrittweite und Display-Prüfung mit der Kamera („Display read allowed“), anklickbare Kanalnummern im HF-Wasserfall und alle 11-m-Kanäle im VFO. Zur Sicherheit geändert: Die Tasten P1-P4 werden in der Weboberfläche nicht mehr angeboten. Siehe Abschnitt „Kamera: das Geräte-Display lesen“.
+2. Neu: VFO-Rad statt S-SCAN/MW im VFO-Band (Wischen oder Mausrad; ein Rastpunkt = „VFO freq. step“; schnelles Drehen sendet die fertige Frequenz). Außerdem im VFO: 3-6 getippte Ziffern werden mit Nullen aufgefüllt (27555 ergibt 27,555 MHz). Siehe Abschnitt „VFO-Modus“. Die „VFO freq. step“ und die Schrittweite am Funkgerät müssen gleich sein.
+3. Neu: HF-Wasserfall „around the channel“ bis 400 kHz (etwa 40 Kanäle).
+4. Fehlerbehebung: Die PTT-Taste leuchtet beim Loslassen nicht mehr orange (Orange = Software-VOX sendet). Ruhigeres Aussehen, solange Tasten verarbeitet werden, und kein Flackern der Liste „WebAudio rate“ unter Android mehr.
+5. Außerdem neu seit V-201126 CTL: Fernbedienung des Funkgerät-Menüs (BACK, UP, DOWN, ENTER, MENU) unter dem Kamerabild und auf `/cam`. MENU wird 2 Sekunden gehalten; solange das Menü offen ist, sind die normalen Tasten gesperrt, und das Programm zeigt, wie oft BACK das Menü schließt. Nicht öfter BACK drücken als angezeigt (im geschlossenen Menü bedient es die EMG-Taste des Funkgeräts).
+6. Außerdem seit V-201126 CTL: Modulations-Schnellreihe FM / AM / USB / LSB als 4. Tastenreihe (beachtet Skip PA / Skip CW). Getestet ohne FW 1.12; Rückmeldungen mit FW 1.12 sind willkommen.
+7. Außerdem neu seit V-181126 CID: Sicherheit: Der PTT-Kill-Schalter beobachtet jetzt das Gerät, das gerade sendet. Verschwindet das Gerät, das PTT in der Weboberfläche hält, wird TX nach 30 Sekunden getrennt, auch wenn andere Browser oder Handys verbunden bleiben (zum Beispiel ein vergessener Rechner zu Hause). Die Weboberfläche kann auf mehreren Geräten gleichzeitig offen sein.
+8. Außerdem seit V-181126 CID: Fehlerbehebung: Kanaleingabe am Tastenfeld. Nach einer versehentlichen ersten Ziffer („0-“ im Display) beendet der erste Druck auf eine Gerätetaste (Kanal hoch/runter, Modus, A/SQ, ASQ, LOCK, MUTE, P1-P4, PTT) jetzt nur die Eingabe, am Funkgerät und in der Weboberfläche gleichermaßen; erst der nächste wirkt auf beide. Vorher lagen Weboberfläche und Funkgerät danach einen Schritt auseinander.
+9. Außerdem seit V-181126 CID: „Status correction override“: Die Checkbox „VOX - Reverse status“ entfällt (die VOX ist jetzt Software).
+10. Außerdem neu seit V-111126 ADR: Die VOX ist jetzt eine Software-Funktion (V-151126 VOX, Setup & Sync -> Radio & keys -> „VOX (software)“). Die VOX des Funkgeräts selbst wird nicht mehr benutzt. Nach dem Update startet die VOX ausgeschaltet; falls sie vorher an war, bitte im Menü des AE-5900 prüfen, dass die VOX des Funkgeräts aus ist.
+11. Außerdem neu seit V-111126 ADR (V-141126 TRS): der optionale T/R-Umschalter, der einen SDR an der gleichen Antenne beim Senden erdet, siehe [TRSWITCH_DE.md](TRSWITCH_DE.md).
 
 Die vollständige Historie steht in der [Änderungsübersicht](CHANGELOG_DE.md).
 

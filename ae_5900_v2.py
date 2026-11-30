@@ -30,6 +30,7 @@ import json
 import os
 import numpy as np
 import shutil
+import tempfile
 import pyaudio
 import base64
 import queue
@@ -377,6 +378,7 @@ class RadioInterface:
         self.lock = threading.Lock()
         self.is_tx = False
         self.menu_depth = 0         # Menuetiefe: MENU_ENTER zaehlt hoch, MENU_BACK runter, BACK auf Tiefe 0 schliesst das Menue
+        self.pkey_busy = False
         self.menu_until = 0.0       # Geraete-Menue per WebUI offen bis (Zeitstempel); 0 = zu
         self.tx_owner = None        # Client-ID des Browsers, der gerade sendet (None = unbekannt/Fremdprogramm)
         self.is_rx = False
@@ -552,6 +554,7 @@ class RadioInterface:
             "cam_enabled": False,            # NEU: Kamera (Monitoring) in Setup & Sync - aus = kein ffmpeg, kein Netzwerkverkehr
             "cam_dev": "",                   # "" = erste gefundene USB-Webcam
             "cam_res": "640x480",
+            "cam_read": False,               # "Display read allowed": Server darf das Geraetemenue bedienen und per Kamera lesen
             "cam_fps": 10,
             "cam_hflip": False,
             "cam_vflip": False,
@@ -566,10 +569,11 @@ class RadioInterface:
             
 
             "current_band": "EU",
+            "last_cb_band": "EU",            # zuletzt benutztes Kanalband (Laendercode) - Ziel beim Rueckwechsel von VFO zu Kanal
             "backup_mode_idx": 2,
             
 
-            "active_p_block": "standard",
+            "active_p_block": "voice",
             "cust_lbl_1": "CUST 1",
             "cust_lbl_2": "CUST 2",
             "cust_lbl_3": "CUST 3",
@@ -1811,6 +1815,549 @@ WHEEL_MAX_STEPS = 2000
 MENU_WINDOW = 10.0
 MENU_OPEN_HOLD = 2.0
 MENU_KEYS = {'MENU_BACK': '25', 'MENU_UP': '26', 'MENU_DOWN': '27', 'MENU_ENTER': '1E'}
+# --- P-Taste per Geraete-Menue belegen (Mic-Typ TYPE2 noetig; das Geraet meldet nichts zurueck) ---
+# Firmware-Pfade: Menue oeffnen (FUNC 2 s), 'down' x Menuepunkt, ENTER, 'down' x Taste (P4=1, P3=2, P2=3, P1=4), ENTER,
+# Auswahlring per links/rechts, ENTER, BACK, BACK. Ring: Reihenfolge am Geraet (VFO = Index 8).
+PKEY_RING = ['OFF', 'MUTE', 'MODE', 'VOX', 'EMG', 'ASQ', 'DW', 'CT-DC', 'VFO', 'SCAN/SKIP', 'CLARIF']
+PKEY_PATHS = {
+    'fw1': {'item_downs': 3, 'key_downs': {'P4': 1, 'P3': 2, 'P2': 3, 'P1': 4}},
+}
+PKEY_PRESS = 0.15
+PKEY_GAP = 0.30
+
+
+def pkey_ring_for(model):
+    """Neue Firmware: 11 Eintraege (mit CLARIF am Ende); alte Firmware: 10 Eintraege (ohne CLARIF)."""
+    return PKEY_RING if model == 'new' else PKEY_RING[:-1]
+
+
+def pkey_sequence(key, cur, target, fw='fw1', model='new'):
+    """Tastenfolge (Hexcodes, Haltezeit) fuer: P-Taste `key` von Ring-Index `cur` auf `target` stellen."""
+    path = PKEY_PATHS[fw]
+    n = len(pkey_ring_for(model))
+    fwd = (target - cur) % n
+    back = (cur - target) % n
+    if cur == 0:
+        ring = ['26'] * fwd          # von OFF immer nur nach rechts: gleich fuer alte und neue Firmware (CLARIF steht hinter VFO)
+    else:
+        ring = ['26'] * fwd if fwd <= back else ['27'] * back
+    seq = [('31', MENU_OPEN_HOLD)]
+    seq += [('27', PKEY_PRESS)] * path['item_downs'] + [('1E', PKEY_PRESS)]
+    seq += [('27', PKEY_PRESS)] * path['key_downs'][key] + [('1E', PKEY_PRESS)]
+    seq += [(k, PKEY_PRESS) for k in ring] + [('1E', PKEY_PRESS), ('25', PKEY_PRESS), ('25', PKEY_PRESS)]
+    return seq
+
+
+def menu_send_keys(seq):
+    """Tastenfolge [(hex, Haltezeit)] ans Geraet (Menue-Fenster wird mitgefuehrt). Gibt Abbruchtext oder None zurueck."""
+    for hx, hold in seq:
+        if radio.is_tx:
+            return "Aborted: transmitting."
+        with radio.lock:
+            radio.ser.write(bytes.fromhex(f"41000100{hx}000006"))
+            time.sleep(hold)
+            radio.ser.write(bytes.fromhex(f"41000000{hx}000006"))
+            radio.menu_until = time.time() + MENU_WINDOW
+        time.sleep(PKEY_GAP)
+    return None
+
+
+# --- Band-Umschaltung VFO <-> Kanal auch am Geraet tasten: P-Taste (mit VFO belegt) druecken, danach Festwert eintippen ---
+P_KEYS_ENABLED = False           # P1-P4 per WebUI: aus (Code bleibt fuer spaeter erhalten)
+BANDKEY_FIXED_VFO = '2755500'     # 27.555 MHz (Ziffern x10 Hz)
+BANDKEY_FIXED_CH = '01'           # Kanal 01
+BANDKEY_WAIT = 0.8                # Pause nach dem P-Tastendruck, bevor getippt wird
+P_CODES = {'P1': '1A', 'P2': '1B', 'P3': '1C', 'P4': '1D'}
+
+
+def vfo_pkey_hex():
+    """Hexcode einer P-Taste, die laut config.json auf VFO belegt ist (sonst None)."""
+    ring = radio.config.get("pkey_ring", {}) or {}
+    for k in ('P1', 'P2', 'P3', 'P4'):
+        if ring.get(k) == PKEY_RING.index('VFO'):
+            return P_CODES[k]
+    return None
+
+
+def band_switch_keys(to_vfo):
+    """Tastenfolge fuer den Wechsel Kanal->VFO (to_vfo) bzw. VFO->Kanal."""
+    digits = BANDKEY_FIXED_VFO if to_vfo else BANDKEY_FIXED_CH
+    return digits
+
+
+def band_switch_macro(to_vfo, pkey_hex):
+    """Laeuft im Hintergrund: P-Taste druecken, Festwert tippen. Blockiert solange die Menue-Tasten (pkey_busy)."""
+    try:
+        err = menu_send_keys([(pkey_hex, PKEY_PRESS)])
+        if not err:
+            time.sleep(BANDKEY_WAIT)
+            err = menu_send_keys([(key_codes[d], 0.10) for d in band_switch_keys(to_vfo)])
+        print(f"[BANDKEY] {'VFO' if to_vfo else 'Kanal'}: " + (err or "gesendet"))
+    finally:
+        radio.menu_until = 0.0
+        radio.pkey_busy = False
+
+
+# --- Firmware-Erkennung per Kamera: Menue -> "6 Device Infor" -> "6.1 LCD Soft Ver" (zeigt AE5900 V1.1 = alt, V1.12 = neu) ---
+FW_ITEM_DOWNS = 5
+FW_GRABS = 10
+FW_GRAB_GAP = 0.5
+FW_WARMUP = 1.5          # Kamera nach dem ersten Bild noch kurz einregeln lassen (Belichtung/Fokus)
+FW_OCR_BUDGET = 45.0     # maximale Lesezeit in Sekunden (Raspberry Pi 3 ist langsam)
+
+
+def fw_classify(txt):
+    """OCR-Text -> 'old' / 'new' / None. Nur die Zeichen hinter 'AE5900 V' zaehlen. V1.12 (neu) endet auf 2 und wird oft als
+    'e'/'z' gelesen; V1.1 (alt) enthaelt nie eine 2. Eindeutig alt nur bei '1', '11' oder '111' ohne 2."""
+    m = re.search(r'AE\s*[5S]\s*9\s*[0O]\s*[0O]\s*[VvY]([^\n]{0,8})', txt)
+    if not m:
+        return None
+    tail = m.group(1)
+    tok = re.match(r'\s*(\S+)', tail)
+    if tok and len(tok.group(1)) >= 3:                 # 'ile' = 1,1,2: letzte Stelle e/z als 2 lesen
+        t0 = tok.group(1)
+        tail = t0[:-1] + t0[-1].translate(str.maketrans('eEzZ', '2222'))
+    d = re.sub(r'\D', '', tail.translate(str.maketrans('OoIil|', '001111')))
+    if not d.startswith('1'):
+        return None
+    if d.endswith('2'):
+        return 'new'
+    if d in ('1', '11', '111'):
+        return 'old'
+    return None
+
+
+def _fw_display_box(path, rot180, W=128, H=72, thr=170):
+    """Helle Display-Flaeche im Bild finden (Anteile 0..1) - ohne numpy/PIL, nur ffmpeg + Python."""
+    vf = ("transpose=2,transpose=2," if rot180 else "") + f"scale={W}:{H}:flags=area,format=gray"
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-vf', vf, '-frames:v', '1', '-f', 'rawvideo', '-'],
+                         capture_output=True).stdout
+    if len(raw) < W * H:
+        return None
+    cols = [0] * W
+    rows = [0] * H
+    for y in range(H):
+        for x in range(W):
+            if raw[y * W + x] > thr:
+                cols[x] += 1
+                rows[y] += 1
+    xs = [x for x in range(W) if cols[x] >= 4]
+    ys = [y for y in range(H) if rows[y] >= 4]
+    if not xs or not ys:
+        return None
+    return xs[0] / W, xs[-1] / W, ys[0] / H, ys[-1] / H
+
+
+# Lesestrategien (Zuschnitt auf die helle Display-Flaeche, Rand, Skalierung, tesseract-psm). Je nach Kameraabstand und Licht
+# klappt mal die eine, mal die andere (Nahaufnahme: ganzes Bild; Abstand/dunkel: Ausschnitt) - die erfolgreiche wird gemerkt.
+FW_STRATEGIES = (
+    ('box', 0.02, 1000, ('6', '4')),
+    ('full', None, 1600, ('6',)),
+    ('box', 0.08, 1600, ('6',)),
+)
+
+
+def _fw_try(jpg, rot, strat, classify=None):
+    classify = classify or fw_classify
+    kind, mg, sc, psms = strat
+    png = jpg + ('.r.png' if rot else '.n.png')
+    pre = "transpose=2,transpose=2," if rot else ""
+    if kind == 'box':
+        box = _fw_display_box(jpg, rot)
+        if box:
+            x0, x1, y0, y1 = box
+            x0 = max(0.0, x0 - mg); y0 = max(0.0, y0 - mg)
+            w = min(1.0, x1 + mg) - x0; h = min(1.0, y1 + mg) - y0
+            pre += f"crop=iw*{w:.4f}:ih*{h:.4f}:iw*{x0:.4f}:ih*{y0:.4f},"
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', jpg, '-vf', pre + f"scale={sc}:-1:flags=lanczos,format=gray", png],
+                       capture_output=True)
+    if r.returncode != 0:
+        return None, ''
+    raws = []
+    try:
+        for psm in psms:
+            t = subprocess.run(['tesseract', png, '-', '--psm', psm], capture_output=True, text=True).stdout
+            raws.append(t)
+            c = classify(t)
+            if c is not None:
+                return c, t
+    finally:
+        try: os.remove(png)
+        except OSError: pass
+    return None, '\n'.join(raws)
+
+
+
+
+
+
+def cam_current_jpeg():
+    with cam_stream._cond:
+        return cam_stream._frame
+
+
+FW_JOB = {}
+
+
+def fw_phase(name):
+    FW_JOB["phase"] = name
+    FW_JOB["phase_since"] = time.time()
+
+
+def fw_job_info():
+    """Fortschritt fuer die Oberflaeche: aktuelle Phase mit Sekunden, Gesamtzeit, am Ende das Ergebnis."""
+    if not FW_JOB:
+        return {"FW_RUNNING": False, "FW_DONE": False}
+    now = time.time()
+    d = {"FW_RUNNING": not FW_JOB.get("done"), "FW_DONE": bool(FW_JOB.get("done")),
+         "FW_PHASE": FW_JOB.get("phase", ""), "FW_PHASE_S": round(now - FW_JOB.get("phase_since", now), 1),
+         "FW_TOTAL_S": round((FW_JOB.get("finished") or now) - FW_JOB.get("started", now), 1)}
+    if FW_JOB.get("done") and FW_JOB.get("result"):
+        d.update(FW_JOB["result"])
+    return d
+
+
+
+
+# --- Status check = 1. Firmware lesen, 2. P4-Anzeige als kleines Schwarzweiss-Bild (der Mensch liest besser als OCR) ---
+P4_PATH = [('31', MENU_OPEN_HOLD)] + [('27', PKEY_PRESS)] * 3 + [('1E', PKEY_PRESS), ('27', PKEY_PRESS), ('1E', PKEY_PRESS)]
+P4_EXIT = [('1E', PKEY_PRESS), ('25', PKEY_PRESS), ('25', PKEY_PRESS)]
+P4_GRABS = 4
+P4_IMG_W = 320
+
+
+def p4_make_image(jpgs):
+    """Beste Aufnahme -> Display-Ausschnitt, richtig herum (per OCR-Treffer 'Microphone/Key/Back'), Graustufen, klein.
+    Gibt eine data:-URL (jpeg) oder None zurueck."""
+    import base64
+    jpg = jpgs[len(jpgs) // 2] if jpgs else None
+    if not jpg:
+        return None
+    ok = lambda t: 'ok' if re.search(r'Micro|Key\s*P|Back|Soft|Step|Freq|Infor', t, re.I) else None
+    rot = False
+    for r in (False, True):
+        c, _t = _fw_try(jpg, r, FW_STRATEGIES[0], ok)
+        if c:
+            rot = r
+            break
+    pre = "transpose=2,transpose=2," if rot else ""
+    box = _fw_display_box(jpg, rot, thr=90)           # niedrige Schwelle: auch die dunkelblauen Display-Bereiche zaehlen mit
+    if box:
+        x0, x1, y0, y1 = box
+        mg = 0.04
+        x0 = max(0.0, x0 - mg); y0 = max(0.0, y0 - mg)
+        w = min(1.0, x1 + mg) - x0; h = min(1.0, y1 + mg) - y0
+        pre += f"crop=iw*{w:.4f}:ih*{h:.4f}:iw*{x0:.4f}:ih*{y0:.4f},"
+    out = jpg + '.p4.jpg'
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', jpg, '-vf', pre + f"scale={P4_IMG_W}:-1:flags=lanczos,format=gray",
+                        '-q:v', '4', out], capture_output=True)
+    if r.returncode != 0 or not os.path.exists(out):
+        return None
+    with open(out, 'rb') as fh:
+        data = fh.read()
+    try: os.remove(out)
+    except OSError: pass
+    return "data:image/jpeg;base64," + base64.b64encode(data).decode()
+
+
+def menu_photo(path, exit_keys, grabs=P4_GRABS):
+    """Menue-Tasten `path` senden, Bilder aufnehmen, Menue per `exit_keys` verlassen, Display als kleines Foto liefern.
+    Gibt (Fehlertext|None, data-URL|None). Setzt voraus: radio.pkey_busy ist gesetzt (der Aufrufer raeumt es auf)."""
+    tmpd = None
+    try:
+        if not cam_stream.acquire():
+            return "Camera: too many viewers.", None
+        try:
+            t_end = time.time() + 12
+            while cam_current_jpeg() is None and time.time() < t_end:
+                time.sleep(0.2)
+            if cam_current_jpeg() is None:
+                return "Camera gives no picture (" + str(cam_stream.info().get("state")) + ").", None
+            time.sleep(FW_WARMUP)
+            note, jpgs, tmpd = _menu_capture(path, exit_keys, grabs)
+        finally:
+            cam_stream.release()
+        if note:
+            return note + " The radio menu may still be open: check the display.", None
+        fw_phase("Preparing picture")
+        return None, p4_make_image(jpgs)
+    finally:
+        radio.menu_until = 0.0
+        radio.menu_depth = 0
+        if tmpd:
+            shutil.rmtree(tmpd, ignore_errors=True)
+
+
+
+
+FW_PATH = [('31', MENU_OPEN_HOLD)] + [('27', PKEY_PRESS)] * FW_ITEM_DOWNS + [('1E', PKEY_PRESS)]
+FW_EXIT = [('25', PKEY_PRESS), ('25', PKEY_PRESS)]
+
+
+def status_job_run():
+    """Hintergrund-Job fuer den Status-Check-Button: Foto der Firmware-Anzeige, danach Foto der P4-Anzeige.
+    Der Mensch liest die Bilder und stellt die Auswahlfelder selbst ein (kein OCR)."""
+    res = {"MENU_NOTE": "", "FW_IMG": None, "P4_IMG": None, "FW_SUGGEST": None}
+    try:
+        fw_phase("Firmware screen")
+        err, res["FW_IMG"] = menu_photo(FW_PATH, FW_EXIT, P4_GRABS)
+        if err:
+            res["MENU_NOTE"] = "Firmware: " + err
+        else:
+            fw_phase("P4 key screen")
+            err, res["P4_IMG"] = menu_photo(P4_PATH, P4_EXIT, P4_GRABS)
+            if err:
+                res["MENU_NOTE"] = "P4: " + err
+            elif res["FW_IMG"] and res["P4_IMG"]:
+                res["MENU_NOTE"] = "Done. Read the version (V 1.1 or V 1.12) and the P4 function from the pictures and set the selections."
+            else:
+                res["MENU_NOTE"] = "A picture could not be made (ffmpeg?)."
+    except Exception as e:
+        res["MENU_NOTE"] = f"Status check failed: {e}"
+    finally:
+        radio.pkey_busy = False
+        print(f"[STATUS] {res.get('MENU_NOTE')}")
+        FW_JOB["result"] = res
+        FW_JOB["finished"] = time.time()
+        FW_JOB["done"] = True
+
+
+# --- VFO-Step per Geraetemenue (zweistufig: erst lesen, nach der Analyse setzen) ---
+# Weg (beide Firmwares): FUNC 2 s, ENTER, 8x runter, ENTER (Werteliste). Ende: ENTER, BACK, BACK.
+# Werteliste laeuft um; 27 = voriger Wert, 26 = naechster Wert.
+VFO_STEPS = ['10Hz', '100Hz', '1kHz', '5kHz', '10kHz', '100kHz', '1MHz']
+VFO_STEP_PATH = [('31', MENU_OPEN_HOLD), ('1E', PKEY_PRESS)] + [('27', PKEY_PRESS)] * 8 + [('1E', PKEY_PRESS)]
+VFO_STEP_EXIT = [('1E', PKEY_PRESS), ('25', PKEY_PRESS), ('25', PKEY_PRESS)]
+VFO_STEP_HZ = [10, 100, 1000, 5000, 10000, 100000, 1000000]     # gleiche Reihenfolge wie VFO_STEPS
+VS_GRABS = 10
+VS_OCR_BUDGET = 60.0
+
+
+
+
+def vfo_step_clicks(cur, target):
+    """Kuerzester Weg im umlaufenden Ring: Liste der Tasten ('26' = naechster, '27' = voriger Wert)."""
+    n = len(VFO_STEPS)
+    fwd = (target - cur) % n
+    back = (cur - target) % n
+    return ['26'] * fwd if fwd <= back else ['27'] * back
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def _menu_capture(path, exit_keys, grabs):
+    """Kamera laeuft schon. Menue bis zur Lese-Anzeige fahren, Bilder aufnehmen, Menue verlassen.
+    Gibt (fehlertext|None, [jpg-Pfade], tmpdir) zurueck."""
+    fw_phase("Scrolling menu")
+    note = menu_send_keys(path)
+    if note:
+        return note, [], None
+    time.sleep(0.6)
+    fw_phase("Capturing")
+    tmpd = tempfile.mkdtemp(prefix='ae_vs_')
+    jpgs = []
+    for i in range(grabs):
+        fr = cam_current_jpeg()
+        if fr:
+            fn = os.path.join(tmpd, f'f{i}.jpg')
+            with open(fn, 'wb') as fh:
+                fh.write(fr)
+            jpgs.append(fn)
+        time.sleep(FW_GRAB_GAP)
+    radio.menu_until = time.time() + MENU_WINDOW
+    fw_phase("Leaving menu")
+    return menu_send_keys(exit_keys), jpgs, tmpd
+
+
+# --- Display-Pruefung: zeigt das Geraet den VFO-Modus, einen Kanal oder ein Menue? (nur Lesen, es werden keine Tasten gesendet) ---
+DC_GRABS = 6
+DC_OCR_BUDGET = 40.0
+
+
+def dc_classify(txt):
+    """OCR-Text des Display-Bildes -> 'menu' / 'vfo' / 'channel' / None.
+    Menue-Woerter zuerst (auch dort steht 'VFO Freq Step'); 'VFO' gross nur im VFO-Betrieb; Hauptbildschirm erkennt man an USB/LSB/RFG/SIG."""
+    t = txt.replace('\n', ' ')
+    if re.search(r'\b(Back|Exit|Functions|Para|Step|Freq|Range|Shift|Beep|Reset)\b', t, re.I):
+        return 'menu'
+    main = re.search(r'(USB|LSB|\bAM\b|\bFM\b|RFG|REG|SIG|dB)', t)
+    if re.search(r'V\s?[FEPT]\s?[O0Q]', t):
+        return 'vfo' if main or True else None
+    if main:
+        return 'channel'
+    return None
+
+
+def dc_read_frame(jpg, hint=None):
+    """Ein Bild lesen. Gibt (zustand|None, hint) zurueck. Probiert zuerst aufrecht, dann um 180 Grad gedreht."""
+    combos = [(r, sc, psm) for r in (False, True) for sc in (1600, 1280) for psm in ('11', '6')]
+    if hint in combos:
+        combos.remove(hint)
+        combos.insert(0, hint)
+    for rot, sc, psm in combos:
+        png = jpg + '.d.png'
+        pre = "transpose=2,transpose=2," if rot else ""
+        try:
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', jpg, '-vf', pre + f'scale={sc}:-1:flags=lanczos,format=gray', png],
+                           capture_output=True)
+            t = subprocess.run(['tesseract', png, '-', '--psm', psm], capture_output=True, text=True).stdout
+        finally:
+            try: os.remove(png)
+            except OSError: pass
+        c = dc_classify(t)
+        if c:
+            return c, (rot, sc, psm)
+    return None, hint
+
+
+def dc_vote(jpgs):
+    counts = {}
+    hint = None
+    t0 = time.time()
+    for j in jpgs:
+        c, hint = dc_read_frame(j, hint)
+        if c:
+            counts[c] = counts.get(c, 0) + 1
+        if counts and max(counts.values()) >= 2 and len(counts) == 1:
+            break
+        if time.time() - t0 > DC_OCR_BUDGET:
+            break
+    if counts:
+        best = max(counts, key=counts.get)
+        if counts[best] >= 2 and all(counts[best] > v for k, v in counts.items() if k != best):
+            return best, counts
+    return None, counts
+
+
+def dc_job_run():
+    res = {"MENU_NOTE": "", "DC_STATE": None}
+    tmpd = None
+    try:
+        try:
+            if not cam_stream.acquire():
+                res["MENU_NOTE"] = "Camera: too many viewers."
+                return
+            try:
+                t_end = time.time() + 12
+                while cam_current_jpeg() is None and time.time() < t_end:
+                    time.sleep(0.2)
+                if cam_current_jpeg() is None:
+                    res["MENU_NOTE"] = "Camera gives no picture (" + str(cam_stream.info().get("state")) + ")."
+                    return
+                time.sleep(FW_WARMUP)
+                fw_phase("Capturing")
+                tmpd = tempfile.mkdtemp(prefix='ae_dc_')
+                jpgs = []
+                for i in range(DC_GRABS):
+                    fr = cam_current_jpeg()
+                    if fr:
+                        fn = os.path.join(tmpd, f'f{i}.jpg')
+                        with open(fn, 'wb') as fh:
+                            fh.write(fr)
+                        jpgs.append(fn)
+                    time.sleep(FW_GRAB_GAP)
+            finally:
+                cam_stream.release()
+        finally:
+            radio.pkey_busy = False
+        fw_phase("Reading display")
+        state, counts = dc_vote(jpgs)
+        res["DC_STATE"] = state
+        webui_vfo = (radio.config.get("current_band") == "VFO")
+        if state == 'vfo':
+            res["MENU_NOTE"] = "Display shows VFO mode." + ("" if webui_vfo else " WebUI is on a channel band: not in sync.")
+        elif state == 'channel':
+            res["MENU_NOTE"] = "Display shows channel mode." + (" WebUI is on VFO: not in sync." if webui_vfo else "")
+        elif state == 'menu':
+            res["MENU_NOTE"] = "A radio menu is open on the display."
+        else:
+            try:
+                dd = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fw_debug')
+                shutil.rmtree(dd, ignore_errors=True)
+                os.makedirs(dd, exist_ok=True)
+                for k, jf in enumerate(jpgs[:6]):
+                    shutil.copy(jf, os.path.join(dd, f'main{k}.jpg'))
+            except Exception as _e:
+                print(f"[DC] Debug-Bilder nicht gespeichert: {_e}")
+            res["MENU_NOTE"] = "Could not read the display reliably. Debug pictures saved in fw_debug/."
+        res["DC_COUNTS"] = counts
+    except Exception as e:
+        res["MENU_NOTE"] = f"Display check failed: {e}"
+    finally:
+        radio.pkey_busy = False
+        if tmpd:
+            shutil.rmtree(tmpd, ignore_errors=True)
+        print(f"[DC] {res['MENU_NOTE']} counts={res.get('DC_COUNTS')}")
+        FW_JOB["result"] = res
+        FW_JOB["finished"] = time.time()
+        FW_JOB["done"] = True
+
+
+def vs_sync_webui(idx):
+    """Schrittweite des WebUI-VFO an den (gelesenen oder gesetzten) Wert des Geraets angleichen."""
+    hz = VFO_STEP_HZ[idx]
+    radio.vfo_step = hz
+    radio.config["vfo_step"] = hz
+    radio.config["vfo_step_idx"] = idx
+    radio.save_config()
+    res_hz = hz
+    return res_hz
+
+
+def vfostep_job_run(target, cur):
+    """Lesen (target None): Menue bis zur Werteliste, Foto, Menue verlassen. Setzen: von `cur` nach `target` klicken, wenn die
+    Kamera erlaubt ist mit Foto der neuen Anzeige zur Kontrolle. Der Mensch gibt den aktuellen Wert selbst an."""
+    res = {"MENU_NOTE": "", "VS_IMG": None, "VS_HZ": None}
+    try:
+        use_cam = bool(ae_cam is not None and cam_stream is not None and radio.config.get("cam_enabled")
+                       and radio.config.get("cam_read") and shutil.which('ffmpeg'))
+        if target is None:
+            seq = list(VFO_STEP_PATH)
+        else:
+            if cur == target:
+                res["VS_HZ"] = vs_sync_webui(target)
+                res["MENU_NOTE"] = f"VFO step is already {VFO_STEPS[target]}: nothing to do. WebUI step adjusted."
+                return
+            seq = VFO_STEP_PATH + [(k, PKEY_PRESS) for k in vfo_step_clicks(cur, target)]
+        fw_phase("Operating menu")
+        if use_cam:
+            err, res["VS_IMG"] = menu_photo(seq, VFO_STEP_EXIT, 3)
+        else:
+            err = menu_send_keys(seq + VFO_STEP_EXIT)
+            radio.menu_until = 0.0
+            radio.menu_depth = 0
+            if err:
+                err += " The radio menu may still be open: check the display."
+        if err:
+            res["MENU_NOTE"] = err
+            return
+        if target is None:
+            res["MENU_NOTE"] = "Read the VFO step from the picture and set 'Current' accordingly."
+        else:
+            res["VS_HZ"] = vs_sync_webui(target)
+            res["MENU_NOTE"] = f"VFO step set: {VFO_STEPS[cur]} -> {VFO_STEPS[target]}. WebUI step adjusted." + (" Check the picture." if use_cam else " The radio gives no feedback: check the display.")
+    except Exception as e:
+        res["MENU_NOTE"] = f"VFO step failed: {e}"
+    finally:
+        radio.menu_until = 0.0
+        radio.menu_depth = 0
+        radio.pkey_busy = False
+        print(f"[VS] {res['MENU_NOTE']}")
+        FW_JOB["result"] = res
+        FW_JOB["finished"] = time.time()
+        FW_JOB["done"] = True
+
+
 MODE_CMDS = {'MODE_FM': 'FM', 'MODE_AM': 'AM', 'MODE_USB': 'USB', 'MODE_LSB': 'LSB'}
 
 
@@ -1892,6 +2439,186 @@ def api_cmd(cmd):
     
     # Sicherstellen, dass 'val' sicher ausgelesen wird, BEVOR der Thread-Lock greift
     val = request.args.get('val')
+
+    # --- P-TASTE BELEGEN (Menue-Automatik) ---
+    if cmd == 'PKEY_ASSIGN':
+        def _note(t, ok=False):
+            _st = get_current_status_dict()
+            _st["MENU_NOTE"] = t
+            print(f"[PKEY] {t}")
+            _st["PKEY_OK"] = ok
+            return jsonify(_st)
+        _key = (request.args.get('key') or '').upper()
+        try:
+            _cur = int(request.args.get('from', '0'))
+            _tgt = int(request.args.get('to', str(PKEY_RING.index('VFO'))))
+        except ValueError:
+            return _note("Invalid values.")
+        _model = 'old' if request.args.get('model') == 'old' else 'new'
+        n = len(pkey_ring_for(_model))
+        if _key not in PKEY_PATHS['fw1']['key_downs'] or not (0 <= _cur < n) or not (0 <= _tgt < n):
+            return _note("Invalid key or assignment.")
+        if not radio.ser:
+            return _note("No serial connection.")
+        if radio.is_tx:
+            return _note("Not while transmitting.")
+        if radio.config.get("lock_enabled", False):
+            return _note("Key lock is active: unlock the radio first.")
+        if radio.pkey_busy or menu_is_open():
+            return _note("Radio menu is already open or busy.")
+        if _cur == _tgt:
+            radio.config["pkey_fw"] = _model
+            radio.config.setdefault("pkey_ring", {})[_key] = _tgt
+            if PKEY_RING[_tgt] == 'VFO':
+                radio.config[f"{_key.lower()}_label"] = 'VFO'
+            radio.save_config()
+            return _note(f"{_key} is already set to {PKEY_RING[_tgt]}: nothing to do (noted in config.json).", True)
+        radio.pkey_busy = True
+        aborted = None
+        try:
+            aborted = menu_send_keys(pkey_sequence(_key, _cur, _tgt, model=_model))
+        finally:
+            radio.menu_until = 0.0
+            radio.menu_depth = 0
+            radio.pkey_busy = False
+        if aborted:
+            return _note(aborted + " The radio menu may still be open: check the display.")
+        radio.config["pkey_fw"] = _model
+        radio.config.setdefault("pkey_ring", {})[_key] = _tgt
+        if PKEY_RING[_tgt] == 'VFO':
+            radio.config[f"{_key.lower()}_label"] = 'VFO'      # Taste im WebUI entsprechend beschriften
+        radio.save_config()
+        return _note(f"{_key} set to {PKEY_RING[_tgt]} (saved in config.json). The radio gives no feedback: check the display. Radio must be in HF mode, mic type TYPE2.", True)
+
+    # --- VFO <-> KANAL UMSCHALTEN: Vorpruefung (nur wenn ein Geraet angeschlossen ist; sonst schaltet nur das WebUI) ---
+    if cmd == 'SET_VFO_TOGGLE' and radio.ser:
+        _vref = None
+        if radio.is_tx:
+            _vref = "Not while transmitting."
+        elif radio.config.get("lock_enabled", False):
+            _vref = "Key lock is active: unlock the radio first."
+        elif radio.pkey_busy or menu_is_open():
+            _vref = "Radio menu is open or busy."
+        elif (radio.config.get("pkey_ring", {}) or {}).get('P4') != PKEY_RING.index('VFO'):
+            _vref = "Radio key P4 is not set to VFO. Use 'Assign radio key P4 to VFO' first (otherwise P4 could trigger something else, e.g. VOX)."
+        if _vref:
+            _st = get_current_status_dict()
+            _st["MENU_NOTE"] = _vref
+            _st["VFO_TOGGLE_OK"] = False
+            print(f"[VFO-TASTE] {_vref}")
+            return jsonify(_st)
+
+    # --- FIRMWARE PER KAMERA ERKENNEN (Vorschlag, wird nicht automatisch uebernommen; laeuft im Hintergrund, Status per FW_STATUS) ---
+    if cmd == 'FW_STATUS':
+        return jsonify(fw_job_info())
+    if cmd == 'FW_DETECT':
+        def _fnote(t):
+            _st = get_current_status_dict()
+            _st["MENU_NOTE"] = t
+            _st["FW_DONE"] = True
+            _st["FW_SUGGEST"] = None
+            print(f"[FW] {t}")
+            return jsonify(_st)
+        if not radio.ser:
+            return _fnote("No serial connection.")
+        if radio.is_tx:
+            return _fnote("Not while transmitting.")
+        if radio.config.get("lock_enabled", False):
+            return _fnote("Key lock is active: unlock the radio first.")
+        if radio.pkey_busy or menu_is_open():
+            return _fnote("Radio menu is already open or busy.")
+        if ae_cam is None or cam_stream is None or not radio.config.get("cam_enabled"):
+            return _fnote("Camera is switched off (Setup > Camera).")
+        if not radio.config.get("cam_read"):
+            return _fnote("Display read is not allowed (Setup > Camera > Display read allowed).")
+        if not shutil.which('ffmpeg'):
+            return _fnote("ffmpeg is missing: sudo apt install ffmpeg")
+        radio.pkey_busy = True
+        FW_JOB.clear()
+        FW_JOB.update({"started": time.time(), "phase": "Starting camera", "phase_since": time.time(), "done": False, "result": None})
+        threading.Thread(target=status_job_run, daemon=True, name="fw-detect").start()
+        return jsonify(fw_job_info())
+
+    # --- DISPLAY PRUEFEN (nur Lesen per Kamera: VFO / Kanal / Menue) ---
+    if cmd == 'DISPLAY_CHECK':
+        def _dnote(t):
+            _st = get_current_status_dict()
+            _st["MENU_NOTE"] = t
+            _st["FW_DONE"] = True
+            print(f"[DC] {t}")
+            return jsonify(_st)
+        if radio.pkey_busy:
+            return _dnote("Radio menu is busy.")
+        if ae_cam is None or cam_stream is None or not radio.config.get("cam_enabled"):
+            return _dnote("Camera is switched off (Setup > Camera).")
+        if not radio.config.get("cam_read"):
+            return _dnote("Display read is not allowed (Setup > Camera > Display read allowed).")
+        if not shutil.which('tesseract'):
+            return _dnote("tesseract is missing: sudo apt install tesseract-ocr")
+        if not shutil.which('ffmpeg'):
+            return _dnote("ffmpeg is missing: sudo apt install ffmpeg")
+        radio.pkey_busy = True
+        FW_JOB.clear()
+        FW_JOB.update({"started": time.time(), "phase": "Starting camera", "phase_since": time.time(), "done": False, "result": None})
+        threading.Thread(target=dc_job_run, daemon=True, name="dispcheck").start()
+        return jsonify(fw_job_info())
+
+    # --- VFO-STEP (Menue-Automatik, zweistufig; Hintergrundjob, Status ueber FW_STATUS) ---
+    if cmd == 'VFOSTEP_SYNC':                      # Nutzer hat den gelesenen Wert gewaehlt: WebUI-Schrittweite angleichen
+        try:
+            _i = int(request.args.get('idx', '-1'))
+        except ValueError:
+            _i = -1
+        _st = get_current_status_dict()
+        if 0 <= _i < len(VFO_STEPS):
+            _st["VS_HZ"] = vs_sync_webui(_i)
+            _st = get_current_status_dict()
+            _st["VS_HZ"] = VFO_STEP_HZ[_i]
+        return jsonify(_st)
+    if cmd == 'VFOSTEP':
+        def _vnote(t):
+            _st = get_current_status_dict()
+            _st["MENU_NOTE"] = t
+            _st["FW_DONE"] = True
+            print(f"[VS] {t}")
+            return jsonify(_st)
+        _to = request.args.get('to', '')
+        _from = request.args.get('from', '')
+        try:
+            _tgt = int(_to) if _to != '' else None
+            _cur = int(_from) if _from != '' else None
+        except ValueError:
+            return _vnote("Invalid values.")
+        n = len(VFO_STEPS)
+        if (_tgt is not None and not 0 <= _tgt < n) or (_cur is not None and not 0 <= _cur < n):
+            return _vnote("Invalid VFO step.")
+        if _tgt is not None and _cur is None:
+            return _vnote("Set 'Current' first (read it from the picture).")
+        if not radio.ser:
+            return _vnote("No serial connection.")
+        if radio.is_tx:
+            return _vnote("Not while transmitting.")
+        if radio.config.get("lock_enabled", False):
+            return _vnote("Key lock is active: unlock the radio first.")
+        if radio.pkey_busy or menu_is_open():
+            return _vnote("Radio menu is already open or busy.")
+        if _tgt is None:
+            if ae_cam is None or cam_stream is None or not radio.config.get("cam_enabled"):
+                return _vnote("Camera is switched off (Setup > Camera).")
+            if not radio.config.get("cam_read"):
+                return _vnote("Display read is not allowed (Setup > Camera > Display read allowed).")
+            if not shutil.which('ffmpeg'):
+                return _vnote("ffmpeg is missing: sudo apt install ffmpeg")
+        radio.pkey_busy = True
+        FW_JOB.clear()
+        FW_JOB.update({"started": time.time(), "phase": "Starting", "phase_since": time.time(), "done": False, "result": None})
+        threading.Thread(target=vfostep_job_run, args=(_tgt, _cur), daemon=True, name="vfostep").start()
+        return jsonify(fw_job_info())
+
+    if radio.pkey_busy and (cmd in MENU_KEYS or cmd == 'MENU_OPEN'):
+        _st = get_current_status_dict()
+        _st["MENU_NOTE"] = "P-key assignment running."
+        return jsonify(_st)
 
     if cmd in ('CLARUP', 'CLARDN', 'CLARHZ') or cmd.startswith('SET_CLAR'):
         radio.clar_step_since = time.time()   # Server-Ablauf des Hz-Schritts neu starten
@@ -2498,6 +3225,11 @@ def api_cmd(cmd):
                             print("[KEYPAD VFO ERROR] Ungültiges Format.")
                         
                         radio.key_buffer = ""
+        elif cmd in p_codes and not P_KEYS_ENABLED:
+            # P1-P4 sind im WebUI ausgeklammert: ueber die Geraete-P-Tasten liesse sich z.B. VOX aktivieren (TR-Switch!).
+            # Die einzige erlaubte P-Taste ist P4 = VFO, und die geht nur ueber SET_VFO_TOGGLE.
+            print(f"[P-TASTE GESPERRT] {cmd} ueber das WebUI ist abgeschaltet.")
+            return jsonify(get_current_status_dict())
         elif cmd in p_codes:
             label_key = f"{cmd.lower()}_label"
             current_label = radio.config.get(label_key, "").upper()
@@ -3080,8 +3812,45 @@ def api_cmd(cmd):
                 print(f"[VFO SETTER] Schrittweite auf {radio.vfo_step} Hz geändert.")
             
             # --- 2. BAND-UMSCHALTUNG (EU, DE, VFO, etc.) ---
-            elif cmd == "SET_CURRENT_BAND":
+            elif cmd in ("SET_CURRENT_BAND", "SET_VFO_TOGGLE"):
+                _prev = radio.config.get("current_band", "EU")
+                _toggle = (cmd == "SET_VFO_TOGGLE")
+                if _toggle:
+                    # Ausgangszustand: vom Display-Check (base=vfo/ch) oder sonst der WebUI-Zustand
+                    _base = request.args.get('base') or ('vfo' if _prev == "VFO" else 'ch')
+                    _to_vfo = (_base != 'vfo')
+                    val = "VFO" if _to_vfo else (_prev if _prev != "VFO" else radio.config.get("last_cb_band", "EU"))
+                    if val not in bandMatrices or (val == "VFO" and not _to_vfo):
+                        val = "EU"
+                elif val == "VFO" or _prev == "VFO":
+                    print("[BAND] VFO <-> Kanal nur ueber die VFO-Taste; Bandwahl ignoriert.")
+                    val = _prev
+                if val == "BACK":                                   # Rueckwechsel von VFO: zuletzt benutztes Kanalband
+                    val = radio.config.get("last_cb_band", "EU")
+                    if val not in bandMatrices or val == "VFO":
+                        val = "EU"
+                if val == "VFO" and _prev != "VFO":
+                    radio.config["last_cb_band"] = _prev            # Laendercode merken
+                elif val != "VFO":
+                    radio.config["last_cb_band"] = val
                 radio.config["current_band"] = val
+                if _toggle:                                         # auch am Geraet tasten: P4 (= VFO) + Festwert
+                    if _to_vfo:
+                        radio.vfo_freq = int(BANDKEY_FIXED_VFO) * 10
+                        radio.config["vfo_freq"] = radio.vfo_freq
+                        _fs = f"{radio.vfo_freq / 1_000_000:.3f}"       # Kanalfeld wie bei der Frequenzeingabe: passender Kanal, sonst 0 ("--")
+                        radio.current_ch = next((int(c) for c, f in BASE_EU.items() if f == _fs), 0)
+                    else:
+                        radio.current_ch = int(BANDKEY_FIXED_CH)
+                    _pk = P_CODES['P4'] if (radio.config.get("pkey_ring", {}) or {}).get('P4') == PKEY_RING.index('VFO') else None
+                    if (_pk and radio.ser and not radio.is_tx and not radio.pkey_busy and not menu_is_open()
+                            and not radio.config.get("lock_enabled", False)):
+                        radio.pkey_busy = True
+                        threading.Thread(target=band_switch_macro, args=(_to_vfo, _pk), daemon=True).start()
+                        print(f"[BANDKEY] P4 + Festwert {band_switch_keys(_to_vfo)} wird gesendet.")
+                    else:
+                        print("[BANDKEY] Geraet nicht getastet (keine Seriell-Verbindung oder P4 nicht auf VFO) - nur WebUI umgeschaltet.")
+                radio.save_config()
                 
                 if val == "UK":
                     MODES = ["PA", "CW", "FM", "UK", "AM", "USB", "LSB"]
@@ -3103,7 +3872,7 @@ def api_cmd(cmd):
 
             # --- 3. ACTIVE P BLOCK SETZEN ---
             elif cmd == "SET_ACTIVE_P_BLOCK":
-                radio.config["active_p_block"] = val
+                radio.config["active_p_block"] = ("voice" if val == "standard" else val)   # 'standard' (P1-P4) ist ausgeklammert
                 print(f"API-SETTER: active_p_block erfolgreich auf '{val}' umgestellt.")
             
             # --- 4. STANDARD-RESTE AUS DEINER ALTEN LOGIK ---
@@ -3838,8 +4607,11 @@ def wf_channel_list(f_hz, span_hz):
     out = []
     try:
         c_band = radio.config.get("current_band", "EU")
-        matrix = BASE_EU if c_band == "VFO" else bandMatrices.get(c_band, BASE_EU)
-        for ch, fr in matrix.items():
+        if c_band == "VFO":                           # VFO: alle 11-m-Kanaele zur Orientierung (EU 1-40 + DE 41-80, dazu UK als U01-U40)
+            items = list(BASE_DE.items()) + [("U" + k, v) for k, v in BASE_UK.items()]
+        else:
+            items = list(bandMatrices.get(c_band, BASE_EU).items())
+        for ch, fr in items:
             fh = float(fr) * 1e6
             if abs(fh - f_hz) <= span_hz / 2.0:
                 out.append([ch, round(fh / 1000.0, 3)])
@@ -4561,6 +5333,7 @@ def api_cam_info():
         "available": True,
         "ffmpeg": ae_cam.ffmpeg_path() is not None,
         "enabled": bool(c.get("cam_enabled")),
+        "read": bool(c.get("cam_read")),
         "devices": ae_cam.list_cameras(),
         "dev": c.get("cam_dev", ""),
         "res": c.get("cam_res", ae_cam.DEFAULT_RES),
@@ -4588,6 +5361,8 @@ def api_cam_set():
         if a.get('res') not in ae_cam.RESOLUTIONS:
             return jsonify({"status": "error", "message": "Unsupported resolution"}), 400
         new["cam_res"] = a.get('res')
+    if 'read' in a:
+        new["cam_read"] = a.get('read') in ('1', 'true')
     for k, key in (('hflip', 'cam_hflip'), ('vflip', 'cam_vflip')):
         if k in a:
             new[key] = a.get(k) in ('1', 'true')

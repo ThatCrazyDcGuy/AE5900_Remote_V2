@@ -20,7 +20,7 @@ Usage: bash install.sh [options]
 
   --with-mumble          also install the Mumble client + server (optional - WebAudio does not need it)
   --with-sdr             also set up an RTL-SDR dongle as S-meter (rtl-sdr tools, driver blacklist, quick dongle check)
-  --with-cam             also install ffmpeg for the optional USB webcam (Setup & Sync -> Camera)
+  --with-cam             also install ffmpeg and tesseract-ocr for the optional USB webcam (Setup & Sync -> Camera)
   --with-password        ask for the web password right now (otherwise the installer only asks if you want to,
                          and the web page asks for it at the first visit)
   --no-tailscale         skip Tailscale (HTTPS, phone microphone and wake lock need it;
@@ -466,6 +466,10 @@ else
     $APT install -y ffmpeg || warn "The package 'ffmpeg' could not be installed - the camera will not work."
     if command -v ffmpeg >/dev/null 2>&1; then ok "ffmpeg is installed."
     else warn "'ffmpeg' was not found after installing the package - the camera will not work."; fi
+    # tesseract-ocr: dreht die Display-Fotos richtig herum und liest das Display bei "Check display" (Setup & Sync -> Camera)
+    $APT install -y tesseract-ocr || warn "The package 'tesseract-ocr' could not be installed - 'Check display' will not work and display pictures may be upside down."
+    if command -v tesseract >/dev/null 2>&1; then ok "tesseract-ocr is installed."
+    else warn "'tesseract' was not found after installing the package - 'Check display' will not work."; fi
     sudo usermod -a -G video "$USER_NAME" 2>/dev/null \
         || warn "Could not add '$USER_NAME' to the group 'video' (needed to open the webcam)."
     info "Switch the camera on in the web page under SETUP & SYNC -> Camera. It uses no network traffic while it is off."
