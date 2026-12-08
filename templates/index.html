@@ -234,6 +234,38 @@
         .setsec .secbody { padding: 2px 12px 12px 12px; }
         .setsec .secbody button { background: #0a2a2a; color: #0f0; border: 1px solid #0a0; border-radius: 4px; }
         .setsec .secbody button:hover { background: #134; }
+        /* --- DIGIMODES: Schalter statt Aufklappen --- */
+        .setup-row { position: relative; max-width: 820px; margin: 30px auto 0 auto; }
+        .setup-row .setup-area { margin: 0; max-width: none; width: 100%; box-sizing: border-box; }
+        .digi-btn { position: absolute; top: 17px; right: 0; white-space: nowrap; z-index: 2; background: none; border: none; box-shadow: none; padding: 0; color: #888; font: inherit; cursor: pointer; }
+        .digi-btn:hover { color: #ccc; }
+        #digiPanel { display: none; background: #222; color: #aaa; border-radius: 10px; padding: 20px; margin: 10px auto; max-width: 820px; width: 100%; box-sizing: border-box; }
+        body.digi-on #digiPanel { display: block; }
+        .digi-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+        .digi-tabs button { flex: 1; min-width: 0; padding: 6px 2px; font-size: 0.85em; }
+        .digi-tabs button.on { background: #00334d; border-color: #3399ff; color: #fff; }
+        .js8-row { display: flex; gap: 6px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+        .js8-rx { height: 200px; overflow-y: auto; background: #000; color: #ddd; font-family: monospace; font-size: 0.85em; padding: 6px; border-radius: 6px; white-space: pre-wrap; word-break: break-word; }
+        .js8-rx { color: #6aa9ff; }
+        .js8-rx .me { color: #4cff7a; }
+        .js8-rx .tx { color: #ffd84d; }
+        .js8-rx span.me { color: #4cff7a; }
+        .js8-calls { max-height: 120px; overflow-y: auto; font-family: monospace; font-size: 0.85em; }
+        .js8-calls span { display: inline-block; margin: 2px 6px 2px 0; padding: 2px 6px; background: #333; border-radius: 4px; cursor: pointer; }
+        .js8-sel { background: #111; color: #eee; border: 1px solid #444; border-radius: 4px; padding: 6px; min-height: 38px; }
+        .js8-in[type=number] { flex: 0 0 auto; width: 70px; min-width: 60px; }
+        .js8-in[maxlength="12"] { min-width: 90px; }
+        .js8-in { flex: 1; min-width: 120px; background: #111; color: #eee; border: 1px solid #444; border-radius: 4px; padding: 6px; }
+        @media (orientation: landscape) and (max-height: 560px), (min-width: 850px) {
+            /* Digimodes: Panel schiebt sich zwischen Display und Steuertasten, Zahlenfeld und rechte Spalte bleiben */
+            #digiPanel { grid-column: 2; grid-row: 2; max-width: none; margin: 0; }
+            body.digi-on .main-layout-wrapper { grid-template-rows: auto auto 1fr; }
+            body.digi-on .keypad-wrapper { grid-row: 1 / span 3; }
+            body.digi-on .controls { grid-row: 3; }
+            body.digi-on .land-right-col { grid-row: 1 / span 3; }
+        }
+        @media (min-width: 850px) and (hover: hover) and (pointer: fine) { .js8-rx { height: 220px; } .js8-calls { max-height: 160px; } .digi-btn { top: 5px; } }
+        .digi-note { color: #888; font-size: 0.85em; }
         .setup-area { margin-top: 30px; border-top: 1px solid #333; padding-top: 20px; color: #888; text-align: left; max-width: 420px; margin: 0 auto; }
         .hold-button { 
             position: relative; 
@@ -626,6 +658,10 @@ if (authLocked) {
         <div id="sqDisplayLabel" class="hud-badge" style="position: absolute; bottom: 5px; left: 10px; font-size: 0.9em; color: #0f0;">SQ: 0%</div>
     </div>
 
+    <div id="digiPanel">
+        <div class="digi-tabs" id="digiTabs"></div>
+        <div id="digiBody" class="digi-note">Checking installed programs ...</div>
+    </div>
     <div class="keypad-wrapper">
         <div style="display: grid; grid-template-columns: 1fr; gap: 5px;">
             <button id="clarUpBtn" onclick="handleClarClick('CLARUP')">CLAR +</button>
@@ -705,7 +741,7 @@ if (authLocked) {
             <button onclick="toggleMicTalk()" id="waMicBtn" style="flex: 1; background: #330000; display: none;">🎤 Inactive... (tap to start)</button>
         </div>
     <div id="landRightCol" class="land-right-col"></div>
-</div> <details class="setup-area" id="setupArea">
+</div> <div class="setup-row"><details class="setup-area" id="setupArea">
     <summary>⚙ SETUP & SYNC</summary>
     <div style="background: #222; padding: 20px; border-radius: 10px;">
         <button id="syncBtn" class="hold-button"><span style="position:relative; z-index:2;">SUPER SYNC (CH 01 - Hold 3s)</span><div class="progress-bar" id="syncProgress"></div></button>
@@ -713,6 +749,9 @@ if (authLocked) {
 <details class="setsec" id="sec_radio" data-sec="radio"><summary>Radio &amp; keys <span class="sechint">PTT, 4th row, bands, steps</span></summary>
 <div class="secbody">
         <p>PTT Timeout: <input type="number" id="pttInput" value="{{ config.ptt_timeout }}" style="width: 60px;" onchange="updateTimeout()"> s</p>
+        <p>Connection-loss timeout (PTT cut-off): <input type="number" min="5" max="45" step="1" style="width:60px;" value="{{ config.conn_timeout or 30 }}"
+            onchange="this.value = Math.min(45, Math.max(5, parseInt(this.value) || 30)); fetch('/api/cmd/SET_CONN_TIMEOUT?val=' + this.value)"> s
+            <span style="font-size:0.8em; color:#888;">5 to 45 s, default 30. If the browser sends no sign of life for this long while transmitting, the transmitter is switched off. Too short a value can cut a transmission on short mobile-network dropouts.</span></p>
         <p>Mode-Skip (FW v1.12): 
             <label><input type="checkbox" onchange="fetch('/api/cmd/SET_SKIP_PA?val=' + this.checked)" {% if config.skip_pa %}checked{% endif %}> PA</label>
             <label><input type="checkbox" onchange="fetch('/api/cmd/SET_SKIP_CW?val=' + this.checked)" {% if config.skip_cw %}checked{% endif %}> CW</label>
@@ -770,6 +809,7 @@ if (authLocked) {
             <p class="ae-h">Display check and VFO step (camera)</p>
             <div class="ae-row"><button type="button" id="dc_btn" onclick="dcRun()">Check display</button>
                 <span id="dc_msg" class="ae-hint">VFO mode, channel mode or menu? Only reads the display, no keys are pressed. 10 to 30 s.</span></div>
+            <div id="dc_adopt" class="ae-row"></div>
             <div class="ae-pair">
                 <div class="ae-ctl"><span>VFO step on the radio</span>
                     <select id="vs_cur" onchange="vsSync()">{% for n in ['10 Hz','100 Hz','1 kHz','5 kHz','10 kHz','100 kHz','1 MHz'] %}<option value="{{loop.index0}}" {% if loop.index0 == (config.vfo_step_idx or 0) %}selected{% endif %}>{{n}}</option>{% endfor %}</select>
@@ -1041,6 +1081,16 @@ if (authLocked) {
             <tr><td>LOCK - Reverse status:</td><td style="text-align: right;"><input type="checkbox" id="tog_lock"></td></tr>
             
             <tr>
+                <td>VFO / CH - Correct status:</td>
+                <td style="text-align: right;">
+                    <select id="force_vfo_select" style="background: #222; color: #0f0; border: 1px solid #444; font-family: monospace; padding: 2px;">
+                        <option value="KEEP" selected>-- SELECT --</option>
+                        <option value="vfo">VFO</option>
+                        <option value="ch">CH</option>
+                    </select>
+                </td>
+            </tr>
+            <tr>
                 <td>MODE - Correct status:</td>
                 <td style="text-align: right;">
                     <select id="force_mode_select" style="background: #222; color: #0f0; border: 1px solid #444; font-family: monospace; padding: 2px;">
@@ -1096,6 +1146,7 @@ if (authLocked) {
         {% endif %}
     </div>
 </details>
+<button type="button" class="digi-btn" id="digiBtn" onclick="digiToggle()">⚙ DIGIMODES</button></div>
 
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 <script>
@@ -2098,7 +2149,7 @@ if (authLocked) {
             socket.on('connect', () => {
                 console.log("Socket.IO verbunden via: " + socket.io.engine.transport.name);
                 const vInd = document.getElementById('versionIndicator');
-                if (vInd) vInd.textContent = "V-301126 VFK";
+                if (vInd) vInd.textContent = "V-071226 DIG";
                 wfJoined = false; if (typeof wfSync === 'function') wfSync();   // nach (Neu-)Verbindung wieder anmelden
             });
 
@@ -2268,8 +2319,9 @@ if (authLocked) {
 
                 // Zeige den Kanal an, AUSSER der OM lässt gerade die gelbe Vorschau blinken!
                 if (chDisp && !chDisp.classList.contains('vfo-switching')) {
-                    chDisp.innerText = (ch == "00") ? "--" : ch;
+                    chDisp.innerText = (ch == "00") ? "VFO" : ch;
                 }
+                if (chDisp) chDisp.style.color = "#3399ff";
                 
                 if (mhzDisp) {
                     let rawVfo = (wheelActive() ? wheelPreview() : data.VFO_FREQ) || 27555000;
@@ -2280,12 +2332,12 @@ if (authLocked) {
                     mhzDisp.innerText = `${mhzPart}.${khzPart.substring(0,3)}.${khzPart.substring(3,5)} MHz`;
                     
                     // Optisches Schmankerl: Cyan für freie Frequenz, helles Grün-Blau wenn ein CB-Kanal getroffen wurde
-                    mhzDisp.style.color = (ch == "00") ? "#00ffff" : "#00ffaa"; 
+                    mhzDisp.style.color = "#3399ff";   // VFO-Modus: blau
                 }
             } 
             // --- KLASSISCHER CB-FUNK-MODUS (HIER BLEIBT ALLES BEIM ALTEN) ---
             else {
-                if (chDisp) chDisp.innerText = ch; 
+                if (chDisp) { chDisp.innerText = ch; chDisp.style.color = "#00ff00"; }
                 if (mhzDisp) { 
                     mhzDisp.innerText = (freqs[ch] || "---.---") + " MHz"; 
                     mhzDisp.style.color = "#00ff00"; 
@@ -2686,6 +2738,484 @@ if (authLocked) {
     }
 
     function setCfg(p, val) { fetch('/api/cmd/SET_' + p + '_LABEL?val=' + encodeURIComponent(val)); }
+
+    // --- DIGIMODES (Stufe 2): Check, Tabs, Umschalten Tasten <-> Panel ---
+    let digiInfo = null, digiTab = null;
+    let cwBuilt = false, rttyBuilt = false;
+    function digiRender() {
+        const tabs = document.getElementById('digiTabs'), body = document.getElementById('digiBody');
+        if (!tabs || !body) return;
+        tabs.innerHTML = '';
+        if (!digiInfo) { body.textContent = 'Checking installed programs ...'; return; }
+        const ok = Object.keys(digiInfo).filter(k => digiInfo[k].ok);
+        if (!ok.length) {
+            body.innerHTML = 'No digimode program found. Install what you need with apt, for example <b>sudo apt install wsjtx</b> (FT8, WSPR). JS8Call: see the README. Then reload this page.';
+            return;
+        }
+        if (!digiTab || !ok.includes(digiTab)) digiTab = ok[0];
+        ok.forEach(k => {
+            const b = document.createElement('button');
+            b.textContent = digiInfo[k].label; b.className = (k === digiTab) ? 'on' : '';
+            b.onclick = () => { digiTab = k; digiRender(); };
+            tabs.appendChild(b);
+        });
+        const d = digiInfo[digiTab];
+        if (digiTab === 'js8') { ft8Built = false; cwBuilt = false; rttyBuilt = false; js8Activate(); return; }
+        if (digiTab === 'ft8') { js8Built = false; cwBuilt = false; rttyBuilt = false; ft8Activate(); return; }
+        if (digiTab === 'cw') { js8Built = false; ft8Built = false; rttyBuilt = false; cwActivate(); return; }
+        if (digiTab === 'rtty') { js8Built = false; ft8Built = false; cwBuilt = false; rttyActivate(); return; }
+        js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false;
+        body.className = 'digi-note';
+        body.innerHTML = '<b>' + d.label + '</b>: found ' + Object.keys(d.found).join(', ') + '.<br>Controls for this mode follow in the next stage.';
+    }
+
+    // --- JS8-Tab ---
+    let js8Last = 0, js8Timer = null, js8Built = false, js8Call = '', js8Grid = '', js8Target = '', js8CallData = {};
+    const noteTimers = {};
+    function tabNote(id, m, ms) {
+        const e = document.getElementById(id); if (!e) return;
+        e.textContent = m || '';
+        clearTimeout(noteTimers[id]);
+        if (m) noteTimers[id] = setTimeout(() => { e.textContent = ''; }, ms || 6000);
+    }
+    function js8Note(m) { tabNote('js8Note', m); }
+    function js8Api(path, then) {
+        fetch('/api/digi/js8/' + path).then(r => r.json()).then(d => { if (d.note) js8Note(d.note); if (then) then(d); js8Poll(); }).catch(() => js8Note('Request failed.'));
+    }
+    function js8Build(body) {
+        body.innerHTML = '';
+        body.className = '';
+        const h = document.createElement('div');
+        h.innerHTML = `
+          <div class="js8-row"><b id="js8State">JS8Call: ...</b><span style="flex:1"></span>
+            <button id="js8StartBtn" onclick="js8Api('start')">Start</button>
+            <button id="js8StopBtn" onclick="js8Api('stop')">Stop</button></div>
+          <div class="js8-row"><span id="js8Freq">-</span>
+            <select id="js8Speed" class="js8-sel" onchange="js8Api('speed?val=' + this.value)">
+              <option value="0">Normal</option><option value="1">Fast</option><option value="2">Turbo</option><option value="4">Slow</option><option value="8">Ultra</option></select>
+            <span id="js8Q" class="digi-note"></span></div>
+          <div class="js8-rx" id="js8Rx"></div>
+          <div class="js8-row"><input class="js8-in" id="js8Text" maxlength="200" placeholder="Message, e.g. @ALLCALL CQ CQ CQ"
+              onkeydown="if (event.key === 'Enter') js8Send()">
+            <button onclick="js8Send()">Send</button></div>
+          <div class="js8-row">
+            <select id="js8Query" class="js8-sel" style="flex:1" onchange="js8Cmd(this.value); this.value = '';">
+              <option value="">Ask the station ...</option><option>SNR?</option><option>GRID?</option><option>INFO?</option><option>STATUS?</option>
+              <option>HEARING?</option><option>QSL?</option><option>AGN?</option><option>HW CPY?</option></select>
+            <select id="js8Reply" class="js8-sel" style="flex:1" onchange="js8Cmd(this.value); this.value = '';">
+              <option value="">Reply ...</option><option>SNR</option><option>GRID</option><option>ACK</option><option>NACK</option>
+              <option>RR</option><option>QSL</option><option>YES</option><option>NO</option><option>FB</option><option>73</option><option>SK</option></select></div>
+          <div class="js8-row">
+            <button onclick="js8Cq()">CQ</button>
+            <button onclick="js8Api('halt')" style="color:#ff6666;">Halt</button>
+            <button id="js8TuneBtn" onclick="js8Tune()">Tune</button></div>
+          <div class="digi-note" id="js8Note"></div>
+          <div class="digi-note" style="margin-top:8px;">Stations (tap to address):</div>
+          <div class="js8-calls" id="js8Calls"></div>`;
+        body.appendChild(h); js8Built = true; js8Last = 0;
+    }
+    let js8Tuning = false;
+    function js8Tune() { js8Tuning = !js8Tuning; js8Api('tune?on=' + (js8Tuning ? 1 : 0), d => { if (!d.ok) js8Tuning = false; document.getElementById('js8TuneBtn').style.background = js8Tuning ? '#550000' : ''; }); }
+    function js8Send() { const i = document.getElementById('js8Text'); const v = i.value.trim(); if (!v) return; js8Api('send?text=' + encodeURIComponent(v), d => { if (d.ok) i.value = ''; }); }
+    // Befehl an die gewaehlte Station vorbereiten (gesendet wird erst mit Send)
+    function js8Cmd(cmd) {
+        if (!cmd) return;
+        const first = (document.getElementById('js8Text').value.trim().split(/\s+/)[0] || '').toUpperCase();
+        if (js8CallData[first]) js8Target = first;
+        if (!js8Target) { js8Note('Tap a station first.'); return; }
+        if (cmd === 'SNR') {
+            const c = js8CallData[js8Target];
+            if (!c || c.snr === null || c.snr === undefined) { js8Note('No SNR known for ' + js8Target + '.'); return; }
+            cmd = 'SNR ' + (c.snr >= 0 ? '+' : '') + c.snr;
+        } else if (cmd === 'GRID') {
+            if (!js8Grid) { js8Note('Own grid unknown.'); return; }
+            cmd = 'GRID ' + js8Grid;
+        }
+        const i = document.getElementById('js8Text'); i.value = js8Target + ' ' + cmd; js8Note('Check the text, then press Send.');
+    }
+    function js8Cq() { js8Api('send?text=' + encodeURIComponent('@ALLCALL CQ CQ CQ' + (js8Grid ? ' ' + js8Grid : ''))); }
+    function js8Poll() {
+        if (!document.body.classList.contains('digi-on') || digiTab !== 'js8' || !js8Built) return;
+        fetch('/api/digi/js8/status?since=' + js8Last).then(r => r.json()).then(d => {
+            const st = document.getElementById('js8State'); if (!st) return;
+            if (!d.available) { st.textContent = 'JS8 module missing'; return; }
+            js8Call = d.call || ''; js8Grid = d.grid || '';
+            if (d.connected) { const nn = document.getElementById('js8Note'); if (nn && /starting/.test(nn.textContent)) nn.textContent = ''; }
+            st.textContent = d.connected ? ('JS8Call connected' + (d.call ? ' · ' + d.call : '') + (d.version ? ' · v' + d.version : '')) : (d.running ? 'JS8Call starting ...' : 'JS8Call not running');
+            document.getElementById('js8StartBtn').disabled = d.running;
+            document.getElementById('js8StopBtn').disabled = !d.started_by_us;
+            document.getElementById('js8Freq').textContent = d.dial ? ((d.dial / 1e6).toFixed(6) + ' MHz + ' + d.offset + ' Hz') : '-';
+            if (d.speed !== null && d.speed !== undefined) document.getElementById('js8Speed').value = String(d.speed);
+            document.getElementById('js8Q').textContent = d.queue ? ('queue: ' + d.queue) : '';
+            const rx = document.getElementById('js8Rx'); const stick = rx.scrollTop + rx.clientHeight >= rx.scrollHeight - 20;
+            const me = new Set((d.directed || []).filter(x => js8Call && x.to === js8Call).map(x => x.id));
+            d.rx.forEach(i => {
+                const row = document.createElement('div');
+                const when = i.utc ? new Date(i.utc).toISOString().substr(11, 8) : '';
+                row.textContent = (i.kind === 'tx' ? 'TX ' : '') + when + ' ' + (i.snr !== null && i.snr !== undefined ? String(i.snr).padStart(3) : '   ') + ' ' + (i.offset || '') + '  ' + i.text;
+                if (i.kind === 'tx') row.className = 'tx';
+                else if (js8Call && new RegExp('^\\S+:\\s*' + js8Call.replace(/[^A-Z0-9]/gi, '') + '(\\s|$)', 'i').test(i.text)) row.className = 'me';
+                rx.appendChild(row); js8Last = Math.max(js8Last, i.id);
+            });
+            while (rx.children.length > 300) rx.removeChild(rx.firstChild);
+            if (stick) rx.scrollTop = rx.scrollHeight;
+            const cl = document.getElementById('js8Calls'); cl.innerHTML = '';
+            (d.calls || []).forEach(c => {
+                const sp = document.createElement('span'); sp.textContent = c.call + (c.snr !== undefined && c.snr !== null ? ' ' + c.snr : '');
+                js8CallData[c.call] = c; sp.onclick = () => { js8Target = c.call; const i = document.getElementById('js8Text'); i.value = c.call + ' '; i.focus(); };
+                cl.appendChild(sp);
+            });
+        }).catch(() => {});
+    }
+    function js8Activate() {
+        const body = document.getElementById('digiBody');
+        if (!js8Built || !document.getElementById('js8Rx')) js8Build(body);
+        js8Poll();
+        if (!js8Timer) js8Timer = setInterval(js8Poll, 2000);
+    }
+
+    // --- FT8-Tab (eigener Ablauf: jt9 empfaengt, ft8code + Synthese senden) ---
+    let ft8Last = 0, ft8Timer = null, ft8Built = false, ft8Target = '';
+    function ft8Note(m) { tabNote('ft8Note', m); }
+    function ft8Api(path, then) {
+        fetch('/api/digi/ft8/' + path).then(r => r.json()).then(d => { if (d.note) ft8Note(d.note); if (then) then(d); ft8Poll(); }).catch(() => ft8Note('Request failed.'));
+    }
+    function ft8Build(body) {
+        body.innerHTML = ''; body.className = '';
+        const h = document.createElement('div');
+        h.innerHTML = `
+          <div class="js8-row"><b id="ft8State">FT8: ...</b><span style="flex:1"></span>
+            <button id="ft8StartBtn" onclick="ft8Start()">Start</button>
+            <button id="ft8StopBtn" onclick="ft8Api('stop')">Stop</button></div>
+          <div class="js8-row"><span class="digi-note">My call / grid:</span>
+            <input class="js8-in" id="ft8Call" maxlength="12" placeholder="Call" style="max-width:110px">
+            <input class="js8-in" id="ft8Grid" maxlength="6" placeholder="Grid" style="max-width:80px">
+            <button onclick="ft8SaveCall()">Save</button></div>
+          <div class="js8-rx" id="ft8Rx"></div>
+          <div class="js8-row"><input class="js8-in" id="ft8Text" maxlength="40" placeholder="Message, e.g. CQ 15GZ62" onkeydown="if (event.key === 'Enter') ft8Send()">
+            <button onclick="ft8Send()">Send</button></div>
+          <div class="js8-row">
+            <select id="ft8Tpl" class="js8-sel" style="flex:1" onchange="ft8Template(this.value); this.value = '';">
+              <option value="">Message to the selected station ...</option>
+              <option value="cq">CQ</option><option value="call">Call (answer a CQ)</option><option value="report">Report</option>
+              <option value="rreport">Report + R</option><option value="rrr">RRR</option><option value="rr73">RR73</option><option value="73">73</option></select>
+            <button onclick="ft8Api('halt')" style="color:#ff6666;">Halt</button>
+            <button onclick="ft8Log()">Log</button></div>
+          <div class="js8-row"><button id="ft8AutoBtn" onclick="ft8Auto()" style="flex:1">Auto reply: OFF</button></div>
+          <pre id="ft8LogBox" style="display:none;max-height:240px;overflow:auto;font-size:11px;background:#000;color:#9c9;padding:6px;border-radius:6px;white-space:pre-wrap;"></pre>
+          <div class="digi-note" id="ft8Clock"></div>
+          <div class="digi-note" id="ft8Pend"></div>
+          <div class="digi-note" id="ft8Note"></div>
+          <div class="digi-note" style="margin-top:8px;">Stations (tap to select): <b id="ft8Sel"></b></div>
+          <div class="js8-calls" id="ft8Calls"></div>`;
+        body.appendChild(h); ft8Built = true; ft8Last = 0;
+    }
+    let ft8AutoOn = false;
+    function ft8Auto() {
+        fetch('/api/digi/ft8/auto?on=' + (ft8AutoOn ? 0 : 1)).then(r => r.json()).then(d => { if (d.note) ft8Note(d.note); ft8Poll(); });
+    }
+    function ft8Log() {
+        const b = document.getElementById('ft8LogBox');
+        if (b.style.display !== 'none') { b.style.display = 'none'; return; }
+        fetch('/api/digi/ft8/log?n=150').then(r => r.json()).then(d => { b.textContent = (d.file ? d.file + '\\n' : '') + (d.log || '(empty)'); b.style.display = 'block'; b.scrollTop = b.scrollHeight; });
+    }
+    function ft8Start() {
+        const c = document.getElementById('ft8Call').value.trim();
+        if (c) { fetch('/api/digi/ft8/setcall?call=' + encodeURIComponent(c) + '&grid=' + encodeURIComponent(document.getElementById('ft8Grid').value.trim())).then(() => ft8Api('start')); }
+        else ft8Api('start');
+    }
+    function ft8SaveCall() {
+        fetch('/api/digi/ft8/setcall?call=' + encodeURIComponent(document.getElementById('ft8Call').value.trim()) + '&grid=' + encodeURIComponent(document.getElementById('ft8Grid').value.trim())).then(r => r.json()).then(d => ft8Note(d.note));
+    }
+    function ft8Template(kind) {
+        if (!kind) return;
+        fetch('/api/digi/ft8/template?kind=' + kind + '&call=' + encodeURIComponent(ft8Target)).then(r => r.json()).then(d => {
+            if (d.ok) { document.getElementById('ft8Text').value = d.text; ft8Note('Check the text, then press Send.'); } else ft8Note(d.note);
+        });
+    }
+    function ft8Send() {
+        const i = document.getElementById('ft8Text'); const v = i.value.trim(); if (!v) return;
+        ft8Api('send?text=' + encodeURIComponent(v) + (ft8Target && v.toUpperCase().indexOf(ft8Target) >= 0 ? '&to=' + encodeURIComponent(ft8Target) : ''), d => { if (d.ok) i.value = ''; });
+    }
+    let ft8Init = false;
+    let ft8ClockT = 0;
+    function ft8Clock() {
+        if (Date.now() - ft8ClockT < 60000) return;
+        ft8ClockT = Date.now();
+        fetch('/api/digi/time').then(r => r.json()).then(d => {
+            const el = document.getElementById('ft8Clock'); if (!el) return;
+            el.textContent = d.level === 'ok' ? '' : d.text;
+            el.style.color = d.level === 'bad' ? '#ff6666' : (d.level === 'warn' ? '#ffcc44' : '');
+        }).catch(() => {});
+    }
+    function ft8Poll() {
+        if (!document.body.classList.contains('digi-on') || digiTab !== 'ft8' || !ft8Built) return;
+        ft8Clock();
+        fetch('/api/digi/ft8/status?since=' + ft8Last).then(r => r.json()).then(d => {
+            const st = document.getElementById('ft8State'); if (!st) return;
+            if (!d.available) { st.textContent = 'FT8 module missing'; return; }
+            if (!ft8Init) { document.getElementById('ft8Call').value = d.call || ''; document.getElementById('ft8Grid').value = d.grid || ''; ft8Init = true; }
+            st.textContent = d.transmitting ? 'FT8 TRANSMITTING' : (d.running ? 'FT8 monitoring' : 'FT8 stopped');
+            document.getElementById('ft8StartBtn').disabled = d.running;
+            document.getElementById('ft8StopBtn').disabled = !d.running;
+            document.getElementById('ft8Pend').textContent = d.pending ? ('Queued: ' + d.pending) : '';
+            ft8AutoOn = !!d.auto;
+            const ab = document.getElementById('ft8AutoBtn');
+            ab.textContent = 'Auto reply: ' + (d.auto ? ('ON' + (d.auto_dx ? ' (QSO with ' + d.auto_dx + ')' : '')) : 'OFF');
+            ab.style.color = d.auto ? '#44dd66' : '';
+            if (d.note) ft8Note(d.note);
+            const rx = document.getElementById('ft8Rx');
+            if (d.last_id < ft8Last) { ft8Last = 0; rx.innerHTML = ''; ft8Poll(); return; }   // App wurde neu gestartet: IDs beginnen von vorn
+            const stick = rx.scrollTop + rx.clientHeight >= rx.scrollHeight - 20;
+            d.rx.forEach(i => {
+                const row = document.createElement('div');
+                const when = i.utc ? new Date(i.utc).toISOString().substr(11, 8) : '';
+                row.textContent = (i.kind === 'tx' ? 'TX ' : '') + when + ' ' + (i.snr !== null && i.snr !== undefined ? String(i.snr).padStart(3) : '   ') + ' ' + (i.offset || '') + '  ' + i.text;
+                if (i.kind === 'tx') row.className = 'tx'; else if (i.me) row.className = 'me';
+                rx.appendChild(row); ft8Last = Math.max(ft8Last, i.id);
+            });
+            while (rx.children.length > 300) rx.removeChild(rx.firstChild);
+            if (stick) rx.scrollTop = rx.scrollHeight;
+            const cl = document.getElementById('ft8Calls'); cl.innerHTML = '';
+            document.getElementById('ft8Sel').textContent = ft8Target;
+            (d.calls || []).forEach(c => {
+                const sp = document.createElement('span'); sp.textContent = c.call + (c.snr !== undefined && c.snr !== null ? ' ' + c.snr : '');
+                sp.onclick = () => { ft8Target = c.call; document.getElementById('ft8Sel').textContent = c.call; };
+                cl.appendChild(sp);
+            });
+        }).catch(() => {});
+    }
+    function ft8Activate() {
+        const body = document.getElementById('digiBody');
+        if (!ft8Built || !document.getElementById('ft8Rx')) ft8Build(body);
+        ft8Init = false;
+        ft8Poll();
+        if (!ft8Timer) ft8Timer = setInterval(ft8Poll, 2000);
+    }
+    // --- CW-Tab (eigener Ablauf: Text -> CW ueber die Soundkarte, CW -> Text per Decoder) ---
+    let cwLast = 0, cwTimer = null, cwInit = false, cwLine = null;
+    function cwNote(m) { tabNote('cwNote', m); }
+    function cwApi(path, then) {
+        fetch('/api/digi/cw/' + path).then(r => r.json()).then(d => { if (d.note) cwNote(d.note); if (then) then(d); cwPoll(); }).catch(() => cwNote('Request failed.'));
+    }
+    function cwBuild(body) {
+        body.innerHTML = ''; body.className = '';
+        const h = document.createElement('div');
+        h.innerHTML = `
+          <div class="js8-row"><b id="cwState">CW: ...</b><span style="flex:1"></span>
+            <button id="cwStartBtn" onclick="cwApi('start')">Start</button>
+            <button id="cwStopBtn" onclick="cwApi('stop')">Stop</button></div>
+          <div class="js8-row"><span class="digi-note">Call</span>
+            <input class="js8-in" id="cwCall" maxlength="12" placeholder="Call" style="max-width:100px">
+            <span class="digi-note">WPM</span>
+            <input class="js8-in" id="cwWpm" type="number" min="5" max="40" style="max-width:64px"></div>
+          <div class="js8-row"><span class="digi-note">TX tone</span>
+            <input class="js8-in" id="cwTxTone" type="number" min="300" max="1500" style="max-width:76px">
+            <span class="digi-note">RX tone</span>
+            <input class="js8-in" id="cwRxTone" type="number" min="300" max="1500" style="max-width:76px">
+            <button onclick="cwFind()">Find</button>
+            <button onclick="cwSave()">Save</button></div>
+          <div class="js8-rx" id="cwRx"></div>
+          <div class="digi-note" id="cwPartial"></div>
+          <div class="js8-row"><input class="js8-in" id="cwText" maxlength="200" placeholder="Text to send, e.g. CQ DE 15GZ62 K  (prosigns: <AR> <SK> <BT>)" onkeydown="if (event.key === 'Enter') cwSend()">
+            <button onclick="cwSend()">Send</button></div>
+          <div class="js8-row">
+            <input class="js8-in" id="cwDx" maxlength="12" placeholder="DX call" style="max-width:100px">
+            <select id="cwMacro" class="js8-sel" style="flex:1" onchange="cwMacro(this.value); this.value = '';">
+              <option value="">Text template ...</option>
+              <option value="CQ CQ CQ DE {me} {me} {me} PSE K">CQ</option>
+              <option value="CQ CQ {me} TESTING AE5900 REMOTE V2 PROJECT PLZ REPORT">CQ test (AE5900 Remote)</option>
+              <option value="{dx} DE {me} K">Call DX</option>
+              <option value="{dx} DE {me} UR 599 599 K">Report 599</option>
+              <option value="R UR 599 599 BK">R + report</option>
+              <option value="QRZ? DE {me}">QRZ?</option>
+              <option value="AGN?">AGN?</option>
+              <option value="PSE K">PSE K</option>
+              <option value="TU 73 <SK>">TU 73 SK</option>
+              <option value="73 <SK>">73 SK</option></select>
+            <button onclick="cwApi('halt')" style="color:#ff6666;">Halt</button>
+            <button onclick="cwLogShow()">Log</button></div>
+          <pre id="cwLogBox" style="display:none;max-height:240px;overflow:auto;font-size:11px;background:#000;color:#9c9;padding:6px;border-radius:6px;white-space:pre-wrap;"></pre>
+          <div class="digi-note" id="cwNote"></div>`;
+        body.appendChild(h); cwBuilt = true; cwLast = 0; cwLine = null;
+    }
+    function cwCfgQuery() {
+        return 'call=' + encodeURIComponent(document.getElementById('cwCall').value.trim()) + '&wpm=' + encodeURIComponent(document.getElementById('cwWpm').value) +
+               '&txtone=' + encodeURIComponent(document.getElementById('cwTxTone').value) + '&rxtone=' + encodeURIComponent(document.getElementById('cwRxTone').value);
+    }
+    function cwSave() { fetch('/api/digi/cw/setcfg?' + cwCfgQuery()).then(r => r.json()).then(d => cwNote(d.note)); }
+    function cwFind() { fetch('/api/digi/cw/findtone').then(r => r.json()).then(d => { cwNote(d.note); if (d.ok) document.getElementById('cwRxTone').value = d.rxtone; }); }
+    function cwSend() {
+        const i = document.getElementById('cwText'); const v = i.value.trim(); if (!v) return;
+        fetch('/api/digi/cw/setcfg?' + cwCfgQuery()).then(() => cwApi('send?text=' + encodeURIComponent(v), d => { if (d.ok) i.value = ''; }));
+    }
+    function cwMacro(t) {
+        if (!t) return;
+        const me = document.getElementById('cwCall').value.trim().toUpperCase(), dx = document.getElementById('cwDx').value.trim().toUpperCase();
+        if (t.indexOf('{me}') >= 0 && !me) { cwNote('Enter your call first.'); return; }
+        if (t.indexOf('{dx}') >= 0 && !dx) { cwNote('Enter the DX call first.'); return; }
+        document.getElementById('cwText').value = t.replace(/\{me\}/g, me).replace(/\{dx\}/g, dx);
+        cwNote('Check the text, then press Send.');
+    }
+    function cwLogShow() {
+        const b = document.getElementById('cwLogBox');
+        if (b.style.display !== 'none') { b.style.display = 'none'; return; }
+        fetch('/api/digi/cw/log?n=150').then(r => r.json()).then(d => { b.textContent = (d.file ? d.file + '\n' : '') + (d.log || '(empty)'); b.style.display = 'block'; b.scrollTop = b.scrollHeight; });
+    }
+    function cwPoll() {
+        if (!document.body.classList.contains('digi-on') || digiTab !== 'cw' || !cwBuilt) return;
+        fetch('/api/digi/cw/status?since=' + cwLast).then(r => r.json()).then(d => {
+            const st = document.getElementById('cwState'); if (!st) return;
+            if (!d.available) { st.textContent = 'CW module missing'; return; }
+            if (!cwInit) {
+                document.getElementById('cwCall').value = d.call || ''; document.getElementById('cwWpm').value = d.wpm;
+                document.getElementById('cwTxTone').value = d.txtone; document.getElementById('cwRxTone').value = d.rxtone; cwInit = true;
+            }
+            st.textContent = d.transmitting ? 'CW TRANSMITTING' : (d.running ? 'CW receiving' + (d.rx_alive ? '' : ' (no audio)') : 'CW stopped');
+            document.getElementById('cwStartBtn').disabled = d.running;
+            document.getElementById('cwStopBtn').disabled = !d.running;
+            document.getElementById('cwPartial').textContent = d.running ? ((d.sig ? '\u25CF ' : '\u25CB ') + (d.partial ? d.partial + '_ ' : '') + ' | ~' + d.wpm_est + ' WPM | signal ' + d.snr + ' dB' + (d.queued ? ' | queued ' + d.queued : '')) : '';
+            if (d.note) cwNote(d.note);
+            const rx = document.getElementById('cwRx');
+            if (d.last_id < cwLast) { cwLast = 0; rx.innerHTML = ''; cwLine = null; cwPoll(); return; }
+            const stick = rx.scrollTop + rx.clientHeight >= rx.scrollHeight - 20;
+            d.rx.forEach(i => {
+                if (i.kind === 'tx') {
+                    const row = document.createElement('div'); row.className = 'tx'; row.textContent = 'TX  ' + i.text; rx.appendChild(row); cwLine = null;
+                } else {
+                    if (!cwLine || i.br) { cwLine = document.createElement('div'); rx.appendChild(cwLine); }
+                    const sp = document.createElement('span'); sp.textContent = i.text + ' '; if (i.me) sp.className = 'me'; cwLine.appendChild(sp);
+                }
+                cwLast = Math.max(cwLast, i.id);
+            });
+            while (rx.children.length > 200) rx.removeChild(rx.firstChild);
+            if (stick) rx.scrollTop = rx.scrollHeight;
+        }).catch(() => {});
+    }
+    function cwActivate() {
+        const body = document.getElementById('digiBody');
+        if (!cwBuilt || !document.getElementById('cwRx')) cwBuild(body);
+        cwInit = false;
+        cwPoll();
+        if (!cwTimer) cwTimer = setInterval(cwPoll, 1000);
+    }
+    // --- RTTY-Tab (eigener Ablauf: AFSK ueber die Soundkarte, Decoder fuer RTTY -> Text) ---
+    let rttyLast = 0, rttyTimer = null, rttyInit = false, rttyLine = null;
+    function rttyNote(m) { tabNote('rttyNote', m); }
+    function rttyApi(path, then) {
+        fetch('/api/digi/rtty/' + path).then(r => r.json()).then(d => { if (d.note) rttyNote(d.note); if (then) then(d); rttyPoll(); }).catch(() => rttyNote('Request failed.'));
+    }
+    function rttyBuild(body) {
+        body.innerHTML = ''; body.className = '';
+        const h = document.createElement('div');
+        h.innerHTML = `
+          <div class="js8-row"><b id="rttyState">RTTY: ...</b><span style="flex:1"></span>
+            <button id="rttyStartBtn" onclick="rttyApi('start')">Start</button>
+            <button id="rttyStopBtn" onclick="rttyApi('stop')">Stop</button></div>
+          <div class="js8-row"><span class="digi-note">Call</span>
+            <input class="js8-in" id="rttyCall" maxlength="12" placeholder="Call" style="max-width:100px">
+            <span class="digi-note">Baud</span>
+            <select id="rttyBaud" class="js8-sel"><option value="45.45">45.45</option><option value="50">50</option><option value="75">75</option></select></div>
+          <div class="js8-row"><span class="digi-note">Low tone</span>
+            <input class="js8-in" id="rttyMark" type="number" min="300" max="3000" style="max-width:80px">
+            <span class="digi-note">Shift</span>
+            <select id="rttyShift" class="js8-sel"><option>85</option><option>170</option><option>200</option><option>425</option><option>850</option></select>
+            <label class="digi-note"><input type="checkbox" id="rttyRev"> Reverse</label>
+            <button onclick="rttyFind()">Find</button>
+            <button onclick="rttySave()">Save</button></div>
+          <div class="js8-rx" id="rttyRx"></div>
+          <div class="digi-note" id="rttyPartial"></div>
+          <div class="js8-row"><input class="js8-in" id="rttyText" maxlength="200" placeholder="Text to send, e.g. CQ DE 15GZ62 K" onkeydown="if (event.key === 'Enter') rttySend()">
+            <button onclick="rttySend()">Send</button></div>
+          <div class="js8-row">
+            <input class="js8-in" id="rttyDx" maxlength="12" placeholder="DX call" style="max-width:100px">
+            <select id="rttyMacro" class="js8-sel" style="flex:1" onchange="rttyMacro(this.value); this.value = '';">
+              <option value="">Text template ...</option>
+              <option value="CQ CQ CQ DE {me} {me} {me} PSE K">CQ</option>
+              <option value="CQ CQ {me} TESTING AE5900 REMOTE V2 PROJECT PLZ REPORT">CQ test (AE5900 Remote)</option>
+              <option value="{dx} DE {me} K">Call DX</option>
+              <option value="{dx} DE {me} UR RST 599 599 K">Report 599</option>
+              <option value="R UR RST 599 599 BK">R + report</option>
+              <option value="QRZ? DE {me}">QRZ?</option>
+              <option value="AGN?">AGN?</option>
+              <option value="PSE K">PSE K</option>
+              <option value="TU 73 SK">TU 73 SK</option>
+              <option value="73 SK">73 SK</option></select>
+            <button onclick="rttyApi('halt')" style="color:#ff6666;">Halt</button>
+            <button onclick="rttyLogShow()">Log</button></div>
+          <pre id="rttyLogBox" style="display:none;max-height:240px;overflow:auto;font-size:11px;background:#000;color:#9c9;padding:6px;border-radius:6px;white-space:pre-wrap;"></pre>
+          <div class="digi-note" id="rttyNote"></div>`;
+        body.appendChild(h); rttyBuilt = true; rttyLast = 0; rttyLine = null;
+    }
+    function rttyCfgQuery() {
+        return 'call=' + encodeURIComponent(document.getElementById('rttyCall').value.trim()) + '&baud=' + encodeURIComponent(document.getElementById('rttyBaud').value) +
+               '&mark=' + encodeURIComponent(document.getElementById('rttyMark').value) + '&shift=' + encodeURIComponent(document.getElementById('rttyShift').value) +
+               '&rev=' + (document.getElementById('rttyRev').checked ? 1 : 0);
+    }
+    function rttySave() { fetch('/api/digi/rtty/setcfg?' + rttyCfgQuery()).then(r => r.json()).then(d => rttyNote(d.note)); }
+    function rttyFind() { fetch('/api/digi/rtty/findtone').then(r => r.json()).then(d => { rttyNote(d.note); if (d.ok) document.getElementById('rttyMark').value = d.mark; }); }
+    function rttySend() {
+        const i = document.getElementById('rttyText'); const v = i.value.trim(); if (!v) return;
+        fetch('/api/digi/rtty/setcfg?' + rttyCfgQuery()).then(() => rttyApi('send?text=' + encodeURIComponent(v), d => { if (d.ok) i.value = ''; }));
+    }
+    function rttyMacro(t) {
+        if (!t) return;
+        const me = document.getElementById('rttyCall').value.trim().toUpperCase(), dx = document.getElementById('rttyDx').value.trim().toUpperCase();
+        if (t.indexOf('{me}') >= 0 && !me) { rttyNote('Enter your call first.'); return; }
+        if (t.indexOf('{dx}') >= 0 && !dx) { rttyNote('Enter the DX call first.'); return; }
+        document.getElementById('rttyText').value = t.replace(/\{me\}/g, me).replace(/\{dx\}/g, dx);
+        rttyNote('Check the text, then press Send.');
+    }
+    function rttyLogShow() {
+        const b = document.getElementById('rttyLogBox');
+        if (b.style.display !== 'none') { b.style.display = 'none'; return; }
+        fetch('/api/digi/rtty/log?n=150').then(r => r.json()).then(d => { b.textContent = (d.file ? d.file + '\n' : '') + (d.log || '(empty)'); b.style.display = 'block'; b.scrollTop = b.scrollHeight; });
+    }
+    function rttyPoll() {
+        if (!document.body.classList.contains('digi-on') || digiTab !== 'rtty' || !rttyBuilt) return;
+        fetch('/api/digi/rtty/status?since=' + rttyLast).then(r => r.json()).then(d => {
+            const st = document.getElementById('rttyState'); if (!st) return;
+            if (!d.available) { st.textContent = 'RTTY module missing'; return; }
+            if (!rttyInit) {
+                document.getElementById('rttyCall').value = d.call || ''; document.getElementById('rttyBaud').value = String(d.baud);
+                document.getElementById('rttyMark').value = d.mark; document.getElementById('rttyShift').value = String(d.shift);
+                document.getElementById('rttyRev').checked = !!d.rev; rttyInit = true;
+            }
+            st.textContent = d.transmitting ? 'RTTY TRANSMITTING' : (d.running ? 'RTTY receiving' + (d.rx_alive ? '' : ' (no audio)') : 'RTTY stopped');
+            document.getElementById('rttyStartBtn').disabled = d.running;
+            document.getElementById('rttyStopBtn').disabled = !d.running;
+            document.getElementById('rttyPartial').textContent = d.running ? ((d.sig ? '\u25CF ' : '\u25CB ') + (d.partial ? d.partial + '_ ' : '') + ' | ' + d.baud + ' Bd | signal ' + d.snr + ' dB | ok ' + d.frames + ' / err ' + d.errors + (d.queued ? ' | queued ' + d.queued : '')) : '';
+            if (d.note) rttyNote(d.note);
+            const rx = document.getElementById('rttyRx');
+            if (d.last_id < rttyLast) { rttyLast = 0; rx.innerHTML = ''; rttyLine = null; rttyPoll(); return; }
+            const stick = rx.scrollTop + rx.clientHeight >= rx.scrollHeight - 20;
+            d.rx.forEach(i => {
+                if (i.kind === 'tx') {
+                    const row = document.createElement('div'); row.className = 'tx'; row.textContent = 'TX  ' + i.text; rx.appendChild(row); rttyLine = null;
+                } else {
+                    if (!rttyLine || i.br) { rttyLine = document.createElement('div'); rx.appendChild(rttyLine); }
+                    const sp = document.createElement('span'); sp.textContent = i.text + ' '; if (i.me) sp.className = 'me'; rttyLine.appendChild(sp);
+                }
+                rttyLast = Math.max(rttyLast, i.id);
+            });
+            while (rx.children.length > 200) rx.removeChild(rx.firstChild);
+            if (stick) rx.scrollTop = rx.scrollHeight;
+        }).catch(() => {});
+    }
+    function rttyActivate() {
+        const body = document.getElementById('digiBody');
+        if (!rttyBuilt || !document.getElementById('rttyRx')) rttyBuild(body);
+        rttyInit = false;
+        rttyPoll();
+        if (!rttyTimer) rttyTimer = setInterval(rttyPoll, 1000);
+    }
+    function digiToggle() {
+        const on = !document.body.classList.contains('digi-on');
+        document.body.classList.toggle('digi-on', on);
+        document.getElementById('digiBtn').textContent = on ? '✕ DIGIMODES' : '⚙ DIGIMODES';
+        if (on && !digiInfo) fetch('/api/digi/check').then(r => r.json()).then(d => { digiInfo = d; digiRender(); }).catch(() => {});
+        else digiRender();
+    }
     function updateTimeout() { const pInput = document.getElementById('pttInput'); if (pInput) fetch('/api/cmd/T' + pInput.value); }
 
     let hT, prg = 0; const sB = document.getElementById('syncBtn');
@@ -2698,7 +3228,8 @@ if (authLocked) {
             toggle_mute: document.getElementById('tog_mute').checked, 
             toggle_asq: document.getElementById('tog_asq').checked, 
             toggle_lock: document.getElementById('tog_lock').checked,
-            force_mode: document.getElementById('force_mode_select').value
+            force_mode: document.getElementById('force_mode_select').value,
+            force_vfo: document.getElementById('force_vfo_select').value
         };
         
         fetch('/api/config/override', { 
@@ -2711,6 +3242,7 @@ if (authLocked) {
             document.getElementById('tog_asq').checked = false; 
             document.getElementById('tog_lock').checked = false; 
             document.getElementById('force_mode_select').value = "KEEP";
+            document.getElementById('force_vfo_select').value = "KEEP";
             alert("The asynchronous states and modulation have been successfully calibrated!"); 
         });
     }
@@ -2877,10 +3409,27 @@ if (authLocked) {
             setTimeout(() => location.reload(), 1500);
         }).catch(() => { msg.textContent = 'Request failed.'; b.disabled = false; });
     }
+    function webuiSet(v) {
+        fetch('/api/cmd/SET_WEBUI_STATE?val=' + v).then(r => r.json()).then(d => {
+            const m = document.getElementById('dc_msg'); if (m) m.textContent = d.MENU_NOTE || 'Done.';
+            vfoBase = (v === 'vfo') ? 'vfo' : 'ch'; vfoLabel();
+        });
+    }
+    function dcOffer(state) {
+        const webVfo = (currentBandGlobal === 'VFO'), disp = (state === 'vfo');
+        const box = document.getElementById('dc_adopt'); if (!box) return;
+        box.innerHTML = '';
+        if (webVfo !== disp) {
+            const b = document.createElement('button');
+            b.textContent = 'Adopt display state: ' + (disp ? 'VFO' : 'CH') + ' (WebUI only, no keys)';
+            b.onclick = () => { webuiSet(disp ? 'vfo' : 'ch'); box.innerHTML = ''; };
+            box.appendChild(b);
+        }
+    }
     function dcRun() {
         const btn = document.getElementById('dc_btn'), msg = document.getElementById('dc_msg');
         btn.disabled = true; msg.textContent = 'Starting ...';
-        const fin = d => { msg.textContent = d.MENU_NOTE || 'Done.'; btn.disabled = false; if (d.DC_STATE === 'vfo' || d.DC_STATE === 'channel') { vfoBase = (d.DC_STATE === 'vfo') ? 'vfo' : 'ch'; vfoLabel(); } };
+        const fin = d => { msg.textContent = d.MENU_NOTE || 'Done.'; btn.disabled = false; if (d.DC_STATE === 'vfo' || d.DC_STATE === 'channel') { vfoBase = (d.DC_STATE === 'vfo') ? 'vfo' : 'ch'; vfoLabel(); dcOffer(d.DC_STATE); } };
         const poll = () => {
             fetch('/api/cmd/FW_STATUS').then(r => r.json()).then(d => {
                 if (d.FW_DONE) { fin(d); return; }

@@ -515,7 +515,7 @@ class RadioInterface:
 
     def load_config(self):
         default = {
-            "ptt_timeout": 300, "last_ch": 1, "last_mode": 2, "skip_pa": False, "skip_cw": False,
+            "ptt_timeout": 300, "conn_timeout": 30, "last_ch": 1, "last_mode": 2, "skip_pa": False, "skip_cw": False,
             "p1_label": "(/)", "p2_label": "(/)", "p3_label": "(/)", "p4_label": "(/)",
             "scan_speed": 0.5, "fft_rx_gain": 25000, "fft_tx_gain": 55000, "fft_rx_gate": 40000,
             "vox_enabled": False, "mute_enabled": False, "asq_enabled": False, "asq_memory": False,
@@ -626,6 +626,19 @@ class RadioInterface:
     # =========================================================================
     # PROXY & SYNC ENGINE 
     # =========================================================================
+    def f_block_reason(self):
+        """Grund, warum jetzt keine Frequenz getippt werden darf (None = frei)."""
+        if self.is_tx:
+            return "Radio transmits"
+        if self.config.get("lock_enabled", False):
+            return "key lock is active"
+        try:
+            if self.pkey_busy or menu_is_open():
+                return "radio menu is open or busy"
+        except NameError:
+            pass
+        return None
+
     def hamlib_emulator_task(self):
         try:
             import subprocess
@@ -694,6 +707,7 @@ class RadioInterface:
     def handle_hamlib_client(self, client_socket):
         client_socket.settimeout(None)
         buffer = ""
+        ptt_here = False            # diese Verbindung hat PTT (T 1) gesetzt
         while True:
             try:
                 data = client_socket.recv(1024).decode('utf-8', errors='ignore')
@@ -793,6 +807,8 @@ class RadioInterface:
                             if not self.is_tx:
                                 print("[CAT-PROXY PTT] ---> TX ON (Digimode)")
                                 self.is_tx = True
+                                self.digi_tx = True          # Digimode-Frame: kein 30-s-Verbindungs-Timeout (Deckel: ptt_timeout)
+                                ptt_here = True
                                 self.force_rx = False
                                 if self.ser:
                                     with self.lock:
@@ -809,6 +825,8 @@ class RadioInterface:
                                     with self.lock:
                                         self.ptt_wire(False)
                                 self.is_tx = False
+                                self.digi_tx = False
+                                ptt_here = False
                                 self.last_ptt_release_time = time.time()
                                 try:
                                     socketio.emit('status', get_current_status_dict())
@@ -832,6 +850,10 @@ class RadioInterface:
                     # === 6. WATERFALL STEUERT FUNKGERÄT (F) MULTINORM & VFO ===
                     elif clean_cmd.startswith('F') or clean_cmd.startswith('\\set_freq'):
                         parts = clean_cmd.split()
+                        _blk = self.f_block_reason() if len(parts) > 1 else None
+                        if _blk:                                    # nichts tippen, Fremdprogramm bekommt einen Fehler
+                            print(f"[CAT-PROXY] F abgelehnt: {_blk}")
+                            parts = []
                         if len(parts) > 1:
                             raw_freq = parts[1].split('.')[0]
                             freq_digits = ''.join([c for c in raw_freq if c.isdigit()])
@@ -929,7 +951,8 @@ class RadioInterface:
                                                 except: pass
                                             break
                         
-                        resp = "\\set_freq\nRPRT 0\n" if '\\' in line else "RPRT 0\n"
+                        _rc = "-1" if _blk else "0"
+                        resp = f"\\set_freq\nRPRT {_rc}\n" if '\\' in line else f"RPRT {_rc}\n"
                         client_socket.sendall(resp.encode('utf-8'))
                         handled = True
                     
@@ -940,6 +963,14 @@ class RadioInterface:
             except Exception as e:
                 print(f"[CAT-PROXY ERROR] Fehler im Verbindungs-Thread: {e}")
                 break
+        if ptt_here and self.is_tx and getattr(self, 'digi_tx', False):     # Programm weg, PTT noch gesetzt: sofort loesen
+            print("[CAT-PROXY PTT] Verbindung weg waehrend TX: PTT wird geloest")
+            with self.lock:
+                if self.ser:
+                    self.ptt_wire(False)
+            self.is_tx = False
+            self.digi_tx = False
+            self.last_ptt_release_time = time.time()
         client_socket.close()
             
     def heartbeat_task(self):
@@ -1335,7 +1366,14 @@ def _auth_gate():
 # jeden Client zuletzt gehoert hat; der PTT-Waechter prueft beim Senden NUR den Besitzer des Sendens. ---
 CLIENT_SEEN = {}
 _CID_RE = re.compile(r'^[A-Za-z0-9_-]{8,64}$')
-TX_OWNER_TIMEOUT = 30.0
+TX_OWNER_TIMEOUT = 30.0          # Vorgabe; wirksam ist config 'conn_timeout' (5-45 s, siehe conn_timeout())
+
+def conn_timeout():
+    try:
+        return float(min(45, max(5, int(radio.config.get('conn_timeout', 30)))))
+    except Exception:
+        return TX_OWNER_TIMEOUT
+
 
 
 def _req_cid():
@@ -2490,6 +2528,19 @@ def api_cmd(cmd):
         radio.save_config()
         return _note(f"{_key} set to {PKEY_RING[_tgt]} (saved in config.json). The radio gives no feedback: check the display. Radio must be in HF mode, mic type TYPE2.", True)
 
+    # --- WEBUI-ZUSTAND KORRIGIEREN (nur Anzeige im WebUI, es werden KEINE Tasten ans Geraet gesendet) ---
+    if cmd == 'SET_WEBUI_STATE':
+        webui_state_set(request.args.get('val'))
+        _st = get_current_status_dict()
+        _st["MENU_NOTE"] = "WebUI set. No keys were sent to the radio."
+        return jsonify(_st)
+    if cmd == 'SET_CONN_TIMEOUT':
+        try:
+            radio.config["conn_timeout"] = min(45, max(5, int(request.args.get('val', 30))))
+        except ValueError:
+            pass
+        radio.save_config()
+        return jsonify({"conn_timeout": radio.config["conn_timeout"]})
     # --- VFO <-> KANAL UMSCHALTEN: Vorpruefung (nur wenn ein Geraet angeschlossen ist; sonst schaltet nur das WebUI) ---
     if cmd == 'SET_VFO_TOGGLE' and radio.ser:
         _vref = None
@@ -3963,6 +4014,7 @@ def api_cmd(cmd):
 
         if radio.is_tx and (time.time() - radio.ptt_start_time >= radio.config["ptt_timeout"]):
             radio.is_tx = False
+            radio.digi_tx = False
             radio.save_config()
             if radio.ser: 
                 radio.ptt_wire(False)
@@ -4092,6 +4144,626 @@ def api_cmd(cmd):
         "VFO_FREQ": radio.vfo_freq, "VFO_STEP": int(radio.config.get("vfo_step", 1000)),
         "FULL_SYNC_ACTIVE": radio.config.get("full_sync_active", False)
     })
+
+# ---------- DIGIMODES: Check und Freischaltung (nur gefundene Programme werden angeboten) ----------
+DIGI_TOOLS = {
+    "js8":  {"label": "JS8",  "needs_any": ["js8call", "JS8Call"], "apt": "js8call (or JS8Call-improved from GitHub)"},
+    "ft8":  {"label": "FT8",  "needs_all": ["jt9", "ft8code", "arecord", "aplay"], "apt": "wsjtx-improved alsa-utils"},
+    "cw":   {"label": "CW",   "needs_all": ["arecord", "aplay"], "apt": "alsa-utils"},
+    "rtty": {"label": "RTTY", "needs_all": ["arecord", "aplay"], "apt": "alsa-utils"},
+    "wspr": {"label": "WSPR", "needs_any": ["wsprd"], "apt": "wsjtx-improved"},
+    "sstv": {"label": "SSTV", "needs_any": ["qsstv", "slowrx", "slowrx-cli"], "apt": "qsstv"},
+}
+
+def which_ci(name):
+    """Wie shutil.which, aber Gross-/Kleinschreibung egal (JS8Call / js8call / Js8Call)."""
+    pth = shutil.which(name)
+    if pth:
+        return pth
+    low = name.lower()
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        try:
+            for fn in sorted(os.listdir(d)):
+                fp = os.path.join(d, fn)
+                if fn.lower() == low and os.path.isfile(fp) and os.access(fp, os.X_OK):
+                    return fp
+        except OSError:
+            continue
+    return None
+
+def digi_check():
+    out = {}
+    for key, d in DIGI_TOOLS.items():
+        found = {}
+        if "needs_all" in d:                  # alle Programme muessen da sein (FT8: jt9, ft8code, arecord, aplay)
+            paths = {exe: shutil.which(exe) for exe in d["needs_all"]}
+            if all(paths.values()):
+                found = paths
+        else:
+            for exe in d["needs_any"]:
+                pth = which_ci(exe)
+                if pth and pth not in found.values():
+                    found[exe] = pth
+        if key == "wspr":                     # eigener Pfad (z. B. WSJT-CB), optional in config.json: "digi_wsjtx_path"
+            cp = radio.config.get("digi_wsjtx_path", "")
+            if cp and os.path.isfile(cp) and os.access(cp, os.X_OK):
+                found["digi_wsjtx_path"] = cp
+        if key == "js8":                      # eigener Pfad (z. B. AppImage), optional in config.json: "digi_js8_path"
+            cp = radio.config.get("digi_js8_path", "")
+            if cp and os.path.isfile(cp) and os.access(cp, os.X_OK):
+                found["digi_js8_path"] = cp
+        missing = [e for e in d.get("needs_all", []) if not shutil.which(e)]
+        out[key] = {"label": d["label"], "found": found, "ok": bool(found), "apt": d["apt"], "missing": missing}
+    return out
+
+@app.route('/api/digi/check')
+def api_digi_check():
+    return jsonify(digi_check())
+
+
+# ---------- JS8Call: Programm starten/stoppen und ueber die JSON-API bedienen ----------
+try:
+    import ae_js8
+except ImportError as _e:
+    ae_js8 = None
+    print("[DIGI] ae_js8.py fehlt (%s): JS8-Tab nicht verfuegbar. Bitte ALLE Dateien aktualisieren." % _e)
+
+JS8 = {"bridge": None, "proc": None}
+
+def js8_port():
+    try:
+        return int(radio.config.get("digi_js8_port", 2241))
+    except (TypeError, ValueError):
+        return 2241
+
+def js8_bridge():
+    if ae_js8 is None:
+        return None
+    b = JS8["bridge"]
+    if b is None or b.port != js8_port():
+        if b:
+            b.stop()
+        b = ae_js8.JS8Bridge("127.0.0.1", js8_port())
+        JS8["bridge"] = b
+    b.start()
+    return b
+
+def js8_other_running():
+    """Anderes Digimode-Programm laeuft schon (nur eines gleichzeitig: Audio, PTT, Frequenz)."""
+    for name in ("wsjtx", "jt9", "WSJT-CB", "wsjtx-cb"):
+        try:
+            if subprocess.run(["pgrep", "-xi", name], capture_output=True).returncode == 0:
+                return name
+        except OSError:
+            pass
+    return None
+
+def js8_binary():
+    found = digi_check()["js8"]["found"]
+    return found.get("digi_js8_path") or next(iter(found.values()), None)
+
+def js8_send_blocked():
+    if radio.config.get("lock_enabled", False):
+        return "Key lock is active."
+    if radio.pkey_busy or menu_is_open():
+        return "Radio menu is open or busy."
+    return None
+
+@app.route('/api/digi/js8/status')
+def api_js8_status():
+    b = js8_bridge()
+    if b is None:
+        return jsonify({"available": False, "running": False})
+    proc = JS8["proc"]
+    st = b.status(int(request.args.get("since", 0) or 0))
+    st["available"] = True
+    st["started_by_us"] = bool(proc and proc.poll() is None)
+    st["running"] = st["started_by_us"] or st["connected"]
+    st["binary"] = js8_binary()
+    st["port"] = js8_port()
+    return jsonify(st)
+
+@app.route('/api/digi/js8/start')
+def api_js8_start():
+    if ae_js8 is None:
+        return jsonify({"ok": False, "note": "ae_js8.py is missing."})
+    b = js8_bridge()
+    if b.connected or (JS8["proc"] and JS8["proc"].poll() is None):
+        return jsonify({"ok": True, "note": "JS8Call is already running."})
+    other = js8_other_running() or ("FT8 monitoring" if (FT8["engine"] and FT8["engine"].running) else None) or ("CW" if cw_running() else None) or ("RTTY" if rtty_running() else None)
+    if other:
+        return jsonify({"ok": False, "note": f"{other} is running. Only one digimode program at a time: stop it first."})
+    exe = js8_binary()
+    if not exe:
+        return jsonify({"ok": False, "note": "JS8Call not found."})
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+    try:
+        logf = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "js8call.log"), "ab")
+        JS8["proc"] = subprocess.Popen([exe], env=env, stdout=logf, stderr=logf, stdin=subprocess.DEVNULL)
+    except OSError as e:
+        return jsonify({"ok": False, "note": f"Start failed: {e}"})
+    return jsonify({"ok": True, "note": "JS8Call is starting (takes a few seconds)."})
+
+@app.route('/api/digi/js8/stop')
+def api_js8_stop():
+    proc = JS8["proc"]
+    if not (proc and proc.poll() is None):
+        return jsonify({"ok": False, "note": "JS8Call was not started from here; close it where it runs."})
+    if radio.is_tx and getattr(radio, 'digi_tx', False):
+        b = js8_bridge(); b.send("RIG.TX_HALT")
+    proc.terminate()
+    try:
+        proc.wait(5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+    JS8["proc"] = None
+    return jsonify({"ok": True, "note": "JS8Call stopped."})
+
+@app.route('/api/digi/js8/send')
+def api_js8_send():
+    text = re.sub(r"[\x00-\x1f]", " ", request.args.get("text", "")).strip()[:200]
+    if not text:
+        return jsonify({"ok": False, "note": "Empty text."})
+    blk = js8_send_blocked()
+    if blk:
+        return jsonify({"ok": False, "note": blk})
+    b = js8_bridge()
+    if not b or not b.connected:
+        return jsonify({"ok": False, "note": "JS8Call is not connected."})
+    b.send("TX.SEND_MESSAGE", text)
+    b.add_tx((b.call + ": " if b.call else "") + text)
+    print(f"[JS8] Sende-Auftrag: {text}")
+    return jsonify({"ok": True, "note": "Queued. Transmits in the next time slot."})
+
+@app.route('/api/digi/js8/halt')
+def api_js8_halt():
+    b = js8_bridge()
+    ok = bool(b and b.send("RIG.TX_HALT"))
+    return jsonify({"ok": ok, "note": "Halt sent." if ok else "JS8Call is not connected."})
+
+@app.route('/api/digi/js8/tune')
+def api_js8_tune():
+    blk = js8_send_blocked()
+    if blk:
+        return jsonify({"ok": False, "note": blk})
+    b = js8_bridge()
+    on = request.args.get("on", "0") == "1"
+    ok = bool(b and b.send("RIG.SET_TUNE", "true" if on else "false"))
+    return jsonify({"ok": ok, "note": ""})
+
+@app.route('/api/digi/js8/speed')
+def api_js8_speed():
+    try:
+        v = int(request.args.get("val", ""))
+    except ValueError:
+        return jsonify({"ok": False, "note": "Bad value."})
+    if v not in (0, 1, 2, 4, 8):
+        return jsonify({"ok": False, "note": "Bad value."})
+    b = js8_bridge()
+    ok = bool(b and b.send("MODE.SET_SPEED", "", {"SPEED": v}))
+    return jsonify({"ok": ok, "note": "" if ok else "JS8Call is not connected."})
+
+
+# ---------- FT8 ohne WSJT-X: jt9 (Empfang), ft8code + eigene Synthese (Senden) ----------
+try:
+    import ae_ft8
+except ImportError as _e:
+    ae_ft8 = None
+    print("[DIGI] ae_ft8.py fehlt (%s): FT8-Tab nicht verfuegbar. Bitte ALLE Dateien aktualisieren." % _e)
+
+FT8 = {"engine": None}
+
+def digi_ptt_set(on):
+    """PTT fuer eigene Digimode-Sendungen (gleicher Weg wie /api/cmd/TX): kein 30-s-Verbindungs-Timeout, VOX geschuetzt."""
+    if on:
+        radio.digi_tx = True
+        radio.is_tx = True
+        radio.force_rx = False
+        if radio.ser:
+            radio.ptt_wire(True)
+        radio.ptt_start_time = time.time()
+    else:
+        if radio.ser:
+            radio.ptt_wire(False)
+        radio.digi_tx = False
+        radio.is_tx = False
+        radio.last_ptt_release_time = time.time()
+    try:
+        socketio.emit('status', get_current_status_dict())
+    except Exception:
+        pass
+
+def ft8_engine():
+    if ae_ft8 is None:
+        return None
+    if FT8["engine"] is None:
+        FT8["engine"] = ae_ft8.Ft8Engine(lambda k, d=None: radio.config.get(k, d), digi_ptt_set, js8_send_blocked)
+    return FT8["engine"]
+
+def js8_running():
+    p = JS8["proc"]
+    return bool(p and p.poll() is None) or bool(JS8["bridge"] and JS8["bridge"].connected)
+
+
+# ---------- Uhr-Pruefung fuer zeitgenaue Digimodes (FT8/FT4/WSPR) ----------
+_TIME_CACHE = {"t": 0.0, "v": None}
+
+def clock_status():
+    """Ist die Systemuhr per NTP synchron? Rueckgabe {synced: True/False/None, offset_ms, source, level, text}."""
+    now = time.time()
+    if _TIME_CACHE["v"] and now - _TIME_CACHE["t"] < 20:
+        return _TIME_CACHE["v"]
+    synced, off, src = None, None, ""
+    def run(cmd):
+        try:
+            return subprocess.run(cmd, capture_output=True, text=True, timeout=4).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+    out = run(["timedatectl", "show", "-p", "NTPSynchronized", "--value"]).strip().lower()
+    if out in ("yes", "no"):
+        synced = out == "yes"
+    ch = run(["chronyc", "tracking"]) if shutil.which("chronyc") else ""
+    m = re.search(r"System time\s*:\s*([0-9.eE+-]+) seconds (fast|slow)", ch)
+    if m:
+        off = float(m.group(1)) * 1000.0 * (1 if m.group(2) == "fast" else -1)
+        src = "chrony"
+        if "Leap status     : Not synchronised" in ch:
+            synced = False
+    if off is None:
+        ts = run(["timedatectl", "timesync-status"])
+        m = re.search(r"Offset:\s*([+-]?[0-9.]+)\s*(us|ms|s)\b", ts)
+        if m:
+            v = float(m.group(1)); off = v / 1000.0 if m.group(2) == "us" else (v * 1000.0 if m.group(2) == "s" else v)
+            src = "timesyncd"
+    if synced is None and off is not None:
+        synced = abs(off) < 1000
+    if synced is None:
+        level, text = "unknown", "Clock state unknown (timedatectl not available). FT8 needs the clock within about 1 s."
+    elif not synced:
+        level, text = "bad", "Clock NOT synchronised. FT8 needs the clock within about 1 s: check the internet connection / NTP."
+    elif off is not None and abs(off) > 500:
+        level, text = "bad", "Clock offset %+.0f ms - too large for FT8." % off
+    elif off is not None and abs(off) > 200:
+        level, text = "warn", "Clock offset %+.0f ms - FT8 works, but decodes may lose DT." % off
+    else:
+        level, text = "ok", "Clock synchronised" + (" (%+d ms, %s)" % (int(round(off)), src) if off is not None else "")
+    v = {"synced": synced, "offset_ms": off, "source": src, "level": level, "text": text}
+    _TIME_CACHE["t"], _TIME_CACHE["v"] = now, v
+    return v
+
+@app.route('/api/digi/time')
+def api_digi_time():
+    return jsonify(clock_status())
+
+@app.route('/api/digi/ft8/status')
+def api_ft8_status():
+    e = ft8_engine()
+    if e is None:
+        return jsonify({"available": False})
+    st = e.status(int(request.args.get("since", 0) or 0))
+    st["available"] = True
+    return jsonify(st)
+
+@app.route('/api/digi/ft8/auto')
+def api_ft8_auto():
+    e = ft8_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "ae_ft8.py is missing."})
+    on = request.args.get("on", "0") == "1"
+    if on and not e.running:
+        return jsonify({"ok": False, "note": "Start monitoring first."})
+    if on and not e.call():
+        return jsonify({"ok": False, "note": "Set your call sign first."})
+    e.set_auto(on)
+    return jsonify({"ok": True, "auto": e.auto, "note": "Auto reply ON. Replies to stations that call you." if on else "Auto reply off."})
+
+@app.route('/api/digi/ft8/log')
+def api_ft8_log():
+    e = ft8_engine()
+    n = max(10, min(1000, int(request.args.get("n", 150) or 150)))
+    return jsonify({"ok": True, "log": e.log.tail(n) if e else "", "file": e.log.path if e else ""})
+
+@app.route('/api/digi/ft8/start')
+def api_ft8_start():
+    e = ft8_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "ae_ft8.py is missing."})
+    if js8_running():
+        return jsonify({"ok": False, "note": "JS8Call is running. Only one digimode program at a time: stop it first."})
+    if cw_running() or rtty_running():
+        return jsonify({"ok": False, "note": "CW or RTTY is running. Only one digimode at a time: stop it first."})
+    if not digi_check()["ft8"]["ok"]:
+        return jsonify({"ok": False, "note": "jt9 / ft8code / arecord / aplay not found (sudo apt install wsjtx-improved alsa-utils)."})
+    if not e.call():
+        return jsonify({"ok": False, "note": "Enter your call sign first."})
+    e.start()
+    ck = clock_status()
+    e.log("CLOCK %s" % ck["text"])
+    return jsonify({"ok": True, "note": "Monitoring. Decodes appear after each 15 s slot." + ("" if ck["level"] in ("ok", "unknown") else " WARNING: " + ck["text"])})
+
+@app.route('/api/digi/ft8/stop')
+def api_ft8_stop():
+    e = ft8_engine()
+    if e:
+        e.stop()
+    return jsonify({"ok": True, "note": "Stopped."})
+
+@app.route('/api/digi/ft8/setcall')
+def api_ft8_setcall():
+    e = ft8_engine()
+    call = re.sub(r"[^A-Za-z0-9/]", "", request.args.get("call", ""))[:12].upper()
+    grid = re.sub(r"[^A-Za-z0-9]", "", request.args.get("grid", ""))[:6].upper()
+    radio.config["ft8_call"] = call
+    radio.config["ft8_grid"] = grid
+    radio.save_config()
+    if e:
+        e.reset_own()
+    return jsonify({"ok": True, "note": "Saved."})
+
+@app.route('/api/digi/ft8/template')
+def api_ft8_template():
+    e = ft8_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "FT8 module missing."})
+    try:
+        return jsonify({"ok": True, "text": e.template(request.args.get("call", "").upper(), request.args.get("kind", ""))})
+    except ValueError as ex:
+        return jsonify({"ok": False, "note": str(ex)})
+
+@app.route('/api/digi/ft8/send')
+def api_ft8_send():
+    e = ft8_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "FT8 module missing."})
+    text = re.sub(r"\s+", " ", re.sub(r"[^A-Za-z0-9 /<>+\-.?]", "", request.args.get("text", ""))).strip().upper()[:40]
+    if not text:
+        return jsonify({"ok": False, "note": "Empty text."})
+    to = request.args.get("to", "").upper() or None
+    try:
+        par = e.queue(text, to)
+    except ValueError as ex:
+        return jsonify({"ok": False, "note": str(ex)})
+    print(f"[FT8] Sende-Auftrag: {text}")
+    when = "in the next time slot" if par is None else ("in the next %s slot" % ("odd (:15/:45)" if par else "even (:00/:30)"))
+    return jsonify({"ok": True, "note": "Queued. Transmits " + when + "."})
+
+@app.route('/api/digi/ft8/halt')
+def api_ft8_halt():
+    e = ft8_engine()
+    if e:
+        e.halt()
+    return jsonify({"ok": True, "note": "Halt."})
+
+# ---------- CW: Text -> CW und CW -> Text (eigener Ablauf, nur arecord/aplay) ----------
+try:
+    import ae_cw
+except ImportError as _e:
+    ae_cw = None
+    print("[DIGI] ae_cw.py fehlt (%s): CW-Tab nicht verfuegbar. Bitte ALLE Dateien aktualisieren." % _e)
+
+CW = {"engine": None}
+
+def cw_engine():
+    if ae_cw is None:
+        return None
+    if CW["engine"] is None:
+        CW["engine"] = ae_cw.CwEngine(lambda k, d=None: radio.config.get(k, d), digi_ptt_set, js8_send_blocked)
+    return CW["engine"]
+
+def cw_running():
+    e = CW["engine"]
+    return bool(e and e.running)
+
+@app.route('/api/digi/cw/status')
+def api_cw_status():
+    e = cw_engine()
+    if e is None:
+        return jsonify({"available": False})
+    st = e.status(int(request.args.get("since", 0) or 0))
+    st["available"] = True
+    return jsonify(st)
+
+@app.route('/api/digi/cw/start')
+def api_cw_start():
+    e = cw_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "ae_cw.py is missing."})
+    if js8_running() or rtty_running() or (FT8["engine"] and FT8["engine"].running):
+        return jsonify({"ok": False, "note": "Another digimode is running. Only one at a time: stop it first."})
+    if not digi_check()["cw"]["ok"]:
+        return jsonify({"ok": False, "note": "arecord / aplay not found (sudo apt install alsa-utils)."})
+    e.start()
+    return jsonify({"ok": True, "note": "CW started."})
+
+@app.route('/api/digi/cw/stop')
+def api_cw_stop():
+    e = cw_engine()
+    if e:
+        e.stop()
+    return jsonify({"ok": True, "note": "Stopped."})
+
+@app.route('/api/digi/cw/setcfg')
+def api_cw_setcfg():
+    e = cw_engine()
+    def num(name, lo, hi, default):
+        try:
+            return max(lo, min(hi, int(float(request.args.get(name, default)))))
+        except (TypeError, ValueError):
+            return default
+    radio.config["cw_call"] = re.sub(r"[^A-Za-z0-9/]", "", request.args.get("call", ""))[:12].upper()
+    radio.config["cw_wpm"] = num("wpm", 5, 40, 18)
+    radio.config["cw_txtone"] = num("txtone", 300, 1500, 700)
+    radio.config["cw_rxtone"] = num("rxtone", 300, 1500, 700)
+    radio.save_config()
+    if e:
+        e.apply_settings()
+    return jsonify({"ok": True, "note": "Saved."})
+
+@app.route('/api/digi/cw/findtone')
+def api_cw_findtone():
+    e = cw_engine()
+    if e is None or not e.running:
+        return jsonify({"ok": False, "note": "Start CW first."})
+    try:
+        f = e.find_tone()
+    except ValueError as ex:
+        return jsonify({"ok": False, "note": str(ex)})
+    radio.config["cw_rxtone"] = f
+    radio.save_config()
+    e.apply_settings()
+    return jsonify({"ok": True, "rxtone": f, "note": "RX tone set to %d Hz." % f})
+
+@app.route('/api/digi/cw/send')
+def api_cw_send():
+    e = cw_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "CW module missing."})
+    try:
+        dur = e.send(request.args.get("text", ""))
+    except ValueError as ex:
+        return jsonify({"ok": False, "note": str(ex)})
+    print(f"[CW] Sende-Auftrag: {request.args.get('text', '')[:80]}")
+    return jsonify({"ok": True, "note": "Sending (%.0f s)." % dur})
+
+@app.route('/api/digi/cw/halt')
+def api_cw_halt():
+    e = cw_engine()
+    if e:
+        e.halt()
+    return jsonify({"ok": True, "note": "Halt."})
+
+@app.route('/api/digi/cw/log')
+def api_cw_log():
+    e = cw_engine()
+    n = max(10, min(1000, int(request.args.get("n", 150) or 150)))
+    return jsonify({"ok": True, "log": e.log.tail(n) if e else "", "file": e.log.path if e else ""})
+
+
+# ---------- RTTY: Text -> RTTY und RTTY -> Text (gleicher Aufbau wie CW) ----------
+try:
+    import ae_rtty
+except ImportError as _e:
+    ae_rtty = None
+    print("[DIGI] ae_rtty.py fehlt (%s): RTTY-Tab nicht verfuegbar. Bitte ALLE Dateien aktualisieren." % _e)
+
+RTTY = {"engine": None}
+
+def rtty_engine():
+    if ae_rtty is None:
+        return None
+    if RTTY["engine"] is None:
+        RTTY["engine"] = ae_rtty.RttyEngine(lambda k, d=None: radio.config.get(k, d), digi_ptt_set, js8_send_blocked)
+    return RTTY["engine"]
+
+def rtty_running():
+    e = RTTY["engine"]
+    return bool(e and e.running)
+
+@app.route('/api/digi/rtty/status')
+def api_rtty_status():
+    e = rtty_engine()
+    if e is None:
+        return jsonify({"available": False})
+    st = e.status(int(request.args.get("since", 0) or 0))
+    st["available"] = True
+    return jsonify(st)
+
+@app.route('/api/digi/rtty/start')
+def api_rtty_start():
+    e = rtty_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "ae_rtty.py is missing."})
+    if js8_running() or cw_running() or (FT8["engine"] and FT8["engine"].running):
+        return jsonify({"ok": False, "note": "Another digimode is running. Only one at a time: stop it first."})
+    if not digi_check()["rtty"]["ok"]:
+        return jsonify({"ok": False, "note": "arecord / aplay not found (sudo apt install alsa-utils)."})
+    e.start()
+    return jsonify({"ok": True, "note": "RTTY started."})
+
+@app.route('/api/digi/rtty/stop')
+def api_rtty_stop():
+    e = rtty_engine()
+    if e:
+        e.stop()
+    return jsonify({"ok": True, "note": "Stopped."})
+
+@app.route('/api/digi/rtty/setcfg')
+def api_rtty_setcfg():
+    e = rtty_engine()
+    def num(name, lo, hi, default, cast=int):
+        try:
+            return max(lo, min(hi, cast(float(request.args.get(name, default)))))
+        except (TypeError, ValueError):
+            return default
+    radio.config["rtty_call"] = re.sub(r"[^A-Za-z0-9/]", "", request.args.get("call", ""))[:12].upper()
+    radio.config["rtty_mark"] = num("mark", 300, 3000, 2125)
+    radio.config["rtty_shift"] = num("shift", 50, 1000, 170)
+    radio.config["rtty_baud"] = num("baud", 20.0, 100.0, 45.45, float)
+    radio.config["rtty_rev"] = request.args.get("rev", "0") == "1"
+    radio.save_config()
+    if e:
+        e.apply_settings()
+    return jsonify({"ok": True, "note": "Saved."})
+
+@app.route('/api/digi/rtty/findtone')
+def api_rtty_findtone():
+    e = rtty_engine()
+    if e is None or not e.running:
+        return jsonify({"ok": False, "note": "Start RTTY first."})
+    try:
+        f = e.find_tone()
+    except ValueError as ex:
+        return jsonify({"ok": False, "note": str(ex)})
+    radio.config["rtty_mark"] = f
+    radio.save_config()
+    e.apply_settings()
+    return jsonify({"ok": True, "mark": f, "note": "Low tone set to %d Hz." % f})
+
+@app.route('/api/digi/rtty/send')
+def api_rtty_send():
+    e = rtty_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "RTTY module missing."})
+    try:
+        dur = e.send(request.args.get("text", ""))
+    except ValueError as ex:
+        return jsonify({"ok": False, "note": str(ex)})
+    print(f"[RTTY] Sende-Auftrag: {request.args.get('text', '')[:80]}")
+    return jsonify({"ok": True, "note": "Sending (%.0f s)." % dur})
+
+@app.route('/api/digi/rtty/halt')
+def api_rtty_halt():
+    e = rtty_engine()
+    if e:
+        e.halt()
+    return jsonify({"ok": True, "note": "Halt."})
+
+@app.route('/api/digi/rtty/log')
+def api_rtty_log():
+    e = rtty_engine()
+    n = max(10, min(1000, int(request.args.get("n", 150) or 150)))
+    return jsonify({"ok": True, "log": e.log.tail(n) if e else "", "file": e.log.path if e else ""})
+
+
+def webui_state_set(v):
+    """Nur das WebUI auf VFO bzw. Kanalmodus stellen; es werden KEINE Tasten ans Geraet gesendet."""
+    v = (v or '').lower()
+    _prev = radio.config.get("current_band", "EU")
+    if v == 'vfo' and _prev != "VFO":
+        radio.config["last_cb_band"] = _prev
+        radio.config["current_band"] = "VFO"
+        _fs = f"{radio.vfo_freq / 1_000_000:.3f}"
+        radio.current_ch = next((int(c) for c, f in BASE_EU.items() if f == _fs), 0)
+    elif v in ('ch', 'channel') and _prev == "VFO":
+        _b = radio.config.get("last_cb_band", "EU")
+        radio.config["current_band"] = _b if (_b in bandMatrices and _b != "VFO") else "EU"
+        if radio.current_ch < 1:
+            radio.current_ch = int(BANDKEY_FIXED_CH)
+    else:
+        return
+    radio.save_config()
+    print(f"[WEBUI-STATE] WebUI auf '{v}' gesetzt (ohne Tastenbefehle).")
+
 @app.route('/api/config/override', methods=['POST'])
 def api_config_override():
     try:
@@ -4109,6 +4781,9 @@ def api_config_override():
             if force_mode in MODES:
                 radio.mode_idx = MODES.index(force_mode)
                 print(f"[OVERRIDE ENGINE] Modulation manuell auf '{force_mode}' (Index: {radio.mode_idx}) synchronisiert.")
+
+            if data.get("force_vfo") in ("vfo", "ch"):
+                webui_state_set(data.get("force_vfo"))
 
             radio.save_config()
             current_ch_str = str(radio.current_ch).zfill(2)
@@ -4424,7 +5099,7 @@ def api_tr_test():
 
 def ptt_heartbeat_watchdog(radio):
     global LAST_BROWSER_HEARTBEAT
-    print("PTT Heartbeat-Waechter (30 Sek.) aktiv und synchronisiert.")
+    print("PTT Heartbeat-Waechter aktiv (Timeout einstellbar 5-45 s, Vorgabe 30 s).")
     while True:
         try:
             if not radio.is_tx and radio.tx_owner:
@@ -4434,7 +5109,9 @@ def ptt_heartbeat_watchdog(radio):
                             radio.tx_owner = None
                     finally:
                         radio.lock.release()
-            if radio.is_tx:
+            if radio.is_tx and getattr(radio, 'digi_tx', False):
+                pass        # Digimode-Programm haelt PTT (Frames bis 110 s): nur der PTT-Timeout (ptt_timeout) begrenzt
+            elif radio.is_tx:
                 owner = radio.tx_owner
                 if owner:
                     # Es sendet ein bekannter Browser: nur DESSEN Lebenszeichen zaehlt. Ein anderer Browser, der
@@ -4444,7 +5121,7 @@ def ptt_heartbeat_watchdog(radio):
                     heartbeat = LAST_BROWSER_HEARTBEAT if LAST_BROWSER_HEARTBEAT is not None else time.time()
                 silent_duration = time.time() - heartbeat
                 
-                if silent_duration >= TX_OWNER_TIMEOUT:
+                if silent_duration >= conn_timeout():
                     print("PTT VERBINDUNGSABBRUCH! Trenne TX." + (f" (Besitzer {owner[:8]} still seit {silent_duration:.0f} s)" if owner else ""))
                     with radio.lock:
                         radio.is_tx = False

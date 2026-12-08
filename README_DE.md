@@ -69,7 +69,7 @@ Während der Installation zeigt Tailscale einen Anmelde-Link. Diesen im Browser 
 
 Aktualisieren später immer mit `git pull` und das Programm neu starten. Eigene Einstellungen und das eigene Hintergrundbild bleiben dabei erhalten.
 
-> **Hinweis:** Die Weboberfläche kann auf mehreren Geräten gleichzeitig offen sein (zum Beispiel ein zweiter Bildschirm). Gesendet wird immer von einem Gerät. Verschwindet das Gerät, das PTT in der Weboberfläche hält (Absturz, Verbindungsverlust), trennt der PTT-Kill-Schalter TX nach 30 Sekunden, auch wenn andere Geräte noch verbunden sind. Hamlib/Rigctl-Programme (z. B. OpenWebRX, fldigi) neben einem Browser sind in Ordnung.
+> **Hinweis:** Die Weboberfläche kann auf mehreren Geräten gleichzeitig offen sein (zum Beispiel ein zweiter Bildschirm). Gesendet wird immer von einem Gerät. Verschwindet das Gerät, das PTT in der Weboberfläche hält (Absturz, Verbindungsverlust), trennt der PTT-Kill-Schalter TX nach 30 Sekunden (Vorgabe, im Setup 5-45 s einstellbar), auch wenn andere Geräte noch verbunden sind. Hamlib/Rigctl-Programme (z. B. OpenWebRX, fldigi) neben einem Browser sind in Ordnung.
 
 ### Hauptziel des Projekts:
 
@@ -92,7 +92,7 @@ Flexible Lösungen verschaffen besseren Zugang. Und genau das soll dieses Projek
 7. VOX (Software: Empfindlichkeit und Nachlauf einstellbar)
 8. MW (Multi-Channel-Scan)
 9. Squelch // Autosquelch
-10. PTT-Kill-Schalter: TX wird 30 Sekunden nach dem Verlust des sendenden Geräts getrennt, auch wenn andere Geräte verbunden bleiben.
+10. PTT-Kill-Schalter: TX wird 30 Sekunden (einstellbar 5-45 s) nach dem Verlust des sendenden Geräts getrennt, auch wenn andere Geräte verbunden bleiben.
 11. Eigene Rogerbeeps erstellen. Einfach zu den Bestätigungstönen im Ordner beeps hinzufügen.
 12. Physische PTT-Taste/Sondertaste am Telefon oder an der Tastatur verwenden.
 13. Ländercodes müssen im WebUI und am Gerät eingestellt werden.
@@ -228,44 +228,11 @@ Bei einem Menülauf (etwa 5 bis 45 s) das Funkgerät nicht anfassen. Das Funkger
 
 Ein ESP32-C3 mit Relais erdet den SDR-Zweig, solange das Funkgerät sendet. Teile, Schaltung, Flashen und Einrichtung: [T/R-Umschalter (TRSWITCH_DE.md)](TRSWITCH_DE.md)
 
-### Digimodes (WSJT-CB, WSJT-X, JS8Call) auf dem Computer, mit dem du im Browser arbeitest:
+### Digimodes:
 
-Der Browser kann den Empfangston auf ein gewähltes Gerät abspielen und das Mikrofon von einem gewählten Gerät nehmen (Setup & Sync -> Audio: "Audio output" und "Microphone"). Mit einem virtuellen Audiokabel zwischen Browser und Digimode-Programm braucht es kein zusätzliches Brückenprogramm. Getestet unter Ubuntu (PipeWire) mit Brave, Chrome und Firefox zusammen mit WSJT-CB und JS8Call. Die Wahl der Ausgabe funktioniert in Chrome, Edge, Brave und aktuellem Firefox am Desktop, nicht auf iPhone/Safari. Zum Senden wird die HTTPS-Adresse (Port 5443) benötigt, siehe Fehlersuche.
+FT8, CW und RTTY sind in die App eingebaut und brauchen kein Zusatzprogramm auf deinem Computer (Raspberry Pi: `sudo apt install wsjtx-improved alsa-utils`). Geöffnet werden sie mit dem Knopf **⚙ DIGIMODES**. Details: [DIGIMODES_INTERN_DE.md](DIGIMODES_INTERN_DE.md) (🇬🇧 [EN](DIGIMODES_INTERN.md)).
 
-**1. Virtuelles Kabel erstellen (Linux, PipeWire)**
-
-Ein kleines Skript erledigt das, zum Beispiel der [PipeWire-Audio-Router von majoranimal](https://github.com/majoranimal/PipeWire-Audio-Router):
-
-```
-./Virtual-Cable.sh -c -i out2in -o in2out
-```
-
-Das erstellt ein Kabel mit dem Wiedergabe-Ende `out2in` und dem Aufnahme-Ende `in2out` (die Namen sind frei wählbar). Alles, was auf `out2in` abgespielt wird, kommt aus `in2out` heraus.
-
-![Virtuelles Kabel erstellen](/pictures/wsjt-cb1.png)
-
-**2. WebUI (Setup & Sync -> Audio)**
-
-- Audio output: `out2in`
-- Microphone: `in2out`
-
-Lautsprecher-Taste und Mikrofon-Taste drücken, beide zeigen dann "Activated".
-
-**3. Digimode-Programm (hier WSJT-CB, Settings -> Audio)**
-
-- Input: `in2out`
-- Output: `out2in`
-- Radio: Hamlib NET rigctl, Hostname:4532 (siehe HAMLIB-Seite)
-
-Ein Kabel genügt, weil das Funkgerät im Wechselbetrieb arbeitet: Beim Empfang fließt der Ton von der WebUI zum Programm, beim Senden der Ton des Programms zum Mikrofon der WebUI.
-
-![WSJT-CB Audio-Einstellungen und die WebUI](/pictures/wsjt-cb2.png)
-
-Das war's. Empfangene Stationen erscheinen im Programm, und was es sendet, geht zum Funkgerät.
-
-![WSJT-CB im Betrieb](/pictures/wsjt-cb3.png)
-
-Das Kabel verschwindet nach einem Neustart des Computers (oder seines Audiodienstes); den Befehl dann erneut ausführen oder beim Anmelden automatisch starten. WSJT-CB: [github.com/vash909/WSJT-CB](https://github.com/vash909/WSJT-CB)
+Andere Programme (WSJT-CB, WSJT-X, FT4, JS8Call) laufen auf dem Computer, mit dem du im Browser arbeitest, über ein virtuelles Audiokabel und Hamlib. Details: [DIGIMODES_EXTERN_DE.md](DIGIMODES_EXTERN_DE.md) (🇬🇧 [EN](DIGIMODES_EXTERN.md)).
 
 ### S-Meter (drei Quellen):
 
@@ -296,7 +263,7 @@ Ein guter WebSDR lässt sich einfach mit OpenWebRX, einem Raspberry Pi, einem RT
 
 ### Versionsinformationen & Änderungsübersicht
 
-Aktuell: **V-301126 VFK**. Aktualisieren immer mit `git pull`.
+Aktuell: **V-071226 DIG**. Aktualisieren immer mit `git pull`.
 
 1. Neu: die VFO-Taste im Setup & Sync (schaltet Funkgerät und Weboberfläche zwischen Kanalmodus und VFO um, erzwingt Kanal 01 oder 27,555 MHz), die P4-Zuweisung über das Geräte-Menü, VFO-Schrittweite und Display-Prüfung mit der Kamera („Display read allowed“), anklickbare Kanalnummern im HF-Wasserfall und alle 11-m-Kanäle im VFO. Zur Sicherheit geändert: Die Tasten P1-P4 werden in der Weboberfläche nicht mehr angeboten. Siehe Abschnitt „Kamera: das Geräte-Display lesen“.
 2. Neu: VFO-Rad statt S-SCAN/MW im VFO-Band (Wischen oder Mausrad; ein Rastpunkt = „VFO freq. step“; schnelles Drehen sendet die fertige Frequenz). Außerdem im VFO: 3-6 getippte Ziffern werden mit Nullen aufgefüllt (27555 ergibt 27,555 MHz). Siehe Abschnitt „VFO-Modus“. Die „VFO freq. step“ und die Schrittweite am Funkgerät müssen gleich sein.
@@ -314,7 +281,7 @@ Die vollständige Historie steht in der [Änderungsübersicht](CHANGELOG_DE.md).
 
 ### Extras und Testläufe
 
-1. WSJT-CB funktioniert damit recht gut. Die Einrichtung (virtuelles Audiokabel, Audio-Einstellungen, Hamlib) steht oben im Abschnitt „Digimodes“.
+1. WSJT-CB funktioniert damit recht gut. Die Einrichtung (virtuelles Audiokabel, Audio-Einstellungen, Hamlib) steht in [DIGIMODES_EXTERN_DE.md](DIGIMODES_EXTERN_DE.md).
 
 ![AE5900_Remote_v2](/pictures/wsjt-cb.jpg)
 

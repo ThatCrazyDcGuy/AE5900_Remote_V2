@@ -62,7 +62,7 @@ Flexible solutions provide better access. And that's exactly what this project s
 7. VOX (software: sensitivity and delay adjustable)
 8. MW (multi channel scan)
 9. Squelch // Autosquelch
-10. PTT kill switch: TX is cut 30 seconds after the transmitting device is lost, even if other devices stay connected.
+10. PTT kill switch: TX is cut 30 seconds (adjustable 5-45 s in Setup) after the transmitting device is lost, even if other devices stay connected.
 11. Own roger beeps. Just add them to folder beeps.
 12. Physical PTT key / special key on phone or keyboard
 13. Country codes must be set in the web interface and on the device.
@@ -75,7 +75,7 @@ Flexible solutions provide better access. And that's exactly what this project s
 20. VFO mode with a tuning wheel and auto-completion of typed frequencies
 21. A VFO key that switches radio and web interface between channel mode and VFO, optional camera support for the radio menu (P4 key, VFO step, display check), clickable channel numbers in the RF waterfall
 
-> **Note:** The web interface can be open on several devices at the same time (for example a second screen). Transmit from one device at a time. If the device that holds PTT in the web interface disappears (crash, lost connection), the PTT kill switch cuts TX after 30 seconds, even if other devices are still connected. Hamlib/Rigctl software (e.g. OpenWebRX, fldigi) next to a browser is fine.
+> **Note:** The web interface can be open on several devices at the same time (for example a second screen). Transmit from one device at a time. If the device that holds PTT in the web interface disappears (crash, lost connection), the PTT kill switch cuts TX after 30 seconds (default, adjustable 5-45 s in Setup), even if other devices are still connected. Hamlib/Rigctl software (e.g. OpenWebRX, fldigi) next to a browser is fine.
 
 - Various features are demonstrated here. Rigctl and hamlib are implemented, and a Bluetooth S-meter.
 
@@ -220,44 +220,11 @@ During a menu run (about 5 to 45 s) do not touch the radio. The radio must be in
 
 An ESP32-C3 with a relay grounds the SDR branch while the radio transmits. Parts, schematic, flashing and setup: [T/R switch (TRSWITCH.md)](TRSWITCH.md)
 
-### Digimodes (WSJT-CB, WSJT-X, JS8Call) on the computer you browse with:
+### Digimodes:
 
-The browser can play the received audio to a chosen device and take the microphone from a chosen device (Setup & Sync -> Audio: "Audio output" and "Microphone"). With a virtual audio cable between the browser and the digimode program no extra bridge program is needed. Tested on Ubuntu (PipeWire) with Brave, Chrome and Firefox together with WSJT-CB and JS8Call. Choosing the output works in Chrome, Edge, Brave and current Firefox on the desktop, not on iPhone/Safari. Transmitting needs the HTTPS address (port 5443), see Troubleshooting.
+FT8, CW and RTTY are built into the app and need no extra program on your computer (Raspberry Pi: `sudo apt install wsjtx-improved alsa-utils`). Open them with the **⚙ DIGIMODES** button. Details: [DIGIMODES_INTERN.md](DIGIMODES_INTERN.md) (🇩🇪 [DE](DIGIMODES_INTERN_DE.md)).
 
-**1. Create the virtual cable (Linux, PipeWire)**
-
-A small script does it, for example [PipeWire-Audio-Router by majoranimal](https://github.com/majoranimal/PipeWire-Audio-Router):
-
-```
-./Virtual-Cable.sh -c -i out2in -o in2out
-```
-
-This creates a cable with the playback end `out2in` and the recording end `in2out` (the names are free to choose). Everything played to `out2in` comes out of `in2out`.
-
-![Creating the virtual cable](/pictures/wsjt-cb1.png)
-
-**2. WebUI (Setup & Sync -> Audio)**
-
-- Audio output: `out2in`
-- Microphone: `in2out`
-
-Press the speaker button and the microphone button, then both show "Activated".
-
-**3. Digimode program (here WSJT-CB, Settings -> Audio)**
-
-- Input: `in2out`
-- Output: `out2in`
-- Radio: Hamlib NET rigctl, hostname:4532 (see the HAMLIB page)
-
-One cable is enough because the radio works half-duplex: while receiving, the audio flows from the WebUI to the program; while transmitting, the program's audio flows to the WebUI microphone.
-
-![WSJT-CB audio settings and the WebUI](/pictures/wsjt-cb2.png)
-
-That's it. Received stations appear in the program, and what it transmits goes to the radio.
-
-![WSJT-CB in operation](/pictures/wsjt-cb3.png)
-
-The cable disappears when the computer (or its audio service) is restarted; run the command again, or start it automatically at login. WSJT-CB: [github.com/vash909/WSJT-CB](https://github.com/vash909/WSJT-CB)
+Other programs (WSJT-CB, WSJT-X, FT4, JS8Call) run on the computer you browse with, through a virtual audio cable and Hamlib. Details: [DIGIMODES_EXTERN.md](DIGIMODES_EXTERN.md) (🇩🇪 [DE](DIGIMODES_EXTERN_DE.md)).
 
 ### S-Meter (three sources):
 
@@ -290,7 +257,7 @@ Check out OpenwebrxPlus: https://luarvique.github.io/ppa/ RTL-SDR Blog v4: https
 
 ### Version Info & Changelog
 
-Current version: **V-301126 VFK**. Always update using `git pull`.
+Current version: **V-071226 DIG**. Always update using `git pull`.
 
 1. New: the VFO key in Setup & Sync (switches radio and web interface between channel mode and VFO, forces channel 01 or 27.555 MHz), the P4 key assignment through the radio menu, VFO step and display check with the camera ("Display read allowed"), clickable channel numbers in the RF waterfall and all 11 m channels in VFO. Changed for safety: the P1-P4 keys are no longer offered in the web interface. See the section "Camera: reading the radio display".
 2. New: VFO wheel instead of S-SCAN/MW in the VFO band (swipe or mouse wheel; one notch = "VFO freq. step"; fast turning sends the finished frequency). Also in VFO: 3-6 typed digits are filled with zeros (27555 gives 27.555 MHz). See the section "VFO mode". The "VFO freq. step" and the step on the radio must be the same.
@@ -308,7 +275,7 @@ The complete history is in the [CHANGELOG](CHANGELOG.md).
 
 ### Extras and Test Runs
 
-1. WSJT-CB works quite well with it. The setup (virtual audio cable, audio settings, Hamlib) is described in the section "Digimodes" above.
+1. WSJT-CB works quite well with it. The setup (virtual audio cable, audio settings, Hamlib) is described in [DIGIMODES_EXTERN.md](DIGIMODES_EXTERN.md).
 
 ![AE5900_Remote_v2](/pictures/wsjt-cb.jpg)
 
