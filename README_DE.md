@@ -234,6 +234,8 @@ FT8, CW und RTTY sind in die App eingebaut und brauchen kein Zusatzprogramm auf 
 
 Andere Programme (WSJT-CB, WSJT-X, FT4, JS8Call) laufen auf dem Computer, mit dem du im Browser arbeitest, über ein virtuelles Audiokabel und Hamlib. Details: [DIGIMODES_EXTERN_DE.md](DIGIMODES_EXTERN_DE.md) (🇬🇧 [EN](DIGIMODES_EXTERN.md)).
 
+Im Digimodes-Panel gibt es außerdem einen **Testton** (Einzelton oder Zweiton). Wenn Dauertöne nur einen Teil der Nennleistung erreichen: [SSBPOWER_DE.md](SSBPOWER_DE.md) (🇬🇧 [EN](SSBPOWER.md)).
+
 ### S-Meter (drei Quellen):
 
 Die Quelle wird im "Setup & Sync" unter "S-Meter source" gewählt: ESP32-Hardware-Mod, RTL-SDR-Dongle oder der eigene OpenWebRX-Server.
@@ -263,7 +265,7 @@ Ein guter WebSDR lässt sich einfach mit OpenWebRX, einem Raspberry Pi, einem RT
 
 ### Versionsinformationen & Änderungsübersicht
 
-Aktuell: **V-071226 DIG**. Aktualisieren immer mit `git pull`.
+Aktuell: **V-091226 DGP**. Aktualisieren immer mit `git pull`.
 
 1. Neu: die VFO-Taste im Setup & Sync (schaltet Funkgerät und Weboberfläche zwischen Kanalmodus und VFO um, erzwingt Kanal 01 oder 27,555 MHz), die P4-Zuweisung über das Geräte-Menü, VFO-Schrittweite und Display-Prüfung mit der Kamera („Display read allowed“), anklickbare Kanalnummern im HF-Wasserfall und alle 11-m-Kanäle im VFO. Zur Sicherheit geändert: Die Tasten P1-P4 werden in der Weboberfläche nicht mehr angeboten. Siehe Abschnitt „Kamera: das Geräte-Display lesen“.
 2. Neu: VFO-Rad statt S-SCAN/MW im VFO-Band (Wischen oder Mausrad; ein Rastpunkt = „VFO freq. step“; schnelles Drehen sendet die fertige Frequenz). Außerdem im VFO: 3-6 getippte Ziffern werden mit Nullen aufgefüllt (27555 ergibt 27,555 MHz). Siehe Abschnitt „VFO-Modus“. Die „VFO freq. step“ und die Schrittweite am Funkgerät müssen gleich sein.

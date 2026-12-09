@@ -226,6 +226,8 @@ FT8, CW and RTTY are built into the app and need no extra program on your comput
 
 Other programs (WSJT-CB, WSJT-X, FT4, JS8Call) run on the computer you browse with, through a virtual audio cable and Hamlib. Details: [DIGIMODES_EXTERN.md](DIGIMODES_EXTERN.md) (🇩🇪 [DE](DIGIMODES_EXTERN_DE.md)).
 
+The digimode panel also has a **Test tone** (single tone or two-tone). If steady tones reach only part of the rated power: [SSBPOWER.md](SSBPOWER.md) (🇩🇪 [DE](SSBPOWER_DE.md)).
+
 ### S-Meter (three sources):
 
 Choose the source in "Setup & Sync" under "S-Meter source": the ESP32 hardware mod, an RTL-SDR dongle, or your own OpenWebRX server.
@@ -257,7 +259,7 @@ Check out OpenwebrxPlus: https://luarvique.github.io/ppa/ RTL-SDR Blog v4: https
 
 ### Version Info & Changelog
 
-Current version: **V-071226 DIG**. Always update using `git pull`.
+Current version: **V-091226 DGP**. Always update using `git pull`.
 
 1. New: the VFO key in Setup & Sync (switches radio and web interface between channel mode and VFO, forces channel 01 or 27.555 MHz), the P4 key assignment through the radio menu, VFO step and display check with the camera ("Display read allowed"), clickable channel numbers in the RF waterfall and all 11 m channels in VFO. Changed for safety: the P1-P4 keys are no longer offered in the web interface. See the section "Camera: reading the radio display".
 2. New: VFO wheel instead of S-SCAN/MW in the VFO band (swipe or mouse wheel; one notch = "VFO freq. step"; fast turning sends the finished frequency). Also in VFO: 3-6 typed digits are filled with zeros (27555 gives 27.555 MHz). See the section "VFO mode". The "VFO freq. step" and the step on the radio must be the same.

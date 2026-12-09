@@ -661,6 +661,16 @@ if (authLocked) {
     <div id="digiPanel">
         <div class="digi-tabs" id="digiTabs"></div>
         <div id="digiBody" class="digi-note">Checking installed programs ...</div>
+        <div class="js8-row" id="ttRow" style="border-top:1px solid #333; padding-top:8px; margin-top:10px;">
+            <b style="font-size:0.85em;">Test tone</b>
+            <select id="ttMode" class="js8-sel" onchange="ttModeChg()"><option value="single">Single tone</option><option value="two">Two-tone</option></select>
+            <span id="ttFreqWrap"><input id="ttFreq" type="number" value="1500" min="300" max="2800" step="50" style="width:70px;" class="js8-sel"> Hz</span>
+            <input id="ttLevel" type="number" value="90" min="5" max="100" step="5" style="width:60px;" class="js8-sel"> %
+            <input id="ttSec" type="number" value="5" min="1" max="15" step="1" style="width:50px;" class="js8-sel"> s
+            <button onclick="ttStart()">Test</button>
+            <button onclick="ttHalt()">Halt</button>
+            <span id="ttNote" class="digi-note"></span>
+        </div>
     </div>
     <div class="keypad-wrapper">
         <div style="display: grid; grid-template-columns: 1fr; gap: 5px;">
@@ -2149,7 +2159,7 @@ if (authLocked) {
             socket.on('connect', () => {
                 console.log("Socket.IO verbunden via: " + socket.io.engine.transport.name);
                 const vInd = document.getElementById('versionIndicator');
-                if (vInd) vInd.textContent = "V-071226 DIG";
+                if (vInd) vInd.textContent = "V-091226 DGP";
                 wfJoined = false; if (typeof wfSync === 'function') wfSync();   // nach (Neu-)Verbindung wieder anmelden
             });
 
@@ -3209,6 +3219,14 @@ if (authLocked) {
         rttyPoll();
         if (!rttyTimer) rttyTimer = setInterval(rttyPoll, 1000);
     }
+    // --- Testton ---
+    function ttModeChg() { document.getElementById('ttFreqWrap').style.display = document.getElementById('ttMode').value === 'two' ? 'none' : ''; }
+    function ttStart() {
+        const q = 'mode=' + document.getElementById('ttMode').value + '&freq=' + document.getElementById('ttFreq').value +
+                  '&level=' + document.getElementById('ttLevel').value + '&sec=' + document.getElementById('ttSec').value;
+        fetch('/api/digi/tt/start?' + q).then(r => r.json()).then(d => tabNote('ttNote', d.note, 6000)).catch(() => tabNote('ttNote', 'Request failed.'));
+    }
+    function ttHalt() { fetch('/api/digi/tt/halt').then(r => r.json()).then(d => tabNote('ttNote', d.note, 4000)).catch(() => {}); }
     function digiToggle() {
         const on = !document.body.classList.contains('digi-on');
         document.body.classList.toggle('digi-on', on);

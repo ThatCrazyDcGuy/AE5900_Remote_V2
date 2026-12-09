@@ -6,7 +6,7 @@ Always update with `git pull`, then restart the program.
 
 Note: some version labels in older entries were corrected (the date part is DDMMYY).
 
-### V-071226 DIG (current)
+### V-091226 DGP (current)
 
 1. Change (digimode PTT): while a digimode program (JS8Call, WSJT-X via CAT "T 1" or the TX curl command) holds PTT, the 30 s connection-loss cut-off no longer applies, because single frames can last much longer (JS8 Slow 30 s, WSPR 110 s). The PTT timeout in Setup stays as the upper limit. Safety: if the program's CAT connection breaks while it holds PTT, PTT is released at once.
 2. Change (CAT, frequency command F): the frequency is no longer typed into the radio while it is transmitting, the key lock is on, or a radio menu is open or busy. The program that asked gets an error reply (RPRT -1) instead of a silent wrong frequency.
@@ -17,6 +17,7 @@ Note: some version labels in older entries were corrected (the date part is DDMM
 7. New (digimodes, stage 5): CW tab. Text -> CW: the app generates the tone (default 700 Hz, 5-40 WPM, soft edges, prosigns such as <AR> <SK> <BT> <KN>) and plays it through the sound card in USB/SSB mode; PTT is held for the whole text. Text templates (CQ, call, 599, QRZ?, TU 73 SK ...) fill the field first, sent only with Send. CW -> text: own decoder (no extra program), tone set by hand or with "Find" (searches the loudest tone of the last 2 s), speed is learned automatically. Received words are blue, words with your call green, own text yellow. Needs only `alsa-utils`. Hand-keyed CW with noise gives errors; the decoder is an aid for reading along. Log in `cw.log` (button "Log"). Only one digimode at a time (CW, FT8, JS8).
 8. New (digimodes, stage 6): RTTY tab. Text -> RTTY: Baudot (ITA2), AFSK through the sound card in USB mode, default 45.45 baud, 170 Hz shift, low tone 2125 Hz (50/75 baud and shifts 85-850 Hz selectable, "Reverse" swaps the tones); the letter/figure shift is re-sent after every space so all receivers decode it. Same templates as CW (incl. the AE5900 Remote test text). RTTY -> text: own decoder with two correlators and start-bit edge detection, "Find" sets the low tone from the loudest tone of the last 3 s, the display shows decoded/faulty characters. Received words blue, your call green, own text yellow; log in `rtty.log`. Only `alsa-utils` needed. Only one digimode at a time (RTTY, CW, FT8, JS8). CW and RTTY engines restart themselves if a thread dies or the sound card stops delivering.
 9. Change (digimodes layout): the keys no longer disappear. The Digimodes panel opens between the display/waterfall and the control keys (phone), and on the desktop under the display, between display and keys, while the number pad and the right column stay where they are. The button "⚙ DIGIMODES" becomes "✕ DIGIMODES" while the panel is open; so channel and frequency stay controllable during digimode operation.
+10. New (digimodes): Test tone row in the Digimodes panel: single tone or two-tone (700 + 1900 Hz), level in %, duration up to 15 s, Halt button. For setting levels, tuning an antenna tuner and checking power. New page SSBPOWER.md: steady tones reach only part of the rated power on the AE-5900 because of the SSB ALC; a test with the service menu entry SBMOL, with warning, at your own risk.
 
 ### V-071226 VFK
 

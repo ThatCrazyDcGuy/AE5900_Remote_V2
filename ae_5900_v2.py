@@ -4373,6 +4373,114 @@ def digi_ptt_set(on):
     except Exception:
         pass
 
+# ---------- Testton (Einzelton / Zweiton) zum Einstellen von Pegel, Tuner und Leistung ----------
+TT = {"proc": None, "thread": None, "gen": 0, "end": 0.0, "mode": "", "stop": False}
+TT_MAX_SEC = 15
+TT_SR = 48000
+
+def tt_active():
+    t = TT["thread"]
+    return bool(t and t.is_alive())
+
+def tt_make_wav(mode, freq, level, sec):
+    """Einzelton (Frequenz freq) oder Zweiton (700 + 1900 Hz, je halbe Amplitude, Summe = level). Rueckgabe: Pfad der WAV-Datei."""
+    import numpy as np, wave, tempfile
+    n = int(TT_SR * sec)
+    t = np.arange(n) / TT_SR
+    if mode == "two":
+        f1, f2 = 700.0, 1900.0
+        x = 0.5 * (np.sin(2 * np.pi * f1 * t) + np.sin(2 * np.pi * f2 * t))
+    else:
+        x = np.sin(2 * np.pi * freq * t)
+    nr = int(0.01 * TT_SR)
+    env = np.ones(n)
+    env[:nr] = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, nr))
+    env[-nr:] = env[:nr][::-1]
+    pcm = (x * env * level * 32767).astype(np.int16)
+    fd, path = tempfile.mkstemp(prefix="ae_tt_", suffix=".wav")
+    os.close(fd)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(TT_SR)
+        w.writeframes(pcm.tobytes())
+    return path
+
+def tt_run(gen, path, sec):
+    dev = radio.config.get("digi_tt_out", "default") or "default"
+    try:
+        digi_ptt_set(True)
+        time.sleep(0.3)
+        if TT["stop"] or TT["gen"] != gen:
+            return
+        TT["proc"] = subprocess.Popen(["aplay", "-q", "-D", dev, path], stdin=subprocess.DEVNULL,
+                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            TT["proc"].wait(timeout=sec + 5)
+        except subprocess.TimeoutExpired:
+            TT["proc"].kill()
+        time.sleep(0.1)
+    except Exception as e:
+        print("[TESTTON] Fehler: %s" % e)
+    finally:
+        try:
+            digi_ptt_set(False)
+        finally:
+            TT["proc"] = None
+            TT["end"] = 0.0
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
+@app.route('/api/digi/tt/status')
+def api_tt_status():
+    act = tt_active()
+    return jsonify({"available": bool(shutil.which("aplay")), "active": act, "mode": TT["mode"] if act else "",
+                    "remaining": max(0.0, TT["end"] - time.time()) if act else 0.0})
+
+@app.route('/api/digi/tt/start')
+def api_tt_start():
+    if not shutil.which("aplay"):
+        return jsonify({"ok": False, "note": "aplay not found (sudo apt install alsa-utils)."})
+    if tt_active():
+        return jsonify({"ok": False, "note": "Test tone is already running."})
+    if js8_running() or cw_running() or rtty_running() or (FT8["engine"] and FT8["engine"].running):
+        return jsonify({"ok": False, "note": "A digimode is running. Stop it first, only one at a time."})
+    blocked = js8_send_blocked()
+    if blocked:
+        return jsonify({"ok": False, "note": blocked})
+    if radio.is_tx:
+        return jsonify({"ok": False, "note": "The radio is transmitting."})
+    mode = "two" if request.args.get("mode") == "two" else "single"
+    try:
+        freq = min(2800.0, max(300.0, float(request.args.get("freq", 1500))))
+        level = min(1.0, max(0.05, float(request.args.get("level", 90)) / 100.0))
+        sec = min(float(TT_MAX_SEC), max(1.0, float(request.args.get("sec", 5))))
+    except ValueError:
+        return jsonify({"ok": False, "note": "Invalid values."})
+    try:
+        path = tt_make_wav(mode, freq, level, sec)
+    except Exception as e:
+        return jsonify({"ok": False, "note": "Could not create the tone: %s" % e})
+    TT["gen"] += 1
+    TT["stop"] = False
+    TT["mode"] = mode
+    TT["end"] = time.time() + sec + 0.4
+    th = threading.Thread(target=tt_run, args=(TT["gen"], path, sec), daemon=True)
+    TT["thread"] = th
+    th.start()
+    return jsonify({"ok": True, "note": "Test tone (%s) for %d s." % ("two-tone" if mode == "two" else "single tone", int(sec))})
+
+@app.route('/api/digi/tt/halt')
+def api_tt_halt():
+    TT["stop"] = True
+    p = TT["proc"]
+    if p and p.poll() is None:
+        try:
+            p.kill()
+        except OSError:
+            pass
+    return jsonify({"ok": True, "note": "Test tone stopped."})
+
 def ft8_engine():
     if ae_ft8 is None:
         return None

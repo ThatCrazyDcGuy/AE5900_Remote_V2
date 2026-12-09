@@ -69,6 +69,10 @@ Einen echten Tasteneingang (Paddle, Tastung des CW-Modus des Funkgeräts) gibt e
 4. **Senden:** Buchstaben, Ziffern und die Zeichen `- ? : $ ! & # ( ) ' " , . / ;`. Andere Zeichen werden entfernt. Die Umschaltung Buchstaben/Ziffern wird nach jedem Leerzeichen wiederholt, damit alle Empfänger sie richtig lesen. Zeilenende und ein kurzer Mark-Ton folgen dem Text.
 5. **Empfangen:** Wörter erscheinen, sobald sie dekodiert sind; die Anzeige zeigt Tempo, Signalabstand und die Zahl guter und fehlerhafter Zeichen. Schwache Signale und Fading ergeben Fehler.
 
+## Testton
+
+Die Zeile **Test tone** unten im Digimodes-Panel sendet einen gleichbleibenden Ton über denselben Audioweg wie die Digimodes: **Single tone** (Frequenz in Hz) oder **Two-tone** (700 und 1900 Hz), Pegel in % der Vollaussteuerung, Dauer in Sekunden (höchstens 15). **Test** startet, **Halt** bricht sofort ab. Nützlich zum Einstellen der Audiopegel, zum Abstimmen eines Antennentuners und zum Prüfen des Leistungsverhaltens. Der Testton läuft nicht, solange ein Digimode läuft, die Tastensperre aktiv ist oder ein Geräte-Menü offen ist. Das Audiogerät lässt sich mit `digi_tt_out` in der `config.json` ändern (Vorgabe `default`). Warum Dauertöne nur einen Teil der Nennleistung erreichen können, steht in [SSBPOWER_DE.md](SSBPOWER_DE.md).
+
 ## Logs und Fehlersuche
 
 Jeder Modus schreibt ein Log neben `ae_5900_v2.py`: `ft8.log`, `cw.log`, `rtty.log`. Der Knopf **Log** im Tab zeigt die letzten Zeilen. Bei Fehlern bitte diese Zeilen mitschicken.

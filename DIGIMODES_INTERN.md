@@ -69,6 +69,10 @@ There is no real key input (no paddle, no keying of the radio's CW mode); the to
 4. **Sending:** letters, digits and the characters `- ? : $ ! & # ( ) ' " , . / ;`. Other characters are removed. The letter/figure shift is repeated after every space so all receivers read it correctly. Line end and a short mark tone follow the text.
 5. **Receiving:** words appear as decoded; the display shows speed, signal-to-noise ratio and the number of good and bad characters. Weak signals and fading give errors.
 
+## Test tone
+
+The row **Test tone** at the bottom of the Digimodes panel sends a steady tone through the same audio path as the digimodes: **Single tone** (frequency in Hz) or **Two-tone** (700 and 1900 Hz), level in % of full scale, duration in seconds (at most 15). **Test** starts it, **Halt** stops it at once. It is useful for setting audio levels, for tuning an antenna tuner, and for checking the radio's power behaviour. It does not run while a digimode is running or while the keys are locked or a radio menu is open. The audio device can be changed with `digi_tt_out` in `config.json` (default `default`). To see why steady tones may reach only part of the rated power, see [SSBPOWER.md](SSBPOWER.md).
+
 ## Logs and troubleshooting
 
 Each mode writes a log next to `ae_5900_v2.py`: `ft8.log`, `cw.log`, `rtty.log`. The button **Log** in the tab shows the last lines. For errors please send these lines.
