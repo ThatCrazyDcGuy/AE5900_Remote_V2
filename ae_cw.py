@@ -126,6 +126,7 @@ class CwDecoder:
         self.letter_done = True
         self.word_done = True
         self.level = 0.0
+        self.off_cnt = 0                                   # Bloecke unter der Aus-Schwelle innerhalb eines Tons (Aussetzer)
         self.warm = 0                                      # Einschwingphase: Rauschpegel messen
         self.warm_sum = 0.0
 
@@ -170,20 +171,25 @@ class CwDecoder:
         # Pegelnachfuehrung
         if not self.state:
             self.noise += 0.02 * (m - self.noise)
-            self.peak = max(self.noise * 2.0, self.peak - (self.peak - self.noise) * 0.0003, m)
+            self.peak = max(self.noise * 2.0, self.peak - (self.peak - self.noise) * 0.0015, m)
         else:
             self.peak += 0.1 * (m - self.peak) if m > self.peak else 0.0
             self.peak = max(self.peak, m)
         self.level = m
         have = self.peak > 4.5 * self.noise
-        thr_on = self.noise + 0.55 * (self.peak - self.noise)
-        thr_off = self.noise + 0.35 * (self.peak - self.noise)
+        thr_on = self.noise + 0.45 * (self.peak - self.noise)
+        thr_off = self.noise + 0.30 * (self.peak - self.noise)
         new = self.state
+        hold = max(2, min(5, int(round(0.25 * self.dit))))  # Aussetzer kuerzer als ~1/4 Punkt (Fading, Stoerung) gehoeren zum Ton
         if have:
             if not self.state and m > thr_on:
                 new = True
             elif self.state and m < thr_off:
-                new = False
+                self.off_cnt += 1
+                if self.off_cnt >= hold:
+                    new = False
+            elif self.state:
+                self.off_cnt = 0
         else:
             new = False
         if new == self.state:
@@ -192,8 +198,12 @@ class CwDecoder:
                 self._gap_tick()
             return
         # Wechsel
-        if self.state:                                     # Ton zu Ende: Marke auswerten
-            self._mark(self.run)
+        if self.state:                                     # Ton zu Ende: Marke auswerten (ohne die Aus-Bloecke am Ende)
+            self._mark(max(1, self.run - (self.off_cnt - 1)))
+            self.off_cnt = 0
+            self.state = new
+            self.run = hold
+            return
         else:
             self.letter_done = False
             self.word_done = False
