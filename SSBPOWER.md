@@ -29,4 +29,4 @@ Menu entry SBMOL (item 29 in the test mode), RF power setting "Low": **114 → 1
 
 ## Checking the result: the test tone
 
-The Digimodes panel has a **Test tone** row (single tone or two-tone, level in %, duration up to 15 s, Halt button). The same row helps with level settings and with tuning an antenna tuner. Watch the wattmeter during the first second and again after one second. Also look at your own signal with a second receiver: a higher limit is only an improvement if the signal stays clean.
+Setup & Sync → **Tools** has a **Test tone** (single tone or two-tone, level in %, duration up to 15 s, Halt button). The same tool helps with level settings and with tuning an antenna tuner. Watch the wattmeter during the first second and again after one second. Also look at your own signal with a second receiver: a higher limit is only an improvement if the signal stays clean.

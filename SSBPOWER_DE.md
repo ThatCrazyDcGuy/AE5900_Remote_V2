@@ -29,4 +29,4 @@ Menüpunkt SBMOL (Punkt 29 im Test Mode), Leistungsstufe „Low“: **114 → 13
 
 ## Das Ergebnis prüfen: der Testton
 
-Im Digimodes-Panel gibt es die Zeile **Test tone** (Einzelton oder Zweiton, Pegel in %, Dauer bis 15 s, Halt-Knopf). Dieselbe Zeile hilft beim Einstellen der Pegel und beim Abstimmen eines Antennentuners. Achte beim Wattmeter auf die erste Sekunde und noch einmal nach einer Sekunde. Sieh dir dein Signal zusätzlich mit einem zweiten Empfänger an: Eine höhere Grenze ist nur dann besser, wenn das Signal sauber bleibt.
+Unter Setup & Sync → **Tools** gibt es den **Test tone** (Einzelton oder Zweiton, Pegel in %, Dauer bis 15 s, Halt-Knopf). Dieselbe Zeile hilft beim Einstellen der Pegel und beim Abstimmen eines Antennentuners. Achte beim Wattmeter auf die erste Sekunde und noch einmal nach einer Sekunde. Sieh dir dein Signal zusätzlich mit einem zweiten Empfänger an: Eine höhere Grenze ist nur dann besser, wenn das Signal sauber bleibt.

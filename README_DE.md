@@ -56,6 +56,7 @@ reboot
 Der Installer hat einige Optionen, siehe `bash install.sh --help`:
 
 - `--with-sdr`: richtet zusätzlich einen RTL-SDR-Dongle als S-Meter ein
+- `--with-datamodes`: installiert zusätzlich die Digimode-Programme (Debian-Paket `hamradio-datamodes`: WSJT-X, JS8Call, fldigi, QSSTV, ...; groß). Die eingebauten Modi CW, RTTY und SSTV brauchen nur `alsa-utils` und `python3-pil`, die immer installiert werden.
 - `--with-password`: fragt schon bei der Installation nach dem Web-Passwort (sonst fragt die Seite beim ersten Besuch)
 - `--with-mumble`: installiert zusätzlich Mumble (optional, WebAudio braucht es nicht)
 - `--no-tailscale`: ohne Tailscale (dann nur HTTP auf Port 5000, kein HTTPS)
@@ -234,7 +235,7 @@ FT8, CW und RTTY sind in die App eingebaut und brauchen kein Zusatzprogramm auf 
 
 Andere Programme (WSJT-CB, WSJT-X, FT4, JS8Call) laufen auf dem Computer, mit dem du im Browser arbeitest, über ein virtuelles Audiokabel und Hamlib. Details: [DIGIMODES_EXTERN_DE.md](DIGIMODES_EXTERN_DE.md) (🇬🇧 [EN](DIGIMODES_EXTERN.md)).
 
-Im Digimodes-Panel gibt es außerdem einen **Testton** (Einzelton oder Zweiton). Wenn Dauertöne nur einen Teil der Nennleistung erreichen: [SSBPOWER_DE.md](SSBPOWER_DE.md) (🇬🇧 [EN](SSBPOWER.md)).
+Unter Setup & Sync → **Tools** gibt es einen **Testton** (Einzelton oder Zweiton) und einen **Burst**-Modus (getakteter Ton für Reichweitentests, optional mit Rufzeichen, Höchstdauer einstellbar). Wenn Dauertöne nur einen Teil der Nennleistung erreichen: [SSBPOWER_DE.md](SSBPOWER_DE.md) (🇬🇧 [EN](SSBPOWER.md)).
 
 ### S-Meter (drei Quellen):
 
@@ -265,7 +266,7 @@ Ein guter WebSDR lässt sich einfach mit OpenWebRX, einem Raspberry Pi, einem RT
 
 ### Versionsinformationen & Änderungsübersicht
 
-Aktuell: **V-091226 DGP**. Aktualisieren immer mit `git pull`.
+Aktuell: **V-111226 DTV**. Aktualisieren immer mit `git pull`.
 
 1. Neu: die VFO-Taste im Setup & Sync (schaltet Funkgerät und Weboberfläche zwischen Kanalmodus und VFO um, erzwingt Kanal 01 oder 27,555 MHz), die P4-Zuweisung über das Geräte-Menü, VFO-Schrittweite und Display-Prüfung mit der Kamera („Display read allowed“), anklickbare Kanalnummern im HF-Wasserfall und alle 11-m-Kanäle im VFO. Zur Sicherheit geändert: Die Tasten P1-P4 werden in der Weboberfläche nicht mehr angeboten. Siehe Abschnitt „Kamera: das Geräte-Display lesen“.
 2. Neu: VFO-Rad statt S-SCAN/MW im VFO-Band (Wischen oder Mausrad; ein Rastpunkt = „VFO freq. step“; schnelles Drehen sendet die fertige Frequenz). Außerdem im VFO: 3-6 getippte Ziffern werden mit Nullen aufgefüllt (27555 ergibt 27,555 MHz). Siehe Abschnitt „VFO-Modus“. Die „VFO freq. step“ und die Schrittweite am Funkgerät müssen gleich sein.

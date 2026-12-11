@@ -4,7 +4,7 @@
 
 Everything that is **not** built into the app runs as a program on the computer you browse with: WSJT-CB, WSJT-X (FT4, FT8, WSPR and more), JS8Call and others. Audio travels through the browser and a virtual audio cable; the radio is controlled through Hamlib. For FT8, CW and RTTY without any extra program see [DIGIMODES_INTERN.md](DIGIMODES_INTERN.md). Only one digimode at a time: stop the built-in modes before you use an external program.
 
-FT4 is available only through these external programs. The SSTV and WSPR tabs of the app are placeholders for now; they appear only if the tools are installed.
+FT4 is available only through these external programs. SSTV is built into the app (see DIGIMODES_INTERN.md); the WSPR tab is a placeholder for now and appears only if `wsprd` is installed.
 
 ## Option A: any program through a virtual audio cable
 

@@ -4152,7 +4152,7 @@ DIGI_TOOLS = {
     "cw":   {"label": "CW",   "needs_all": ["arecord", "aplay"], "apt": "alsa-utils"},
     "rtty": {"label": "RTTY", "needs_all": ["arecord", "aplay"], "apt": "alsa-utils"},
     "wspr": {"label": "WSPR", "needs_any": ["wsprd"], "apt": "wsjtx-improved"},
-    "sstv": {"label": "SSTV", "needs_any": ["qsstv", "slowrx", "slowrx-cli"], "apt": "qsstv"},
+    "sstv": {"label": "SSTV", "needs_all": ["arecord", "aplay"], "apt": "alsa-utils python3-pil"},
 }
 
 def which_ci(name):
@@ -4193,6 +4193,9 @@ def digi_check():
             if cp and os.path.isfile(cp) and os.access(cp, os.X_OK):
                 found["digi_js8_path"] = cp
         missing = [e for e in d.get("needs_all", []) if not shutil.which(e)]
+        if key == "sstv" and ae_sstv is None:      # Bild-Bibliothek (PIL) fehlt: Tab nicht anbieten
+            found = {}
+            missing = missing + ["python3-pil"]
         out[key] = {"label": d["label"], "found": found, "ok": bool(found), "apt": d["apt"], "missing": missing}
     return out
 
@@ -4270,7 +4273,7 @@ def api_js8_start():
     b = js8_bridge()
     if b.connected or (JS8["proc"] and JS8["proc"].poll() is None):
         return jsonify({"ok": True, "note": "JS8Call is already running."})
-    other = js8_other_running() or ("FT8 monitoring" if (FT8["engine"] and FT8["engine"].running) else None) or ("CW" if cw_running() else None) or ("RTTY" if rtty_running() else None)
+    other = js8_other_running() or ("FT8 monitoring" if (FT8["engine"] and FT8["engine"].running) else None) or ("CW" if cw_running() else None) or ("RTTY" if rtty_running() else None) or ("SSTV" if sstv_running() else None) or ("test tone / burst" if tt_active() else None)
     if other:
         return jsonify({"ok": False, "note": f"{other} is running. Only one digimode program at a time: stop it first."})
     exe = js8_binary()
@@ -4373,8 +4376,9 @@ def digi_ptt_set(on):
     except Exception:
         pass
 
-# ---------- Testton (Einzelton / Zweiton) zum Einstellen von Pegel, Tuner und Leistung ----------
-TT = {"proc": None, "thread": None, "gen": 0, "end": 0.0, "mode": "", "stop": False}
+# ---------- Tools: Testton (Einzelton / Zweiton) und Burst-Modus (getakteter Ton fuer Reichweitentests) ----------
+TT = {"proc": None, "thread": None, "gen": 0, "end": 0.0, "mode": "", "stop": False,
+      "burst": {"active": False, "count": 0, "next": 0.0, "ends": 0.0, "id": False, "note": ""}}
 TT_MAX_SEC = 15
 TT_SR = 48000
 
@@ -4382,9 +4386,12 @@ def tt_active():
     t = TT["thread"]
     return bool(t and t.is_alive())
 
-def tt_make_wav(mode, freq, level, sec):
-    """Einzelton (Frequenz freq) oder Zweiton (700 + 1900 Hz, je halbe Amplitude, Summe = level). Rueckgabe: Pfad der WAV-Datei."""
-    import numpy as np, wave, tempfile
+def tt_call():
+    return re.sub(r"[^A-Z0-9/]", "", str(radio.config.get("cw_call", "") or radio.config.get("ft8_call", "") or "").upper())[:12]
+
+def tt_make_wav(mode, freq, level, sec, id_text=None):
+    """Einzelton (Frequenz freq) oder Zweiton (700 + 1900 Hz, je halbe Amplitude, Summe = level); optional CW-Kennung dahinter."""
+    import wave, tempfile
     n = int(TT_SR * sec)
     t = np.arange(n) / TT_SR
     if mode == "two":
@@ -4396,79 +4403,171 @@ def tt_make_wav(mode, freq, level, sec):
     env = np.ones(n)
     env[:nr] = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, nr))
     env[-nr:] = env[:nr][::-1]
-    pcm = (x * env * level * 32767).astype(np.int16)
+    pcm = x * env * level
+    if id_text and ae_cw is not None:
+        idtone = freq if mode != "two" else 1000.0
+        cw = ae_cw.synth(id_text, 20, idtone, sr=TT_SR).astype(np.float64) * level
+        pcm = np.concatenate([pcm, np.zeros(int(0.5 * TT_SR)), cw])
+    pcm = (pcm * 32767).astype(np.int16)
     fd, path = tempfile.mkstemp(prefix="ae_tt_", suffix=".wav")
     os.close(fd)
     with wave.open(path, "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(TT_SR)
         w.writeframes(pcm.tobytes())
-    return path
+    return path, len(pcm) / TT_SR
 
-def tt_run(gen, path, sec):
+def tt_play(path, secs):
+    """Eine Sendung: PTT an, abspielen, PTT aus, Datei loeschen. Bricht bei TT['stop'] ab."""
     dev = radio.config.get("digi_tt_out", "default") or "default"
     try:
         digi_ptt_set(True)
         time.sleep(0.3)
-        if TT["stop"] or TT["gen"] != gen:
+        if TT["stop"]:
             return
         TT["proc"] = subprocess.Popen(["aplay", "-q", "-D", dev, path], stdin=subprocess.DEVNULL,
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
-            TT["proc"].wait(timeout=sec + 5)
+            TT["proc"].wait(timeout=secs + 5)
         except subprocess.TimeoutExpired:
             TT["proc"].kill()
         time.sleep(0.1)
     except Exception as e:
-        print("[TESTTON] Fehler: %s" % e)
+        print("[TOOLS] Fehler: %s" % e)
     finally:
         try:
             digi_ptt_set(False)
         finally:
             TT["proc"] = None
-            TT["end"] = 0.0
             try:
                 os.remove(path)
             except OSError:
                 pass
 
+def tt_single(path, secs):
+    try:
+        tt_play(path, secs)
+    finally:
+        TT["end"] = 0.0
+
+def tt_burst(mode, freq, level, tone_s, every_s, max_s, use_id):
+    b = TT["burst"]
+    call = tt_call()
+    id_text = ("DE " + call) if (use_id and call) else None
+    b.update(active=True, count=0, ends=time.time() + max_s, id=bool(id_text), note="")
+    try:
+        nxt = time.time()
+        while not TT["stop"] and time.time() < b["ends"]:
+            b["next"] = nxt
+            while not TT["stop"] and time.time() < nxt and time.time() < b["ends"]:
+                time.sleep(0.25)
+            if TT["stop"] or time.time() >= b["ends"]:
+                break
+            reason = js8_send_blocked()
+            if reason:
+                b["note"] = "Burst stopped: " + reason
+                break
+            if js8_running() or cw_running() or rtty_running() or sstv_running() or (FT8["engine"] and FT8["engine"].running):
+                b["note"] = "Burst stopped: a digimode was started."
+                break
+            nxt += every_s
+            if radio.is_tx:                       # jemand sendet gerade: diesen Takt auslassen
+                continue
+            path, secs = tt_make_wav(mode, freq, level, tone_s, id_text)
+            TT["end"] = time.time() + secs + 0.6
+            tt_play(path, secs)
+            b["count"] += 1
+            if nxt < time.time() + 1:             # nicht hinterherlaufen
+                nxt = time.time() + 1
+    except Exception as e:
+        b["note"] = "Burst stopped: %s" % e
+        print("[TOOLS] Burst-Fehler: %s" % e)
+    finally:
+        b["active"] = False
+        TT["end"] = 0.0
+
 @app.route('/api/digi/tt/status')
 def api_tt_status():
     act = tt_active()
+    b = TT["burst"]
+    now = time.time()
     return jsonify({"available": bool(shutil.which("aplay")), "active": act, "mode": TT["mode"] if act else "",
-                    "remaining": max(0.0, TT["end"] - time.time()) if act else 0.0})
+                    "remaining": max(0.0, TT["end"] - now) if act else 0.0, "call": tt_call(),
+                    "burst": {"active": bool(b["active"]), "count": b["count"], "id": b["id"], "note": b["note"],
+                              "next_in": max(0.0, b["next"] - now) if b["active"] else 0.0,
+                              "ends_in": max(0.0, b["ends"] - now) if b["active"] else 0.0,
+                              "sending": bool(b["active"] and TT["end"] > now)}})
+
+def _tt_check_start():
+    if not shutil.which("aplay"):
+        return "aplay not found (sudo apt install alsa-utils)."
+    if tt_active():
+        return "A test tone or burst is already running."
+    if js8_running() or cw_running() or rtty_running() or sstv_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
+        return "A digimode is running. Stop it first, only one at a time."
+    blocked = js8_send_blocked()
+    if blocked:
+        return blocked
+    if radio.is_tx:
+        return "The radio is transmitting."
+    return None
+
+def _tt_args(sec_max, sec_default):
+    mode = "two" if request.args.get("mode") == "two" else "single"
+    freq = min(2800.0, max(300.0, float(request.args.get("freq", 1500))))
+    level = min(1.0, max(0.05, float(request.args.get("level", 90)) / 100.0))
+    sec = min(float(sec_max), max(1.0, float(request.args.get("sec", sec_default))))
+    return mode, freq, level, sec
 
 @app.route('/api/digi/tt/start')
 def api_tt_start():
-    if not shutil.which("aplay"):
-        return jsonify({"ok": False, "note": "aplay not found (sudo apt install alsa-utils)."})
-    if tt_active():
-        return jsonify({"ok": False, "note": "Test tone is already running."})
-    if js8_running() or cw_running() or rtty_running() or (FT8["engine"] and FT8["engine"].running):
-        return jsonify({"ok": False, "note": "A digimode is running. Stop it first, only one at a time."})
-    blocked = js8_send_blocked()
-    if blocked:
-        return jsonify({"ok": False, "note": blocked})
-    if radio.is_tx:
-        return jsonify({"ok": False, "note": "The radio is transmitting."})
-    mode = "two" if request.args.get("mode") == "two" else "single"
+    err = _tt_check_start()
+    if err:
+        return jsonify({"ok": False, "note": err})
     try:
-        freq = min(2800.0, max(300.0, float(request.args.get("freq", 1500))))
-        level = min(1.0, max(0.05, float(request.args.get("level", 90)) / 100.0))
-        sec = min(float(TT_MAX_SEC), max(1.0, float(request.args.get("sec", 5))))
+        mode, freq, level, sec = _tt_args(TT_MAX_SEC, 5)
+        path, secs = tt_make_wav(mode, freq, level, sec)
     except ValueError:
         return jsonify({"ok": False, "note": "Invalid values."})
-    try:
-        path = tt_make_wav(mode, freq, level, sec)
     except Exception as e:
         return jsonify({"ok": False, "note": "Could not create the tone: %s" % e})
     TT["gen"] += 1
     TT["stop"] = False
     TT["mode"] = mode
-    TT["end"] = time.time() + sec + 0.4
-    th = threading.Thread(target=tt_run, args=(TT["gen"], path, sec), daemon=True)
+    TT["end"] = time.time() + secs + 0.6
+    th = threading.Thread(target=tt_single, args=(path, secs), daemon=True)
     TT["thread"] = th
     th.start()
     return jsonify({"ok": True, "note": "Test tone (%s) for %d s." % ("two-tone" if mode == "two" else "single tone", int(sec))})
+
+@app.route('/api/digi/tt/burst')
+def api_tt_burst():
+    err = _tt_check_start()
+    if err:
+        return jsonify({"ok": False, "note": err})
+    try:
+        mode, freq, level, tone_s = _tt_args(10, 2)
+        every_s = min(600.0, max(5.0, float(request.args.get("every", 20))))
+        max_min = min(720.0, max(1.0, float(request.args.get("max", 30))))
+    except ValueError:
+        return jsonify({"ok": False, "note": "Invalid values."})
+    use_id = request.args.get("id", "0") in ("1", "true")
+    if use_id and not tt_call():
+        return jsonify({"ok": False, "note": "Enter your call sign first (CW or FT8 tab)."})
+    if every_s < tone_s + (6 if use_id else 2) + 1:
+        return jsonify({"ok": False, "note": "The interval must be longer than the tone%s." % (" plus the call sign" if use_id else "")})
+    try:
+        ptt_max = float(radio.config.get("ptt_timeout", 300))
+    except (TypeError, ValueError):
+        ptt_max = 300.0
+    if tone_s + (8 if use_id else 0) + 2 > ptt_max:
+        return jsonify({"ok": False, "note": "The tone is longer than the PTT timeout (Setup & Sync)."})
+    TT["gen"] += 1
+    TT["stop"] = False
+    TT["mode"] = mode
+    th = threading.Thread(target=tt_burst, args=(mode, freq, level, tone_s, every_s, max_min * 60.0, use_id), daemon=True)
+    TT["thread"] = th
+    th.start()
+    return jsonify({"ok": True, "note": "Burst started: %d s tone every %d s, at most %d min. Halt stops it." % (int(tone_s), int(every_s), int(max_min))})
 
 @app.route('/api/digi/tt/halt')
 def api_tt_halt():
@@ -4479,7 +4578,179 @@ def api_tt_halt():
             p.kill()
         except OSError:
             pass
-    return jsonify({"ok": True, "note": "Test tone stopped."})
+    return jsonify({"ok": True, "note": "Stopped."})
+
+# ---------- SSTV (eingebaut): Empfang mit Bildverlauf, Senden mit Upload, Vorschau und Loeschen nach dem Senden ----------
+try:
+    import ae_sstv
+except ImportError as _e:
+    ae_sstv = None
+    print("[DIGI] ae_sstv.py oder PIL fehlt (%s): SSTV-Tab nicht verfuegbar." % _e)
+
+SSTV = {"engine": None}
+
+def sstv_engine():
+    if ae_sstv is None:
+        return None
+    if SSTV["engine"] is None:
+        SSTV["engine"] = ae_sstv.SstvEngine(lambda k, d=None: radio.config.get(k, d), digi_ptt_set, js8_send_blocked)
+    return SSTV["engine"]
+
+def sstv_running():
+    e = SSTV["engine"]
+    return bool(e and (e.running or e.transmitting))
+
+def _sstv_other_running():
+    return js8_running() or cw_running() or rtty_running() or tt_active() or bool(FT8["engine"] and FT8["engine"].running)
+
+def _sstv_opts():
+    def num(name, lo, hi, default):
+        try:
+            return max(lo, min(hi, float(request.args.get(name, default))))
+        except (TypeError, ValueError):
+            return default
+    key = request.args.get("mode", "M1")
+    fit = request.args.get("fit", "crop")
+    if fit not in ("crop", "fit", "stretch"):
+        fit = "crop"
+    return (key, fit, num("bright", 0.4, 1.8, 1.0), num("contrast", 0.4, 1.8, 1.0), num("sat", 0.0, 2.0, 1.0),
+            request.args.get("gray", "0") in ("1", "true"))
+
+@app.route('/api/digi/sstv/status')
+def api_sstv_status():
+    e = sstv_engine()
+    if e is None:
+        return jsonify({"available": False})
+    st = e.status()
+    st["available"] = True
+    return jsonify(st)
+
+@app.route('/api/digi/sstv/start')
+def api_sstv_start():
+    e = sstv_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "ae_sstv.py or python3-pil is missing (sudo apt install python3-pil)."})
+    if _sstv_other_running():
+        return jsonify({"ok": False, "note": "Another digimode is running. Only one at a time: stop it first."})
+    if not digi_check()["sstv"]["ok"]:
+        return jsonify({"ok": False, "note": "arecord / aplay not found (sudo apt install alsa-utils)."})
+    e.start()
+    return jsonify({"ok": True, "note": "SSTV receive started."})
+
+@app.route('/api/digi/sstv/stop')
+def api_sstv_stop():
+    e = sstv_engine()
+    if e:
+        e.stop()
+    return jsonify({"ok": True, "note": "Stopped."})
+
+@app.route('/api/digi/sstv/upload', methods=['POST'])
+def api_sstv_upload():
+    e = sstv_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "SSTV is not available."}), 503
+    if (request.content_length or 0) > ae_sstv.MAX_UPLOAD + 4096:
+        return jsonify({"ok": False, "note": "File too large (max. %d MB)." % (ae_sstv.MAX_UPLOAD // 1048576)}), 413
+    f = request.files.get("file")
+    if f is None:
+        return jsonify({"ok": False, "note": "No file received."}), 400
+    data = f.read(ae_sstv.MAX_UPLOAD + 1)
+    try:
+        token, size = e.upload(data)
+    except ValueError as ex:
+        return jsonify({"ok": False, "note": str(ex)}), 400
+    return jsonify({"ok": True, "token": token, "w": size[0], "h": size[1], "note": "Image uploaded (kept only until it is sent or removed)."})
+
+@app.route('/api/digi/sstv/discard')
+def api_sstv_discard():
+    e = sstv_engine()
+    if e:
+        e.discard()
+    return jsonify({"ok": True, "note": "Uploaded image removed."})
+
+@app.route('/api/digi/sstv/preview.png')
+def api_sstv_preview():
+    e = sstv_engine()
+    if e is None:
+        return ("", 404)
+    key, fit, bright, contrast, sat, gray = _sstv_opts()
+    data = e.preview(request.args.get("token", ""), key, fit, bright, contrast, sat, gray)
+    if data is None:
+        return ("", 404)
+    r = app.response_class(data, mimetype="image/png")
+    r.headers["Cache-Control"] = "no-store"
+    return r
+
+@app.route('/api/digi/sstv/send')
+def api_sstv_send():
+    e = sstv_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "SSTV is not available."})
+    if _sstv_other_running():
+        return jsonify({"ok": False, "note": "Another digimode is running. Only one at a time: stop it first."})
+    if not digi_check()["sstv"]["ok"]:
+        return jsonify({"ok": False, "note": "arecord / aplay not found (sudo apt install alsa-utils)."})
+    if radio.is_tx:
+        return jsonify({"ok": False, "note": "The radio is transmitting."})
+    key, fit, bright, contrast, sat, gray = _sstv_opts()
+    try:
+        maxs = float(radio.config.get("ptt_timeout", 300))
+    except (TypeError, ValueError):
+        maxs = 300.0
+    ok, note = e.send(request.args.get("token", ""), key, fit, bright, contrast, sat, gray, maxs)
+    return jsonify({"ok": ok, "note": note})
+
+@app.route('/api/digi/sstv/halt')
+def api_sstv_halt():
+    e = sstv_engine()
+    if e:
+        e.halt()
+    return jsonify({"ok": True, "note": "Halt sent."})
+
+@app.route('/api/digi/sstv/live.png')
+def api_sstv_live():
+    e = sstv_engine()
+    data = e.live_png() if e else None
+    if data is None:
+        return ("", 404)
+    r = app.response_class(data, mimetype="image/png")
+    r.headers["Cache-Control"] = "no-store"
+    return r
+
+@app.route('/api/digi/sstv/img/<name>')
+def api_sstv_img(name):
+    e = sstv_engine()
+    p = e.image_path(name) if e else None
+    if not p:
+        return ("", 404)
+    return send_from_directory(os.path.dirname(p), os.path.basename(p), mimetype="image/png",
+                               as_attachment=request.args.get("dl") == "1", download_name=name)
+
+@app.route('/api/digi/sstv/delete')
+def api_sstv_delete():
+    e = sstv_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "SSTV is not available."})
+    name = request.args.get("name", "")
+    if name == "*":
+        n = e.delete_all()
+        return jsonify({"ok": True, "note": "%d image(s) deleted." % n})
+    return jsonify({"ok": e.delete_image(name), "note": "Image deleted." if e.image_path(name) is None else "Could not delete."})
+
+@app.route('/api/digi/sstv/setcfg')
+def api_sstv_setcfg():
+    try:
+        lv = max(20, min(100, int(float(request.args.get("level", 80)))))
+    except (TypeError, ValueError):
+        lv = 80
+    radio.config["sstv_level"] = lv
+    radio.save_config()
+    return jsonify({"ok": True, "note": "Saved.", "level": lv})
+
+@app.route('/api/digi/sstv/log')
+def api_sstv_log():
+    e = sstv_engine()
+    return jsonify({"log": e.log.tail(200) if e else ""})
 
 def ft8_engine():
     if ae_ft8 is None:
@@ -4578,8 +4849,8 @@ def api_ft8_start():
         return jsonify({"ok": False, "note": "ae_ft8.py is missing."})
     if js8_running():
         return jsonify({"ok": False, "note": "JS8Call is running. Only one digimode program at a time: stop it first."})
-    if cw_running() or rtty_running():
-        return jsonify({"ok": False, "note": "CW or RTTY is running. Only one digimode at a time: stop it first."})
+    if cw_running() or rtty_running() or sstv_running() or tt_active():
+        return jsonify({"ok": False, "note": "CW, RTTY, SSTV or a test tone is running. Only one digimode at a time: stop it first."})
     if not digi_check()["ft8"]["ok"]:
         return jsonify({"ok": False, "note": "jt9 / ft8code / arecord / aplay not found (sudo apt install wsjtx-improved alsa-utils)."})
     if not e.call():
@@ -4676,7 +4947,7 @@ def api_cw_start():
     e = cw_engine()
     if e is None:
         return jsonify({"ok": False, "note": "ae_cw.py is missing."})
-    if js8_running() or rtty_running() or (FT8["engine"] and FT8["engine"].running):
+    if js8_running() or rtty_running() or sstv_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
         return jsonify({"ok": False, "note": "Another digimode is running. Only one at a time: stop it first."})
     if not digi_check()["cw"]["ok"]:
         return jsonify({"ok": False, "note": "arecord / aplay not found (sudo apt install alsa-utils)."})
@@ -4781,7 +5052,7 @@ def api_rtty_start():
     e = rtty_engine()
     if e is None:
         return jsonify({"ok": False, "note": "ae_rtty.py is missing."})
-    if js8_running() or cw_running() or (FT8["engine"] and FT8["engine"].running):
+    if js8_running() or cw_running() or sstv_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
         return jsonify({"ok": False, "note": "Another digimode is running. Only one at a time: stop it first."})
     if not digi_check()["rtty"]["ok"]:
         return jsonify({"ok": False, "note": "arecord / aplay not found (sudo apt install alsa-utils)."})

@@ -265,6 +265,17 @@
             body.digi-on .land-right-col { grid-row: 1 / span 3; }
         }
         @media (min-width: 850px) and (hover: hover) and (pointer: fine) { .js8-rx { height: 220px; } .js8-calls { max-height: 160px; } .digi-btn { top: 5px; } }
+        .sstv-gal { display: flex; flex-wrap: wrap; gap: 6px; max-height: 260px; overflow-y: auto; margin: 6px 0; }
+        .sstv-gal .th { width: 96px; cursor: pointer; text-align: center; font-size: 0.7em; color: #888; }
+        .sstv-gal img { width: 96px; height: 76px; object-fit: cover; border-radius: 4px; background: #000; display: block; }
+        .sstv-gal .th.part img { outline: 1px dashed #aa7700; }
+        #sstvOverlay { position: fixed; inset: 0; z-index: 90000; background: rgba(0,0,0,.88); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 10px; box-sizing: border-box; }
+        #sstvOverlay img { max-width: 100%; max-height: 72vh; background: #000; border-radius: 6px; }
+        .sstv-bar { height: 6px; background: #333; border-radius: 3px; overflow: hidden; margin: 4px 0; }
+        .sstv-bar div { height: 100%; width: 0; background: #3399ff; }
+        .sstv-sl { display: flex; align-items: center; gap: 6px; font-size: 0.8em; color: #aaa; }
+        .sstv-sl input[type=range] { width: 110px; }
+        .sstv-prev { max-width: 100%; border-radius: 6px; background: #000; display: block; margin: 4px 0; }
         .digi-note { color: #888; font-size: 0.85em; }
         .setup-area { margin-top: 30px; border-top: 1px solid #333; padding-top: 20px; color: #888; text-align: left; max-width: 420px; margin: 0 auto; }
         .hold-button { 
@@ -661,16 +672,6 @@ if (authLocked) {
     <div id="digiPanel">
         <div class="digi-tabs" id="digiTabs"></div>
         <div id="digiBody" class="digi-note">Checking installed programs ...</div>
-        <div class="js8-row" id="ttRow" style="border-top:1px solid #333; padding-top:8px; margin-top:10px;">
-            <b style="font-size:0.85em;">Test tone</b>
-            <select id="ttMode" class="js8-sel" onchange="ttModeChg()"><option value="single">Single tone</option><option value="two">Two-tone</option></select>
-            <span id="ttFreqWrap"><input id="ttFreq" type="number" value="1500" min="300" max="2800" step="50" style="width:70px;" class="js8-sel"> Hz</span>
-            <input id="ttLevel" type="number" value="90" min="5" max="100" step="5" style="width:60px;" class="js8-sel"> %
-            <input id="ttSec" type="number" value="5" min="1" max="15" step="1" style="width:50px;" class="js8-sel"> s
-            <button onclick="ttStart()">Test</button>
-            <button onclick="ttHalt()">Halt</button>
-            <span id="ttNote" class="digi-note"></span>
-        </div>
     </div>
     <div class="keypad-wrapper">
         <div style="display: grid; grid-template-columns: 1fr; gap: 5px;">
@@ -1080,6 +1081,35 @@ if (authLocked) {
             </div>
         </div>
 
+</div></details>
+<details class="setsec" id="sec_tools" data-sec="tools"><summary>Tools <span class="sechint">test tones, burst for range tests</span></summary>
+<div class="secbody">
+    <p style="margin:4px 0; font-size:0.85em; color:#999;">Test tones go out through the digimode audio path (USB / SSB). Use a dummy load or a tuner setup, only one digimode at a time.</p>
+    <div style="font-weight:bold; margin-top:6px;">Test tone</div>
+    <div class="js8-row">
+        <select id="ttMode" class="js8-sel" onchange="ttModeChg()"><option value="single">Single tone</option><option value="two">Two-tone (700 + 1900 Hz)</option></select>
+        <span id="ttFreqWrap"><input id="ttFreq" type="number" value="1500" min="300" max="2800" step="50" style="width:70px;" class="js8-sel"> Hz</span>
+        <input id="ttLevel" type="number" value="90" min="5" max="100" step="5" style="width:60px;" class="js8-sel"> % level
+        <input id="ttSec" type="number" value="5" min="1" max="15" step="1" style="width:50px;" class="js8-sel"> s
+        <button onclick="ttStart()">Test tone</button>
+        <button onclick="ttHalt()">Halt</button>
+    </div>
+    <div style="font-weight:bold; margin-top:10px;">Burst (timed tone for range tests)</div>
+    <div class="digi-note">Sends the tone above again and again, for example while you drive around with a phone to check your coverage. The radio keeps transmitting by itself until the time is up or you press Halt (also from another device).</div>
+    <div class="js8-row">
+        <input id="ttBurstLen" type="number" value="2" min="1" max="10" step="1" style="width:50px;" class="js8-sel"> s tone every
+        <input id="ttBurstEvery" type="number" value="20" min="5" max="600" step="5" style="width:60px;" class="js8-sel"> s, at most
+        <input id="ttBurstMax" type="number" value="30" min="1" max="720" step="5" style="width:60px;" class="js8-sel"> min
+    </div>
+    <div class="js8-row">
+        <label><input type="checkbox" id="ttBurstId"> Call sign in CW after each tone (<span id="ttCall">no call sign set</span>)</label>
+    </div>
+    <div class="js8-row">
+        <button onclick="ttBurstStart()">Start burst</button>
+        <button onclick="ttHalt()">Halt</button>
+    </div>
+    <div id="ttNote" class="digi-note"></div>
+    <div id="ttBurstInfo" style="font-family:monospace; font-size:0.85em; color:#0aa;"></div>
 </div></details>
 <details class="setsec" id="sec_repair" data-sec="repair"><summary>Status correction override <span class="sechint">if the display and the radio disagree</span></summary>
     <div class="secbody">
@@ -2159,7 +2189,7 @@ if (authLocked) {
             socket.on('connect', () => {
                 console.log("Socket.IO verbunden via: " + socket.io.engine.transport.name);
                 const vInd = document.getElementById('versionIndicator');
-                if (vInd) vInd.textContent = "V-091226 DGP";
+                if (vInd) vInd.textContent = "V-111226 DTV";
                 wfJoined = false; if (typeof wfSync === 'function') wfSync();   // nach (Neu-)Verbindung wieder anmelden
             });
 
@@ -2751,7 +2781,7 @@ if (authLocked) {
 
     // --- DIGIMODES (Stufe 2): Check, Tabs, Umschalten Tasten <-> Panel ---
     let digiInfo = null, digiTab = null;
-    let cwBuilt = false, rttyBuilt = false;
+    let cwBuilt = false, rttyBuilt = false, sstvBuilt = false;
     function digiRender() {
         const tabs = document.getElementById('digiTabs'), body = document.getElementById('digiBody');
         if (!tabs || !body) return;
@@ -2770,11 +2800,12 @@ if (authLocked) {
             tabs.appendChild(b);
         });
         const d = digiInfo[digiTab];
-        if (digiTab === 'js8') { ft8Built = false; cwBuilt = false; rttyBuilt = false; js8Activate(); return; }
-        if (digiTab === 'ft8') { js8Built = false; cwBuilt = false; rttyBuilt = false; ft8Activate(); return; }
-        if (digiTab === 'cw') { js8Built = false; ft8Built = false; rttyBuilt = false; cwActivate(); return; }
-        if (digiTab === 'rtty') { js8Built = false; ft8Built = false; cwBuilt = false; rttyActivate(); return; }
-        js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false;
+        if (digiTab === 'js8') { ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; js8Activate(); return; }
+        if (digiTab === 'ft8') { js8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; ft8Activate(); return; }
+        if (digiTab === 'cw') { js8Built = false; ft8Built = false; rttyBuilt = false; sstvBuilt = false; cwActivate(); return; }
+        if (digiTab === 'rtty') { js8Built = false; ft8Built = false; cwBuilt = false; sstvBuilt = false; rttyActivate(); return; }
+        if (digiTab === 'sstv') { js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvActivate(); return; }
+        js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false;
         body.className = 'digi-note';
         body.innerHTML = '<b>' + d.label + '</b>: found ' + Object.keys(d.found).join(', ') + '.<br>Controls for this mode follow in the next stage.';
     }
@@ -3219,6 +3250,161 @@ if (authLocked) {
         rttyPoll();
         if (!rttyTimer) rttyTimer = setInterval(rttyPoll, 1000);
     }
+    // --- SSTV-Tab (eigener Ablauf: Bild hochladen, anpassen, senden; Empfang mit Bildverlauf) ---
+    let sstvTimer = null, sstvToken = null, sstvPrevTimer = null, sstvImgs = '', sstvModes = null, sstvLevelInit = false, sstvRxActive = false;
+    function sstvNote(m) { tabNote('sstvNote', m); }
+    function sstvApi(path, then) {
+        fetch('/api/digi/sstv/' + path).then(r => r.json()).then(d => { if (d.note) sstvNote(d.note); if (then) then(d); sstvPoll(); }).catch(() => sstvNote('Request failed.'));
+    }
+    function sstvBuild(body) {
+        body.innerHTML = ''; body.className = '';
+        const h = document.createElement('div');
+        h.innerHTML = `
+          <div class="js8-row"><b id="sstvState">SSTV: ...</b><span style="flex:1"></span>
+            <button id="sstvStartBtn" onclick="sstvApi('start')">Start</button>
+            <button id="sstvStopBtn" onclick="sstvApi('stop')">Stop</button></div>
+          <div id="sstvLiveWrap" style="display:none">
+            <img id="sstvLive" class="sstv-prev" alt="">
+            <div class="sstv-bar"><div id="sstvRxBar"></div></div>
+            <div class="digi-note" id="sstvLiveInfo"></div></div>
+          <div class="js8-row"><b style="font-size:0.9em">Received</b><span style="flex:1"></span>
+            <button onclick="sstvDelAll()">Delete all</button></div>
+          <div class="sstv-gal" id="sstvGal"></div>
+          <div class="js8-row" style="border-top:1px solid #333; padding-top:8px;"><b style="font-size:0.9em">Send</b><span style="flex:1"></span>
+            <button onclick="sstvDiscard()">Remove image</button></div>
+          <div class="js8-row"><input type="file" id="sstvFile" accept="image/*" onchange="sstvUpload()"></div>
+          <div class="digi-note">The image is stored on the server only until it has been sent (or removed) and is then deleted.</div>
+          <div class="js8-row">
+            <select id="sstvMode" class="js8-sel" onchange="sstvPrev()"></select>
+            <select id="sstvFit" class="js8-sel" onchange="sstvPrev()"><option value="crop">Crop to fill</option><option value="fit">Fit (black bars)</option><option value="stretch">Stretch</option></select>
+            <label class="digi-note"><input type="checkbox" id="sstvGray" onchange="sstvPrev()"> B/W</label></div>
+          <div class="js8-row">
+            <span class="sstv-sl">Brightness <input type="range" id="sstvBr" min="50" max="150" value="100" oninput="sstvPrev()"></span>
+            <span class="sstv-sl">Contrast <input type="range" id="sstvCo" min="50" max="150" value="100" oninput="sstvPrev()"></span>
+            <span class="sstv-sl">Colour <input type="range" id="sstvSa" min="0" max="200" value="100" oninput="sstvPrev()"></span>
+            <button onclick="sstvReset()">Reset</button></div>
+          <img id="sstvPrev" class="sstv-prev" style="display:none" alt="">
+          <div class="digi-note" id="sstvPrevInfo"></div>
+          <div class="js8-row"><span class="digi-note">Level</span>
+            <input class="js8-in" id="sstvLevel" type="number" min="20" max="100" value="80" onchange="sstvApi('setcfg?level=' + this.value)"> %
+            <button onclick="sstvSend()">Send</button>
+            <button onclick="sstvApi('halt')">Halt</button>
+            <span id="sstvNote" class="digi-note"></span></div>
+          <div class="sstv-bar" id="sstvTxBarWrap" style="display:none"><div id="sstvTxBar"></div></div>
+          <div class="digi-note" id="sstvTxInfo"></div>
+          <div id="sstvOverlay" onclick="if (event.target === this) sstvClose()">
+            <img id="sstvBig" alt=""><div class="js8-row" style="justify-content:center"><span id="sstvBigInfo" class="digi-note"></span></div>
+            <div class="js8-row" style="justify-content:center"><a id="sstvDl" class="digi-btn" style="position:static;padding:8px 14px;text-decoration:none;" download>Download</a>
+              <button onclick="sstvDelOne()">Delete</button><button onclick="sstvClose()">Close</button></div></div>`;
+        body.appendChild(h); sstvBuilt = true; sstvImgs = ''; sstvModes = null; sstvLevelInit = false;
+    }
+    function sstvOpts() {
+        return 'mode=' + document.getElementById('sstvMode').value + '&fit=' + document.getElementById('sstvFit').value +
+            '&bright=' + (document.getElementById('sstvBr').value / 100) + '&contrast=' + (document.getElementById('sstvCo').value / 100) +
+            '&sat=' + (document.getElementById('sstvSa').value / 100) + '&gray=' + (document.getElementById('sstvGray').checked ? 1 : 0);
+    }
+    function sstvPrev() {
+        clearTimeout(sstvPrevTimer);
+        sstvPrevTimer = setTimeout(() => {
+            const img = document.getElementById('sstvPrev'); if (!img) return;
+            if (!sstvToken) { img.style.display = 'none'; document.getElementById('sstvPrevInfo').textContent = ''; return; }
+            img.src = '/api/digi/sstv/preview.png?token=' + sstvToken + '&' + sstvOpts() + '&t=' + Date.now();
+            img.style.display = 'block';
+            const m = (sstvModes || []).find(x => x.key === document.getElementById('sstvMode').value);
+            document.getElementById('sstvPrevInfo').textContent = m ? 'Preview: as received (colour/size of the mode). ' + m.name + ', ' + m.w + 'x' + m.h + ', about ' + m.sec + ' s.' : '';
+        }, 250);
+    }
+    function sstvReset() {
+        document.getElementById('sstvBr').value = 100; document.getElementById('sstvCo').value = 100; document.getElementById('sstvSa').value = 100;
+        document.getElementById('sstvGray').checked = false; sstvPrev();
+    }
+    function sstvUpload() {
+        const f = document.getElementById('sstvFile').files[0]; if (!f) return;
+        const fd = new FormData(); fd.append('file', f);
+        sstvNote('Uploading ...');
+        fetch('/api/digi/sstv/upload', { method: 'POST', body: fd }).then(r => r.json()).then(d => {
+            sstvNote(d.note || '');
+            if (d.ok) { sstvToken = d.token; sstvPrev(); }
+        }).catch(() => sstvNote('Upload failed.'));
+    }
+    function sstvDiscard() {
+        sstvToken = null; const f = document.getElementById('sstvFile'); if (f) f.value = '';
+        sstvApi('discard'); sstvPrev();
+    }
+    function sstvSend() {
+        if (!sstvToken) { sstvNote('Choose an image first.'); return; }
+        sstvApi('send?token=' + sstvToken + '&' + sstvOpts());
+    }
+    let sstvCur = '';
+    function sstvOpen(name, info) {
+        sstvCur = name;
+        document.getElementById('sstvBig').src = '/api/digi/sstv/img/' + name;
+        document.getElementById('sstvDl').href = '/api/digi/sstv/img/' + name + '?dl=1';
+        document.getElementById('sstvDl').setAttribute('download', name);
+        document.getElementById('sstvBigInfo').textContent = info;
+        document.getElementById('sstvOverlay').style.display = 'flex';
+    }
+    function sstvClose() { document.getElementById('sstvOverlay').style.display = 'none'; }
+    function sstvDelOne() {
+        if (!sstvCur) return;
+        fetch('/api/digi/sstv/delete?name=' + encodeURIComponent(sstvCur)).then(r => r.json()).then(d => { sstvNote(d.note); sstvClose(); sstvImgs = ''; sstvPoll(); });
+    }
+    function sstvDelAll() {
+        if (!confirm('Delete all received images from the server?')) return;
+        fetch('/api/digi/sstv/delete?name=*').then(r => r.json()).then(d => { sstvNote(d.note); sstvImgs = ''; sstvPoll(); });
+    }
+    function sstvGallery(list) {
+        const key = list.map(i => i.name).join('|');
+        if (key === sstvImgs) return;
+        sstvImgs = key;
+        const g = document.getElementById('sstvGal'); g.innerHTML = '';
+        if (!list.length) { g.innerHTML = '<span class="digi-note">No images yet.</span>'; return; }
+        list.forEach(i => {
+            const t = document.createElement('div'); t.className = 'th' + (i.partial ? ' part' : '');
+            const d = new Date(i.utc); const info = i.mode + (i.partial ? ' (incomplete)' : '') + ', ' + d.toLocaleString();
+            t.innerHTML = '<img loading="lazy" src="/api/digi/sstv/img/' + i.name + '"><div>' + i.mode + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</div>';
+            t.onclick = () => sstvOpen(i.name, info);
+            g.appendChild(t);
+        });
+    }
+    function sstvPoll() {
+        if (!document.body.classList.contains('digi-on') || digiTab !== 'sstv' || !sstvBuilt) return;
+        fetch('/api/digi/sstv/status').then(r => r.json()).then(d => {
+            const st = document.getElementById('sstvState'); if (!st) return;
+            if (!d.available) { st.textContent = 'SSTV module missing (python3-pil?)'; return; }
+            if (!sstvModes) {
+                sstvModes = d.modes; const sel = document.getElementById('sstvMode');
+                sel.innerHTML = d.modes.map(m => '<option value="' + m.key + '">' + m.name + ' (' + m.sec + ' s)</option>').join('');
+            }
+            if (!sstvLevelInit) { document.getElementById('sstvLevel').value = d.level; sstvLevelInit = true; }
+            if (d.upload && !sstvToken) { sstvToken = d.upload.token; sstvPrev(); }
+            if (!d.upload && sstvToken && !d.tx.active) { sstvToken = null; const ff = document.getElementById('sstvFile'); if (ff) ff.value = ''; sstvPrev(); }
+            st.textContent = d.tx.active ? 'SSTV TRANSMITTING' : (d.running ? 'SSTV receiving' + (d.alive ? '' : ' (no audio)') : 'SSTV stopped');
+            document.getElementById('sstvStartBtn').disabled = d.running || d.tx.active;
+            document.getElementById('sstvStopBtn').disabled = !d.running;
+            if (d.note) sstvNote(d.note);
+            const lw = document.getElementById('sstvLiveWrap');
+            if (d.rx.active) {
+                lw.style.display = 'block';
+                document.getElementById('sstvLive').src = '/api/digi/sstv/live.png?t=' + Date.now();
+                document.getElementById('sstvRxBar').style.width = (d.rx.lines ? 100 * d.rx.line / d.rx.lines : 0) + '%';
+                document.getElementById('sstvLiveInfo').textContent = d.rx.mode + ' - receiving ... ' + (d.rx.lines ? Math.round(100 * d.rx.line / d.rx.lines) : 0) + ' %';
+                sstvRxActive = true;
+            } else if (sstvRxActive) { sstvRxActive = false; lw.style.display = 'none'; }
+            const tb = document.getElementById('sstvTxBarWrap');
+            if (d.tx.active) {
+                tb.style.display = 'block'; document.getElementById('sstvTxBar').style.width = (100 * d.tx.progress) + '%';
+                document.getElementById('sstvTxInfo').textContent = d.tx.phase === 'preparing' ? 'Preparing the audio ...' : (d.tx.mode + ' - sending, about ' + Math.ceil(d.tx.remaining) + ' s left');
+            } else { tb.style.display = 'none'; document.getElementById('sstvTxInfo').textContent = ''; }
+            sstvGallery(d.images);
+        }).catch(() => {});
+    }
+    function sstvActivate() {
+        const body = document.getElementById('digiBody');
+        if (!sstvBuilt || !document.getElementById('sstvGal')) sstvBuild(body);
+        sstvPoll();
+        if (!sstvTimer) sstvTimer = setInterval(sstvPoll, 1500);
+    }
     // --- Testton ---
     function ttModeChg() { document.getElementById('ttFreqWrap').style.display = document.getElementById('ttMode').value === 'two' ? 'none' : ''; }
     function ttStart() {
@@ -3226,7 +3412,26 @@ if (authLocked) {
                   '&level=' + document.getElementById('ttLevel').value + '&sec=' + document.getElementById('ttSec').value;
         fetch('/api/digi/tt/start?' + q).then(r => r.json()).then(d => tabNote('ttNote', d.note, 6000)).catch(() => tabNote('ttNote', 'Request failed.'));
     }
-    function ttHalt() { fetch('/api/digi/tt/halt').then(r => r.json()).then(d => tabNote('ttNote', d.note, 4000)).catch(() => {}); }
+    function ttHalt() { fetch('/api/digi/tt/halt').then(r => r.json()).then(d => { tabNote('ttNote', d.note, 4000); ttPoll(); }).catch(() => {}); }
+    function ttBurstStart() {
+        const q = 'mode=' + document.getElementById('ttMode').value + '&freq=' + document.getElementById('ttFreq').value +
+                  '&level=' + document.getElementById('ttLevel').value + '&sec=' + document.getElementById('ttBurstLen').value +
+                  '&every=' + document.getElementById('ttBurstEvery').value + '&max=' + document.getElementById('ttBurstMax').value +
+                  '&id=' + (document.getElementById('ttBurstId').checked ? 1 : 0);
+        fetch('/api/digi/tt/burst?' + q).then(r => r.json()).then(d => { tabNote('ttNote', d.note, 8000); ttPoll(); }).catch(() => tabNote('ttNote', 'Request failed.'));
+    }
+    function ttPoll() {
+        const sec = document.getElementById('sec_tools'); if (!sec || !sec.open) return;
+        fetch('/api/digi/tt/status').then(r => r.json()).then(d => {
+            const c = document.getElementById('ttCall'); if (c) c.textContent = d.call || 'no call sign set - enter it in the CW or FT8 tab';
+            const i = document.getElementById('ttBurstInfo'); if (!i) return;
+            const b = d.burst || {};
+            if (b.active) i.textContent = 'BURST RUNNING: ' + b.count + ' sent, ' + (b.sending ? 'sending now' : 'next in ' + Math.ceil(b.next_in) + ' s') + ', ends in ' + Math.ceil(b.ends_in / 60) + ' min';
+            else if (d.active) i.textContent = 'Sending the test tone, about ' + Math.ceil(d.remaining) + ' s left';
+            else i.textContent = b.note || '';
+        }).catch(() => {});
+    }
+    setInterval(ttPoll, 2000);
     function digiToggle() {
         const on = !document.body.classList.contains('digi-on');
         document.body.classList.toggle('digi-on', on);

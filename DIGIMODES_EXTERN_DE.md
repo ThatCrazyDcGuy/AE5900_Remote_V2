@@ -4,7 +4,7 @@
 
 Alles, was **nicht** in der App eingebaut ist, läuft als Programm auf dem Computer, mit dem du im Browser arbeitest: WSJT-CB, WSJT-X (FT4, FT8, WSPR und mehr), JS8Call und andere. Der Ton läuft über den Browser und ein virtuelles Audiokabel; das Funkgerät wird über Hamlib gesteuert. FT8, CW und RTTY ohne Zusatzprogramm stehen in [DIGIMODES_INTERN_DE.md](DIGIMODES_INTERN_DE.md). Immer nur ein Digimode gleichzeitig: eingebaute Modi vorher stoppen.
 
-FT4 gibt es nur über diese externen Programme. Die Tabs SSTV und WSPR der App sind vorerst Platzhalter; sie erscheinen nur, wenn die Werkzeuge installiert sind.
+FT4 gibt es nur über diese externen Programme. SSTV ist in die App eingebaut (siehe DIGIMODES_INTERN_DE.md); der Tab WSPR ist vorerst ein Platzhalter und erscheint nur, wenn `wsprd` installiert ist.
 
 ## Variante A: beliebiges Programm über ein virtuelles Audiokabel
 

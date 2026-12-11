@@ -1,4 +1,4 @@
-# Built-in digimodes (FT8, CW, RTTY)
+# Built-in digimodes (FT8, CW, RTTY, SSTV)
 
 Wechsle Sprache zu DE: [🇩🇪 Deutsch](DIGIMODES_INTERN_DE.md) · Back to the [README](README.md) · External programs: [DIGIMODES_EXTERN.md](DIGIMODES_EXTERN.md)
 
@@ -15,10 +15,13 @@ Open them with the button **⚙ DIGIMODES** at the bottom right (next to ⚙ SET
 | FT8 | `jt9`, `ft8code`, `arecord`, `aplay` | `sudo apt install wsjtx-improved alsa-utils` (the package name differs between distributions; `wsjtx` also contains `jt9` and `ft8code`) |
 | CW | `arecord`, `aplay` | `sudo apt install alsa-utils` |
 | RTTY | `arecord`, `aplay` | `sudo apt install alsa-utils` |
+| SSTV | `arecord`, `aplay`, Python module PIL | `sudo apt install alsa-utils python3-pil` |
+
+All of it, plus WSJT-X and JS8Call, comes with `bash install.sh --with-datamodes` (Debian package `hamradio-datamodes`; large). The installer always adds `alsa-utils` and `python3-pil`.
 
 Check: `which jt9 ft8code arecord aplay`. A tab only appears when its programs are found. After installing, reload the page.
 
-The tabs **SSTV** and **WSPR** are placeholders ("controls follow in the next stage"). They appear only if the matching external program is installed.
+The **WSPR** tab is still a placeholder ("controls follow in the next stage"). It appears only if `wsprd` is installed.
 
 ## Audio and radio
 
@@ -69,13 +72,46 @@ There is no real key input (no paddle, no keying of the radio's CW mode); the to
 4. **Sending:** letters, digits and the characters `- ? : $ ! & # ( ) ' " , . / ;`. Other characters are removed. The letter/figure shift is repeated after every space so all receivers read it correctly. Line end and a short mark tone follow the text.
 5. **Receiving:** words appear as decoded; the display shows speed, signal-to-noise ratio and the number of good and bad characters. Weak signals and fading give errors.
 
-## Test tone
+## SSTV
 
-The row **Test tone** at the bottom of the Digimodes panel sends a steady tone through the same audio path as the digimodes: **Single tone** (frequency in Hz) or **Two-tone** (700 and 1900 Hz), level in % of full scale, duration in seconds (at most 15). **Test** starts it, **Halt** stops it at once. It is useful for setting audio levels, for tuning an antenna tuner, and for checking the radio's power behaviour. It does not run while a digimode is running or while the keys are locked or a radio menu is open. The audio device can be changed with `digi_tt_out` in `config.json` (default `default`). To see why steady tones may reach only part of the rated power, see [SSBPOWER.md](SSBPOWER.md).
+Slow-scan TV: pictures over the radio. The tab has a **receive** part (gallery of received pictures) and a **send** part. Modes: Martin M1 (115 s), Martin M2 (59 s), Scottie S1 (111 s), Scottie S2 (72 s), Robot 36 (37 s), PD90 (91 s), PD120 (127 s). The mode of a received picture is detected automatically.
+
+**Receiving**
+1. Press **Start**. The tab listens; when a transmission begins, the picture builds up line by line with a progress bar.
+2. Finished pictures are stored as PNG files on the Raspberry Pi (folder `sstv/rx` next to `ae_5900_v2.py`) and appear in the gallery. A picture that was cut off is kept and marked "incomplete".
+3. Tap a picture to see it large. **Download** saves it on the device you are browsing with, **Delete** removes it from the server. **Delete all** empties the gallery. The server keeps at most 300 pictures (the oldest are removed first).
+4. The decoder follows the tuning error (about +-100 Hz) and a small clock difference between the stations by itself.
+
+**Sending**
+1. **Choose file**: the picture is uploaded to the server (up to 12 MB; the metadata is stripped and the picture is reduced to at most 1280 pixels). It stays there only until it has been sent or removed, then it is deleted. The server, not the device, sends the picture.
+2. Choose the **mode**. The picture is fitted to the mode's size: **Crop to fill**, **Fit (black bars)** or **Stretch**. **Brightness**, **Contrast**, **Colour** and **B/W** change the picture; **Reset** puts them back.
+3. The preview shows the picture as the receiver will get it: size and colour resolution of the mode (Robot 36 and PD share colour between lines, so fine coloured details soften). It does not show noise or fading on the radio path.
+4. Set the **Level** (percent of full scale, default 80), press **Send**. **Halt** stops at once. The PTT is set by the app. The picture and the audio file are deleted when the transmission ends or is halted.
+5. A mode is refused when its transmission time does not fit into the PTT timeout (Setup & Sync).
+
+Only one digimode at a time: stop the other modes first. While sending, reception is paused.
+
+> **Status:** the encoder and decoder were checked against each other and with simulated noise, tuning errors and clock differences, and the mode timings were compared with the published specifications. Tests with other SSTV programs and real radio signals are still open. Please report pictures that look wrong together with the mode and `sstv.log`.
+
+**Power:** an SSTV transmission is a steady tone like FT8; see [SSBPOWER.md](SSBPOWER.md) if the radio regulates the power down after a short time.
+
+Settings in `config.json` (optional): `digi_sstv_in`, `digi_sstv_out` (audio devices, default `default`), `sstv_level` (percent).
+
+Requirements: `arecord`, `aplay` (`sudo apt install alsa-utils`) and the Python image library (`sudo apt install python3-pil`).
+
+## Tools: test tone and burst
+
+Both are in **Setup & Sync → Tools**. They use the same audio path as the digimodes and only start when no digimode is running.
+
+**Test tone:** a steady tone, **Single tone** (frequency in Hz) or **Two-tone** (700 and 1900 Hz), level in % of full scale, duration in seconds (at most 15). **Test tone** starts it, **Halt** stops it at once. Useful for setting audio levels, for tuning an antenna tuner and for checking the radio's power: see [SSBPOWER.md](SSBPOWER.md).
+
+**Burst (range tests):** sends the chosen tone again and again, e.g. a 2 s tone every 20 s, while you drive around with a second device and check where you can still receive it. Settings: tone length (1-10 s), interval (5-600 s, longer than tone plus call sign), **maximum duration in minutes** (1-720, default 30; the burst ends by itself after that time), and an optional checkbox **call sign in CW after each tone** ("DE <call>", taken from the CW or FT8 call sign; off by default). Every burst is a separate PTT cycle, PTT is off between them. The status line shows count, time to the next burst and remaining time.
+
+Important: during a burst the radio transmits **by itself, without you pressing anything**. It runs on the server, so it keeps going when the browser is closed; stop it with **Halt** from any device. Do not operate it while driving: start it before you leave and let someone else watch, or choose a maximum duration that matches the trip. A burst also stops if the key lock or a radio menu blocks transmitting, or if a digimode is started. Use the call sign option where your licence or local rules require identification.
 
 ## Logs and troubleshooting
 
-Each mode writes a log next to `ae_5900_v2.py`: `ft8.log`, `cw.log`, `rtty.log`. The button **Log** in the tab shows the last lines. For errors please send these lines.
+Each mode writes a log next to `ae_5900_v2.py`: `ft8.log`, `cw.log`, `rtty.log`, `sstv.log`. The button **Log** in the tab shows the last lines. For errors please send these lines.
 
 | Message / behaviour | Cause and remedy |
 |---|---|

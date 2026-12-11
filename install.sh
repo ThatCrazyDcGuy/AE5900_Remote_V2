@@ -21,6 +21,9 @@ Usage: bash install.sh [options]
   --with-mumble          also install the Mumble client + server (optional - WebAudio does not need it)
   --with-sdr             also set up an RTL-SDR dongle as S-meter (rtl-sdr tools, driver blacklist, quick dongle check)
   --with-cam             also install ffmpeg and tesseract-ocr for the optional USB webcam (Setup & Sync -> Camera)
+  --with-datamodes       also install the digimode programs from Debian's 'hamradio-datamodes' (WSJT-X incl. jt9/ft8code for the
+                         built-in FT8, JS8Call, fldigi, QSSTV, ...). Large (graphical programs, several hundred MB).
+                         The built-in CW, RTTY and SSTV only need alsa-utils and python3-pil, which are always installed.
   --with-password        ask for the web password right now (otherwise the installer only asks if you want to,
                          and the web page asks for it at the first visit)
   --no-tailscale         skip Tailscale (HTTPS, phone microphone and wake lock need it;
@@ -36,12 +39,13 @@ Log file: ~/ae5900-install.log
 EOF
 }
 
-WITH_MUMBLE=0; WITH_SDR=0; WITH_CAM=0; WITH_PASSWORD=0; NO_TAILSCALE=0; NO_SERVICE=0; KEEP_ONBOARD=0; DO_UPGRADE=0; ASSUME_YES=0
+WITH_MUMBLE=0; WITH_SDR=0; WITH_CAM=0; WITH_DATAMODES=0; WITH_PASSWORD=0; NO_TAILSCALE=0; NO_SERVICE=0; KEEP_ONBOARD=0; DO_UPGRADE=0; ASSUME_YES=0
 for arg in "$@"; do
     case "$arg" in
         --with-mumble)         WITH_MUMBLE=1 ;;
         --with-sdr)            WITH_SDR=1 ;;
         --with-cam)            WITH_CAM=1 ;;
+        --with-datamodes)      WITH_DATAMODES=1 ;;
         --with-password)       WITH_PASSWORD=1 ;;
         --no-tailscale)        NO_TAILSCALE=1 ;;
         --no-service)          NO_SERVICE=1 ;;
@@ -107,7 +111,7 @@ step "2/8" "Installing packages"
 CRITICAL_PKGS=(git curl openssl python3 python3-flask python3-flask-socketio python3-socketio \
     python3-pyaudio python3-numpy python3-serial portaudio19-dev \
     pipewire pipewire-alsa pipewire-pulse wireplumber pulseaudio-utils dbus-user-session)
-OPTIONAL_PKGS=(python3-eventlet python3-build python3-pip pipewire-audio pipewire-audio-client-libraries \
+OPTIONAL_PKGS=(alsa-utils python3-pil python3-eventlet python3-build python3-pip pipewire-audio pipewire-audio-client-libraries \
     libpipewire-0.3-modules ladspa-sdk swh-plugins pavucontrol openssh-server libhamlib-utils jq mc htop)
 
 $APT install -y "${CRITICAL_PKGS[@]}" || fail "Installing the required packages failed (details in the log)."
@@ -475,6 +479,27 @@ else
     info "Switch the camera on in the web page under SETUP & SYNC -> Camera. It uses no network traffic while it is off."
 fi
 
+
+# -------------------------------------------------------------------------
+# Optionale Digimode-Programme (Debian-Metapaket 'hamradio-datamodes'). Die eingebauten Modi CW, RTTY und SSTV brauchen nur
+# alsa-utils + python3-pil (siehe oben); FT8 braucht jt9 + ft8code (Paket wsjtx), JS8 das Programm js8call.
+echo
+if [ "$WITH_DATAMODES" -eq 0 ]; then
+    info "Digimode programs: not requested. Add them any time with: bash install.sh --with-datamodes"
+else
+    info "Installing hamradio-datamodes (WSJT-X, JS8Call, fldigi, QSSTV, ...) - this is large and can take a while."
+    if ! $APT install -y hamradio-datamodes; then
+        warn "'hamradio-datamodes' could not be installed completely - trying the programs the app uses one by one."
+        for pkg in wsjtx js8call; do
+            $APT install -y "$pkg" >/dev/null 2>&1 || warn "Package '$pkg' is not available on this system."
+        done
+    fi
+    if command -v jt9 >/dev/null 2>&1 && command -v ft8code >/dev/null 2>&1; then ok "jt9 and ft8code found (built-in FT8)."
+    else warn "jt9 / ft8code not found - the built-in FT8 tab will not appear. Try: sudo apt install wsjtx (or wsjtx-improved)."; fi
+    if command -v js8call >/dev/null 2>&1 || command -v JS8Call >/dev/null 2>&1; then ok "JS8Call found."
+    else info "JS8Call was not found (not in every Debian release) - the JS8 tab needs it; see DIGIMODES_EXTERN.md."; fi
+fi
+
 # -------------------------------------------------------------------------
 step "8/8" "Self-test"
 MISSING="$(python3 - <<'PY' 2>/dev/null
@@ -511,7 +536,7 @@ if ls /dev/ttyUSB* /dev/ttyACM* >/dev/null 2>&1; then ok "Serial port found: $(l
 else info "No serial adapter found right now - connect the radio cable before starting the app."; fi
 
 mkdir -p "$STATE_DIR"
-{ date; echo "options: mumble=$WITH_MUMBLE sdr=$WITH_SDR cam=$WITH_CAM password_asked=$WITH_PASSWORD tailscale_skipped=$NO_TAILSCALE service_skipped=$NO_SERVICE"; } > "$STATE_DIR/installed"
+{ date; echo "options: mumble=$WITH_MUMBLE sdr=$WITH_SDR cam=$WITH_CAM datamodes=$WITH_DATAMODES password_asked=$WITH_PASSWORD tailscale_skipped=$NO_TAILSCALE service_skipped=$NO_SERVICE"; } > "$STATE_DIR/installed"
 
 # -------------------------------------------------------------------------
 IP_ADDR="$(hostname -I 2>/dev/null | awk '{print $1}')"
