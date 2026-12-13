@@ -1,10 +1,10 @@
 # External digimode programs (WSJT-CB, WSJT-X, JS8Call)
 
-[🇩🇪 Deutsch](DIGIMODES_EXTERN_DE.md) · Back to the [README](README.md) · Built-in modes (FT8, CW, RTTY): [DIGIMODES_INTERN.md](DIGIMODES_INTERN.md)
+[🇩🇪 Deutsch](DIGIMODES_EXTERN_DE.md) · Back to the [README](README.md) · Built-in modes (FT8, CW, RTTY, PSK31, SSTV): [DIGIMODES_INTERN.md](DIGIMODES_INTERN.md)
 
-Everything that is **not** built into the app runs as a program on the computer you browse with: WSJT-CB, WSJT-X (FT4, FT8, WSPR and more), JS8Call and others. Audio travels through the browser and a virtual audio cable; the radio is controlled through Hamlib. For FT8, CW and RTTY without any extra program see [DIGIMODES_INTERN.md](DIGIMODES_INTERN.md). Only one digimode at a time: stop the built-in modes before you use an external program.
+Everything that is **not** built into the app runs as a program on the computer you browse with: WSJT-CB, WSJT-X (FT4, FT8, WSPR and more), JS8Call and others. Audio travels through the browser and a virtual audio cable; the radio is controlled through Hamlib. For FT8, CW, RTTY, SSTV and WSPR without any extra program see [DIGIMODES_INTERN.md](DIGIMODES_INTERN.md). Only one digimode at a time: stop the built-in modes before you use an external program.
 
-FT4 is available only through these external programs. SSTV is built into the app (see DIGIMODES_INTERN.md); the WSPR tab is a placeholder for now and appears only if `wsprd` is installed.
+FT4 is available only through these external programs. PSK31 and SSTV are built into the app, WSPR too (hidden by default; see DIGIMODES_INTERN.md). If you prefer WSJT-X or WSJT-CB for WSPR, use them as described here instead.
 
 ## Option A: any program through a virtual audio cable
 

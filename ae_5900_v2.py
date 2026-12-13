@@ -18,7 +18,7 @@ except ImportError as _e:
     print("\n[ERROR] ae_auth.py is missing or cannot be loaded / ae_auth.py fehlt oder laesst sich nicht laden: %s" % _e)
     print("  -> Please update ALL files of the project (git pull) / Bitte ALLE Dateien des Projekts aktualisieren (git pull)\n")
     _sys.exit(1)
-from flask import Flask, render_template, request, jsonify, send_from_directory
+from flask import Flask, render_template, request, jsonify, send_from_directory, Response
 import re
 from flask_socketio import SocketIO, emit
 import serial
@@ -4151,7 +4151,8 @@ DIGI_TOOLS = {
     "ft8":  {"label": "FT8",  "needs_all": ["jt9", "ft8code", "arecord", "aplay"], "apt": "wsjtx-improved alsa-utils"},
     "cw":   {"label": "CW",   "needs_all": ["arecord", "aplay"], "apt": "alsa-utils"},
     "rtty": {"label": "RTTY", "needs_all": ["arecord", "aplay"], "apt": "alsa-utils"},
-    "wspr": {"label": "WSPR", "needs_any": ["wsprd"], "apt": "wsjtx-improved"},
+    "psk": {"label": "PSK31", "needs_all": ["arecord", "aplay"], "apt": "alsa-utils"},
+    "wspr": {"label": "WSPR", "needs_all": ["wsprd", "arecord", "aplay"], "apt": "wsjtx-improved alsa-utils"},
     "sstv": {"label": "SSTV", "needs_all": ["arecord", "aplay"], "apt": "alsa-utils python3-pil"},
 }
 
@@ -4184,15 +4185,14 @@ def digi_check():
                 pth = which_ci(exe)
                 if pth and pth not in found.values():
                     found[exe] = pth
-        if key == "wspr":                     # eigener Pfad (z. B. WSJT-CB), optional in config.json: "digi_wsjtx_path"
-            cp = radio.config.get("digi_wsjtx_path", "")
-            if cp and os.path.isfile(cp) and os.access(cp, os.X_OK):
-                found["digi_wsjtx_path"] = cp
         if key == "js8":                      # eigener Pfad (z. B. AppImage), optional in config.json: "digi_js8_path"
             cp = radio.config.get("digi_js8_path", "")
             if cp and os.path.isfile(cp) and os.access(cp, os.X_OK):
                 found["digi_js8_path"] = cp
         missing = [e for e in d.get("needs_all", []) if not shutil.which(e)]
+        if key == "wspr" and not radio.config.get("digi_wspr_enable", False):
+            found = {}                            # WSPR ist nur fuer Funkamateure gedacht: standardmaessig ausgeblendet
+            missing = []
         if key == "sstv" and ae_sstv is None:      # Bild-Bibliothek (PIL) fehlt: Tab nicht anbieten
             found = {}
             missing = missing + ["python3-pil"]
@@ -4273,7 +4273,7 @@ def api_js8_start():
     b = js8_bridge()
     if b.connected or (JS8["proc"] and JS8["proc"].poll() is None):
         return jsonify({"ok": True, "note": "JS8Call is already running."})
-    other = js8_other_running() or ("FT8 monitoring" if (FT8["engine"] and FT8["engine"].running) else None) or ("CW" if cw_running() else None) or ("RTTY" if rtty_running() else None) or ("SSTV" if sstv_running() else None) or ("test tone / burst" if tt_active() else None)
+    other = js8_other_running() or ("FT8 monitoring" if (FT8["engine"] and FT8["engine"].running) else None) or ("CW" if cw_running() else None) or ("RTTY" if rtty_running() else None) or ("PSK31" if psk_running() else None) or ("SSTV" if sstv_running() else None) or ("WSPR" if wspr_running() else None) or ("test tone / burst" if tt_active() else None)
     if other:
         return jsonify({"ok": False, "note": f"{other} is running. Only one digimode program at a time: stop it first."})
     exe = js8_binary()
@@ -4466,7 +4466,7 @@ def tt_burst(mode, freq, level, tone_s, every_s, max_s, use_id):
             if reason:
                 b["note"] = "Burst stopped: " + reason
                 break
-            if js8_running() or cw_running() or rtty_running() or sstv_running() or (FT8["engine"] and FT8["engine"].running):
+            if js8_running() or cw_running() or rtty_running() or psk_running() or sstv_running() or wspr_running() or (FT8["engine"] and FT8["engine"].running):
                 b["note"] = "Burst stopped: a digimode was started."
                 break
             nxt += every_s
@@ -4502,7 +4502,7 @@ def _tt_check_start():
         return "aplay not found (sudo apt install alsa-utils)."
     if tt_active():
         return "A test tone or burst is already running."
-    if js8_running() or cw_running() or rtty_running() or sstv_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
+    if js8_running() or cw_running() or rtty_running() or psk_running() or sstv_running() or wspr_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
         return "A digimode is running. Stop it first, only one at a time."
     blocked = js8_send_blocked()
     if blocked:
@@ -4601,7 +4601,7 @@ def sstv_running():
     return bool(e and (e.running or e.transmitting))
 
 def _sstv_other_running():
-    return js8_running() or cw_running() or rtty_running() or tt_active() or bool(FT8["engine"] and FT8["engine"].running)
+    return js8_running() or cw_running() or rtty_running() or psk_running() or wspr_running() or tt_active() or bool(FT8["engine"] and FT8["engine"].running)
 
 def _sstv_opts():
     def num(name, lo, hi, default):
@@ -4752,6 +4752,127 @@ def api_sstv_log():
     e = sstv_engine()
     return jsonify({"log": e.log.tail(200) if e else ""})
 
+# ---------- WSPR (eingebaut): Empfang mit wsprd, Senden mit eigenem Encoder ----------
+try:
+    import ae_wspr
+except ImportError as _e:
+    ae_wspr = None
+    print("[DIGI] ae_wspr.py fehlt (%s): WSPR-Tab nicht verfuegbar." % _e)
+
+WSPR = {"engine": None}
+
+def wspr_engine():
+    if ae_wspr is None:
+        return None
+    if WSPR["engine"] is None:
+        WSPR["engine"] = ae_wspr.WsprEngine(lambda k, d=None: radio.config.get(k, d), digi_ptt_set, js8_send_blocked)
+    return WSPR["engine"]
+
+def wspr_running():
+    e = WSPR["engine"]
+    return bool(e and (e.running or e.transmitting))
+
+def _wspr_other_running():
+    return js8_running() or cw_running() or rtty_running() or psk_running() or sstv_running() or tt_active() or bool(FT8["engine"] and FT8["engine"].running)
+
+@app.route('/api/digi/wspr/status')
+def api_wspr_status():
+    e = wspr_engine()
+    if e is None:
+        return jsonify({"available": False})
+    st = e.status(int(request.args.get("since", 0) or 0))
+    st["available"] = True
+    return jsonify(st)
+
+@app.route('/api/digi/wspr/log')
+def api_wspr_log():
+    e = wspr_engine()
+    n = max(10, min(1000, int(request.args.get("n", 150) or 150)))
+    return jsonify({"ok": True, "log": e.log.tail(n) if e else "", "file": e.log.path if e else ""})
+
+@app.route('/api/digi/wspr/start')
+def api_wspr_start():
+    e = wspr_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "ae_wspr.py is missing."})
+    if _wspr_other_running():
+        return jsonify({"ok": False, "note": "Another digimode or a test tone is running. Only one at a time: stop it first."})
+    if not digi_check()["wspr"]["ok"]:
+        return jsonify({"ok": False, "note": "wsprd / arecord / aplay not found (sudo apt install wsjtx-improved alsa-utils)."})
+    e.start()
+    ck = clock_status()
+    e.log("CLOCK %s" % ck["text"])
+    return jsonify({"ok": True, "note": "Monitoring. Decodes appear about 2 minutes after the start of each even minute." + ("" if ck["level"] in ("ok", "unknown") else " WARNING: " + ck["text"])})
+
+@app.route('/api/digi/wspr/stop')
+def api_wspr_stop():
+    e = wspr_engine()
+    if e:
+        e.stop()
+    return jsonify({"ok": True, "note": "Stopped."})
+
+@app.route('/api/digi/wspr/setcfg')
+def api_wspr_setcfg():
+    """Rufzeichen, Locator, Leistung (dBm), Sendeanteil (%), Wahl der Hoerfrequenz (MHz, nur zur Anzeige)."""
+    e = wspr_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "ae_wspr.py is missing."})
+    a = request.args
+    try:
+        if "call" in a:
+            c = re.sub(r"[^A-Z0-9/]", "", a.get("call", "").upper())[:13]
+            radio.config["wspr_call"] = c
+        if "grid" in a:
+            g = re.sub(r"[^A-Z0-9]", "", a.get("grid", "").upper())[:6]
+            if g and not re.fullmatch(r"[A-R]{2}[0-9]{2}([A-X]{2})?", g):
+                return jsonify({"ok": False, "note": "Locator must look like JN47 or JN47XN."})
+            radio.config["wspr_grid"] = g
+        if "power" in a:
+            radio.config["wspr_power"] = min(ae_wspr.POWERS, key=lambda x: abs(x - int(a.get("power"))))
+        if "pct" in a:
+            radio.config["wspr_tx_pct"] = max(0, min(100, int(a.get("pct"))))
+        if "dial" in a:
+            d = float(a.get("dial") or 0)
+            if not (0 <= d <= 500):
+                return jsonify({"ok": False, "note": "Dial frequency in MHz (0 = do not show)."})
+            radio.config["wspr_dial_mhz"] = d
+        if "level" in a:
+            radio.config["digi_wspr_level"] = max(5, min(100, int(a.get("level"))))
+    except ValueError:
+        return jsonify({"ok": False, "note": "Invalid value."})
+    try:
+        radio.save_config()
+    except Exception:
+        pass
+    note = "Saved."
+    try:
+        e.message()
+    except ValueError as ex:
+        note = "Saved. Note: " + str(ex)
+    return jsonify({"ok": True, "note": note})
+
+@app.route('/api/digi/wspr/send')
+def api_wspr_send():
+    """Naechsten 2-Minuten-Slot einmal senden."""
+    e = wspr_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "ae_wspr.py is missing."})
+    try:
+        e.send_once()
+    except ValueError as ex:
+        return jsonify({"ok": False, "note": str(ex)})
+    return jsonify({"ok": True, "note": "Will transmit once in the next 2-minute slot (about 111 s)."})
+
+@app.route('/api/digi/wspr/halt')
+def api_wspr_halt():
+    e = wspr_engine()
+    if e:
+        e.halt()
+    if radio.config.get("wspr_tx_pct", 0):          # wie "Halt Tx" in WSJT-X: danach nicht von selbst weitersenden
+        radio.config["wspr_tx_pct"] = 0
+        radio.save_config()
+    return jsonify({"ok": True, "note": "Halted. Automatic transmitting is off (set TX % again if you want it)."})
+
 def ft8_engine():
     if ae_ft8 is None:
         return None
@@ -4849,8 +4970,8 @@ def api_ft8_start():
         return jsonify({"ok": False, "note": "ae_ft8.py is missing."})
     if js8_running():
         return jsonify({"ok": False, "note": "JS8Call is running. Only one digimode program at a time: stop it first."})
-    if cw_running() or rtty_running() or sstv_running() or tt_active():
-        return jsonify({"ok": False, "note": "CW, RTTY, SSTV or a test tone is running. Only one digimode at a time: stop it first."})
+    if cw_running() or rtty_running() or psk_running() or sstv_running() or wspr_running() or tt_active():
+        return jsonify({"ok": False, "note": "CW, RTTY, SSTV, WSPR or a test tone is running. Only one digimode at a time: stop it first."})
     if not digi_check()["ft8"]["ok"]:
         return jsonify({"ok": False, "note": "jt9 / ft8code / arecord / aplay not found (sudo apt install wsjtx-improved alsa-utils)."})
     if not e.call():
@@ -4947,7 +5068,7 @@ def api_cw_start():
     e = cw_engine()
     if e is None:
         return jsonify({"ok": False, "note": "ae_cw.py is missing."})
-    if js8_running() or rtty_running() or sstv_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
+    if js8_running() or rtty_running() or psk_running() or sstv_running() or wspr_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
         return jsonify({"ok": False, "note": "Another digimode is running. Only one at a time: stop it first."})
     if not digi_check()["cw"]["ok"]:
         return jsonify({"ok": False, "note": "arecord / aplay not found (sudo apt install alsa-utils)."})
@@ -5052,7 +5173,7 @@ def api_rtty_start():
     e = rtty_engine()
     if e is None:
         return jsonify({"ok": False, "note": "ae_rtty.py is missing."})
-    if js8_running() or cw_running() or sstv_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
+    if js8_running() or cw_running() or psk_running() or sstv_running() or wspr_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
         return jsonify({"ok": False, "note": "Another digimode is running. Only one at a time: stop it first."})
     if not digi_check()["rtty"]["ok"]:
         return jsonify({"ok": False, "note": "arecord / aplay not found (sudo apt install alsa-utils)."})
@@ -5122,6 +5243,224 @@ def api_rtty_log():
     e = rtty_engine()
     n = max(10, min(1000, int(request.args.get("n", 150) or 150)))
     return jsonify({"ok": True, "log": e.log.tail(n) if e else "", "file": e.log.path if e else ""})
+
+
+# ---------- PSK31: Text -> BPSK31/63 und BPSK -> Text (gleicher Aufbau wie RTTY) ----------
+try:
+    import ae_psk
+except ImportError as _e:
+    ae_psk = None
+    print("[DIGI] ae_psk.py fehlt (%s): PSK31-Tab nicht verfuegbar. Bitte ALLE Dateien aktualisieren." % _e)
+
+PSK = {"engine": None}
+
+def psk_engine():
+    if ae_psk is None:
+        return None
+    if PSK["engine"] is None:
+        PSK["engine"] = ae_psk.PskEngine(lambda k, d=None: radio.config.get(k, d), digi_ptt_set, js8_send_blocked)
+    return PSK["engine"]
+
+def psk_running():
+    e = PSK["engine"]
+    return bool(e and e.running)
+
+@app.route('/api/digi/psk/status')
+def api_psk_status():
+    e = psk_engine()
+    if e is None:
+        return jsonify({"available": False})
+    st = e.status(int(request.args.get("since", 0) or 0))
+    st["available"] = True
+    return jsonify(st)
+
+@app.route('/api/digi/psk/start')
+def api_psk_start():
+    e = psk_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "ae_psk.py is missing."})
+    if js8_running() or cw_running() or rtty_running() or sstv_running() or wspr_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
+        return jsonify({"ok": False, "note": "Another digimode is running. Only one at a time: stop it first."})
+    if not digi_check()["psk"]["ok"]:
+        return jsonify({"ok": False, "note": "arecord / aplay not found (sudo apt install alsa-utils)."})
+    e.start()
+    return jsonify({"ok": True, "note": "PSK31 started."})
+
+@app.route('/api/digi/psk/stop')
+def api_psk_stop():
+    e = psk_engine()
+    if e:
+        e.stop()
+    return jsonify({"ok": True, "note": "Stopped."})
+
+@app.route('/api/digi/psk/setcfg')
+def api_psk_setcfg():
+    e = psk_engine()
+    try:
+        tone = max(300, min(2800, int(float(request.args.get("tone", 1000)))))
+    except (TypeError, ValueError):
+        tone = 1000
+    radio.config["psk_call"] = re.sub(r"[^A-Za-z0-9/]", "", request.args.get("call", ""))[:12].upper()
+    radio.config["psk_tone"] = tone
+    radio.config["psk_baud"] = "63" if request.args.get("baud", "31") in ("63", "62.5") else "31"
+    radio.config["psk_afc"] = request.args.get("afc", "1") != "0"
+    radio.save_config()
+    if e:
+        e.apply_settings()
+    return jsonify({"ok": True, "note": "Saved."})
+
+@app.route('/api/digi/psk/findtone')
+def api_psk_findtone():
+    e = psk_engine()
+    if e is None or not e.running:
+        return jsonify({"ok": False, "note": "Start PSK31 first."})
+    try:
+        f = e.find_tone()
+    except ValueError as ex:
+        return jsonify({"ok": False, "note": str(ex)})
+    radio.config["psk_tone"] = f
+    radio.save_config()
+    e.apply_settings()
+    return jsonify({"ok": True, "tone": f, "note": "Tone set to %d Hz." % f})
+
+@app.route('/api/digi/psk/send')
+def api_psk_send():
+    e = psk_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "PSK31 module missing."})
+    try:
+        dur = e.send(request.args.get("text", ""))
+    except ValueError as ex:
+        return jsonify({"ok": False, "note": str(ex)})
+    print(f"[PSK31] Sende-Auftrag: {request.args.get('text', '')[:80]}")
+    return jsonify({"ok": True, "note": "Sending (%.0f s)." % dur})
+
+@app.route('/api/digi/psk/halt')
+def api_psk_halt():
+    e = psk_engine()
+    if e:
+        e.halt()
+    return jsonify({"ok": True, "note": "Halt."})
+
+@app.route('/api/digi/psk/log')
+def api_psk_log():
+    e = psk_engine()
+    n = max(10, min(1000, int(request.args.get("n", 150) or 150)))
+    return jsonify({"ok": True, "log": e.log.tail(n) if e else "", "file": e.log.path if e else ""})
+
+
+# ---------- Logbook (QSO-Liste auf dem Pi, CSV/ADIF-Export) ----------
+try:
+    import ae_logbook
+except ImportError as _e:
+    ae_logbook = None
+    print("[LOG] ae_logbook.py fehlt (%s): Logbuch nicht verfuegbar. Bitte ALLE Dateien aktualisieren." % _e)
+
+LOGBOOK = {"book": None}
+APP_VERSION_LABEL = "V-131226 CLU"
+
+def logbook():
+    if ae_logbook is None:
+        return None
+    if LOGBOOK["book"] is None:
+        LOGBOOK["book"] = ae_logbook.Logbook(os.path.join(os.path.dirname(os.path.abspath(__file__)), "logbook.json"))
+    return LOGBOOK["book"]
+
+def log_my_call():
+    for k in ("log_call", "ft8_call", "js8_call", "cw_call", "rtty_call", "psk_call", "wspr_call"):
+        v = str(radio.config.get(k, "") or "").strip()
+        if v:
+            return ae_logbook.clean_call(v) if ae_logbook else v.upper()
+    return ""
+
+@app.route('/api/log/prefill')
+def api_log_prefill():
+    """Vorschlag fuer ein neues QSO: UTC-Zeit, aktueller Kanal/Frequenz und Modulation des Funkgeraets."""
+    t = time.gmtime()
+    mode = MODES[radio.mode_idx] if 0 <= radio.mode_idx < len(MODES) else ""
+    if mode == "PA":
+        mode = ""
+    try:
+        f = current_channel_freq_hz() / 1e6
+    except Exception:
+        f = 0.0
+    band = radio.config.get("current_band", "EU")
+    ch = "" if band == "VFO" else str(radio.current_ch).zfill(2)
+    rst = "59" if mode in ("FM", "AM", "USB", "LSB") else ""
+    return jsonify({"ok": True, "date": time.strftime("%Y-%m-%d", t), "time": time.strftime("%H:%M", t), "ch": ch,
+                    "freq": ("%.6f" % f).rstrip("0").rstrip(".") if f else "", "mode": mode, "rst_s": rst, "rst_r": rst,
+                    "my_call": log_my_call(), "modes": ae_logbook.MODES if ae_logbook else []})
+
+@app.route('/api/log/list')
+def api_log_list():
+    b = logbook()
+    if b is None:
+        return jsonify({"ok": False, "note": "ae_logbook.py is missing."})
+    try:
+        limit = max(1, min(500, int(request.args.get("limit", 100))))
+        offset = max(0, int(request.args.get("offset", 0)))
+    except ValueError:
+        limit, offset = 100, 0
+    total, rows = b.find(request.args.get("q", ""), limit, offset)
+    return jsonify({"ok": True, "total": total, "all": len(b.rows), "rows": rows, "error": b.error})
+
+@app.route('/api/log/add', methods=['POST'])
+def api_log_add():
+    b = logbook()
+    if b is None:
+        return jsonify({"ok": False, "note": "ae_logbook.py is missing."})
+    d = request.get_json(silent=True) or {}
+    try:
+        dup = b.dupes(d.get("call"), d.get("mode") or None) if d.get("call") else []
+        r = b.add(d)
+    except ae_logbook.LogError as ex:
+        return jsonify({"ok": False, "note": str(ex)})
+    except OSError as ex:
+        return jsonify({"ok": False, "note": "Cannot write the logbook: %s" % ex})
+    note = "Saved: %s." % r["call"]
+    if dup:
+        note += " Note: %s was already logged in the last 24 h." % r["call"]
+    return jsonify({"ok": True, "note": note, "row": r})
+
+@app.route('/api/log/update/<int:rid>', methods=['POST'])
+def api_log_update(rid):
+    b = logbook()
+    if b is None:
+        return jsonify({"ok": False, "note": "ae_logbook.py is missing."})
+    try:
+        r = b.update(rid, request.get_json(silent=True) or {})
+    except ae_logbook.LogError as ex:
+        return jsonify({"ok": False, "note": str(ex)})
+    except OSError as ex:
+        return jsonify({"ok": False, "note": "Cannot write the logbook: %s" % ex})
+    return jsonify({"ok": True, "note": "Changed: %s." % r["call"], "row": r})
+
+@app.route('/api/log/delete/<int:rid>', methods=['POST'])
+def api_log_delete(rid):
+    b = logbook()
+    if b is None:
+        return jsonify({"ok": False, "note": "ae_logbook.py is missing."})
+    try:
+        b.delete(rid)
+    except ae_logbook.LogError as ex:
+        return jsonify({"ok": False, "note": str(ex)})
+    except OSError as ex:
+        return jsonify({"ok": False, "note": "Cannot write the logbook: %s" % ex})
+    return jsonify({"ok": True, "note": "Deleted."})
+
+@app.route('/api/log/export.<fmt>')
+def api_log_export(fmt):
+    b = logbook()
+    if b is None or fmt not in ("csv", "adi"):
+        return jsonify({"ok": False, "note": "Unknown format."}), 404
+    day = time.strftime("%Y%m%d", time.gmtime())
+    if fmt == "csv":
+        body, mime = b.export_csv(), "text/csv; charset=utf-8"
+    else:
+        body, mime = b.export_adif(log_my_call(), APP_VERSION_LABEL), "text/plain; charset=us-ascii"
+    resp = Response(body, mimetype=mime)
+    resp.headers["Content-Disposition"] = 'attachment; filename="ae5900_log_%s.%s"' % (day, fmt)
+    return resp
 
 
 def webui_state_set(v):

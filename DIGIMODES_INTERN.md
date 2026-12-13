@@ -1,8 +1,8 @@
-# Built-in digimodes (FT8, CW, RTTY, SSTV)
+# Built-in digimodes (FT8, CW, RTTY, PSK31, SSTV, WSPR)
 
 Wechsle Sprache zu DE: [🇩🇪 Deutsch](DIGIMODES_INTERN_DE.md) · Back to the [README](README.md) · External programs: [DIGIMODES_EXTERN.md](DIGIMODES_EXTERN.md)
 
-FT8, CW and RTTY run **inside the AE5900 Remote itself**, on the Raspberry Pi. No second program with a window, no virtual audio cable, no browser audio. The app listens to the sound card of the Pi, decodes, and sends by playing audio to the radio and switching PTT itself.
+FT8, CW, RTTY, PSK31, SSTV and WSPR run **inside the AE5900 Remote itself**, on the Raspberry Pi. No second program with a window, no virtual audio cable, no browser audio. The app listens to the sound card of the Pi, decodes, and sends by playing audio to the radio and switching PTT itself.
 
 Open them with the button **⚙ DIGIMODES** at the bottom right (next to ⚙ SETUP & SYNC). The panel opens between the display and the keys; **the keys stay usable**, so you can still change channel and frequency. The button turns into **✕ DIGIMODES**; press it to close the panel.
 
@@ -15,23 +15,23 @@ Open them with the button **⚙ DIGIMODES** at the bottom right (next to ⚙ SET
 | FT8 | `jt9`, `ft8code`, `arecord`, `aplay` | `sudo apt install wsjtx-improved alsa-utils` (the package name differs between distributions; `wsjtx` also contains `jt9` and `ft8code`) |
 | CW | `arecord`, `aplay` | `sudo apt install alsa-utils` |
 | RTTY | `arecord`, `aplay` | `sudo apt install alsa-utils` |
+| PSK31 | `arecord`, `aplay` | `sudo apt install alsa-utils` |
 | SSTV | `arecord`, `aplay`, Python module PIL | `sudo apt install alsa-utils python3-pil` |
+| WSPR (hidden by default, see below) | `wsprd`, `arecord`, `aplay` | `sudo apt install wsjtx-improved alsa-utils` (`wsprd` is part of the WSJT-X package) |
 
 All of it, plus WSJT-X and JS8Call, comes with `bash install.sh --with-datamodes` (Debian package `hamradio-datamodes`; large). The installer always adds `alsa-utils` and `python3-pil`.
 
 Check: `which jt9 ft8code arecord aplay`. A tab only appears when its programs are found. After installing, reload the page.
 
-The **WSPR** tab is still a placeholder ("controls follow in the next stage"). It appears only if `wsprd` is installed.
-
 ## Audio and radio
 
 - The app uses the **default sound device of the Pi** (`default`). That must be the sound card that is wired to the radio (the same one the WebAudio uses). With PipeWire use `default`; a direct `plughw:` device is usually busy.
-- Another device: set it in `config.json` (restart the app), for example `"digi_ft8_in": "plughw:1,0"`. The keys are `digi_ft8_in/out`, `digi_cw_in/out`, `digi_rtty_in/out`. `arecord -l`, `aplay -L` and `pactl list short sources` show what exists.
+- Another device: set it in `config.json` (restart the app), for example `"digi_ft8_in": "plughw:1,0"`. The keys are `digi_ft8_in/out`, `digi_cw_in/out`, `digi_rtty_in/out`, `digi_wspr_in/out`. `arecord -l`, `aplay -L` and `pactl list short sources` show what exists.
 - Put the radio in **USB (SSB)** mode. All three modes send an audio tone through the microphone path; this is **not** the radio's own CW mode.
 - Set the playback volume (`alsamixer` or `wpctl`) so the signal is clean: no ALC action, no splatter. Less is more.
 - **First test with the antenna switch on Dummy** (or a dummy load) and a second receiver, for example your OpenWebRX. Let it decode your own signal before you go on the air.
 - PTT is switched by the app. The 30 s connection-loss cut-off does not apply to digimode transmissions (they can be long); the PTT timeout (Setup & Sync) still limits them. **Halt** stops sending at once.
-- Only **one digimode at a time** (FT8, CW, RTTY, JS8). Press Stop in the running tab first.
+- Only **one digimode at a time** (FT8, CW, RTTY, PSK31, JS8). Press Stop in the running tab first.
 - The **frequency and channel are yours to choose**, with the keys of the WebUI. The app does not set them.
 
 ## FT8
@@ -72,6 +72,20 @@ There is no real key input (no paddle, no keying of the radio's CW mode); the to
 4. **Sending:** letters, digits and the characters `- ? : $ ! & # ( ) ' " , . / ;`. Other characters are removed. The letter/figure shift is repeated after every space so all receivers read it correctly. Line end and a short mark tone follow the text.
 5. **Receiving:** words appear as decoded; the display shows speed, signal-to-noise ratio and the number of good and bad characters. Weak signals and fading give errors.
 
+## PSK31
+
+PSK31 is a slow keyboard mode (31 baud, about 60 Hz wide) that is popular on HF; **PSK63** is twice as fast. The app sends and decodes **BPSK31 and BPSK63** by itself.
+
+1. Enter your call sign, choose **PSK31** or **PSK63**, set the **tone** (audio frequency, default 1000 Hz) and press **Save**, then **Start**.
+2. **Find** sets the tone from the strongest signal of the last 3 s. The decoder also looks for the signal by itself within ±35 Hz of the set tone and follows small drifts (**Follow frequency**; switch it off for a very crowded band). The display shows the real frequency, the signal strength and the number of good and bad characters.
+3. **Sending:** upper and lower case letters, digits and the usual punctuation (ASCII). Other characters are removed. The signal starts with about one second of idle and ends with a short carrier. Text templates fill the field first; nothing is sent before you press **Send**.
+4. **Receiving:** words appear as decoded (blue), words with your call green, your own text yellow. Noise can produce a few stray characters at the end of a transmission, as in every PSK31 program.
+5. Use a low audio level: PSK31 is a linear mode, a distorted signal is wide and disturbs the neighbours. Check with a dummy load first.
+
+Log: `psk.log` (button **Log**). Settings in `config.json`: `psk_call`, `psk_tone`, `psk_baud` (`31` or `63`), `psk_afc`, `digi_psk_in`, `digi_psk_out`.
+
+> **Tested:** encoder and decoder against each other with noise (down to about 5 dB in 2.5 kHz), a tuning error of up to 25 Hz and a clock error of ±300 ppm. Tests against other PSK31 programs and on the air are still open.
+
 ## SSTV
 
 Slow-scan TV: pictures over the radio. The tab has a **receive** part (gallery of received pictures) and a **send** part. Modes: Martin M1 (115 s), Martin M2 (59 s), Scottie S1 (111 s), Scottie S2 (72 s), Robot 36 (37 s), PD90 (91 s), PD120 (127 s). The mode of a received picture is detected automatically.
@@ -98,6 +112,26 @@ Only one digimode at a time: stop the other modes first. While sending, receptio
 Settings in `config.json` (optional): `digi_sstv_in`, `digi_sstv_out` (audio devices, default `default`), `sstv_level` (percent).
 
 Requirements: `arecord`, `aplay` (`sudo apt install alsa-utils`) and the Python image library (`sudo apt install python3-pil`).
+
+## WSPR
+
+> **WSPR is hidden by default.** WSPR is made for licensed amateurs (standard call signs, fixed power steps). To show the tab, set `"digi_wspr_enable": true` in `config.json` and reload the page.
+
+WSPR (Weak Signal Propagation Reporter) sends a very narrow signal (6 Hz) in **2-minute slots** that start at every **even UTC minute**. It is meant for slow, low-power propagation tests.
+
+**Receive:** after you press **Start** the app records the first 114 s of each slot and decodes it with `wsprd`; the result appears about 2 minutes after the slot began. Each line shows time (UTC), SNR, DT, frequency, drift, call sign, locator and power in dBm. If you enter your **Dial (MHz)** the list shows the full frequency; without it the audio frequency in Hz. The dial value is only used for this display, the app does not tune the radio.
+
+**Transmit:** the message is built from your **call sign, locator and power** (the call sign and locator of the FT8 tab are used if the WSPR fields are empty). Two ways to send:
+- **Transmit in next slot (once)** sends one message in the next 2-minute slot.
+- **TX share** sends in that percentage of all slots, chosen at random (0 % = listen only). **Halt** stops a transmission at once and sets the share back to 0 %.
+
+A transmission starts 1 s after the even minute and lasts about 111 s **without a break**. The PTT timeout in Setup & Sync must therefore be at least 117 s (the default is 300 s); otherwise the app refuses. Use a dummy load or a low **Audio level** (default 60 %) and watch the temperature of the radio: this is a long, continuous transmission. WSPR needs the clock to be right within about 1 s (NTP, see FT8).
+
+**Call signs:** WSPR can only send standard call signs: at most 6 characters with a digit as 2nd or 3rd character, for example `DL1ABC`, `K1ABC`, `OE3XYZ`, and compound call signs such as `DL1ABC/P` or `PJ4/K1ABC` (those are sent without a locator). **CB-style call signs such as `15GZ62` cannot be sent**, WSPR has no format for them. The tab shows "Not transmitting: ..." in that case. Receiving is not affected: whatever `wsprd` decodes is shown.
+
+The spots stay on your Pi; nothing is uploaded to wsprnet.org. The log is `wspr.log` (button **Log**). Settings in `config.json`: `digi_wspr_in`, `digi_wspr_out` (sound devices, like the other modes), `digi_wspr_txfreq` (audio frequency of the signal, default 1500 Hz), `wspr_wide` (`1` = decode ±150 Hz around the centre instead of ±100 Hz), `wspr_deep` (`1` = deeper search, default).
+
+> **Tested:** the encoder produces exactly the same symbols as the reference program of WSJT-X (`wsprsim`) for all message types, and `wsprd` decodes the app's own test signals down to about -20 dB. On-air and radio tests are still open.
 
 ## Tools: test tone and burst
 

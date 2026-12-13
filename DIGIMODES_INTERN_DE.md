@@ -1,8 +1,8 @@
-# Eingebaute Digimodes (FT8, CW, RTTY, SSTV)
+# Eingebaute Digimodes (FT8, CW, RTTY, PSK31, SSTV, WSPR)
 
 Switch language to EN: [🇬🇧 English](DIGIMODES_INTERN.md) · Zurück zur [README](README_DE.md) · Externe Programme: [DIGIMODES_EXTERN_DE.md](DIGIMODES_EXTERN_DE.md)
 
-FT8, CW und RTTY laufen **direkt in der AE5900 Remote**, auf dem Raspberry Pi. Kein zweites Programm mit Fenster, kein virtuelles Audiokabel, kein Browser-Audio. Die App hört auf die Soundkarte des Pi, dekodiert, und sendet, indem sie Audio zum Funkgerät abspielt und selbst die PTT schaltet.
+FT8, CW, RTTY, PSK31, SSTV und WSPR laufen **direkt in der AE5900 Remote**, auf dem Raspberry Pi. Kein zweites Programm mit Fenster, kein virtuelles Audiokabel, kein Browser-Audio. Die App hört auf die Soundkarte des Pi, dekodiert, und sendet, indem sie Audio zum Funkgerät abspielt und selbst die PTT schaltet.
 
 Geöffnet wird mit dem Knopf **⚙ DIGIMODES** unten rechts (neben ⚙ SETUP & SYNC). Das Panel öffnet sich zwischen Display und Tasten; **die Tasten bleiben bedienbar**, Kanal und Frequenz lassen sich also weiter ändern. Der Knopf heißt dann **✕ DIGIMODES**; damit schließt du das Panel.
 
@@ -15,23 +15,23 @@ Geöffnet wird mit dem Knopf **⚙ DIGIMODES** unten rechts (neben ⚙ SETUP & S
 | FT8 | `jt9`, `ft8code`, `arecord`, `aplay` | `sudo apt install wsjtx-improved alsa-utils` (der Paketname unterscheidet sich je nach Distribution; auch `wsjtx` enthält `jt9` und `ft8code`) |
 | CW | `arecord`, `aplay` | `sudo apt install alsa-utils` |
 | RTTY | `arecord`, `aplay` | `sudo apt install alsa-utils` |
+| PSK31 | `arecord`, `aplay` | `sudo apt install alsa-utils` |
 | SSTV | `arecord`, `aplay`, Python-Modul PIL | `sudo apt install alsa-utils python3-pil` |
+| WSPR (standardmäßig ausgeblendet, siehe unten) | `wsprd`, `arecord`, `aplay` | `sudo apt install wsjtx-improved alsa-utils` (`wsprd` gehört zum WSJT-X-Paket) |
 
 Alles zusammen, dazu WSJT-X und JS8Call, installiert `bash install.sh --with-datamodes` (Debian-Paket `hamradio-datamodes`; groß). Der Installer fügt `alsa-utils` und `python3-pil` immer hinzu.
 
 Prüfen: `which jt9 ft8code arecord aplay`. Ein Tab erscheint nur, wenn seine Programme gefunden werden. Nach der Installation die Seite neu laden.
 
-Der Tab **WSPR** ist noch ein Platzhalter („controls follow in the next stage“). Er erscheint nur, wenn `wsprd` installiert ist.
-
 ## Audio und Funkgerät
 
 - Die App nutzt das **Standard-Audiogerät des Pi** (`default`). Das muss die Soundkarte sein, die am Funkgerät hängt (dieselbe wie bei WebAudio). Mit PipeWire `default` verwenden; ein direktes `plughw:`-Gerät ist meist belegt.
-- Anderes Gerät: in der `config.json` eintragen (App neu starten), zum Beispiel `"digi_ft8_in": "plughw:1,0"`. Die Schlüssel heißen `digi_ft8_in/out`, `digi_cw_in/out`, `digi_rtty_in/out`. `arecord -l`, `aplay -L` und `pactl list short sources` zeigen, was es gibt.
+- Anderes Gerät: in der `config.json` eintragen (App neu starten), zum Beispiel `"digi_ft8_in": "plughw:1,0"`. Die Schlüssel heißen `digi_ft8_in/out`, `digi_cw_in/out`, `digi_rtty_in/out`, `digi_wspr_in/out`. `arecord -l`, `aplay -L` und `pactl list short sources` zeigen, was es gibt.
 - Das Funkgerät auf **USB (SSB)** stellen. Alle drei Modi senden einen Audioton über den Mikrofonweg; das ist **nicht** der CW-Modus des Funkgeräts.
 - Die Wiedergabelautstärke (`alsamixer` oder `wpctl`) so einstellen, dass das Signal sauber ist: keine ALC-Regelung, keine Spritzer. Weniger ist mehr.
 - **Den ersten Test mit dem Antennenschalter auf Dummy** (oder an einer Dummy-Load) und einem zweiten Empfänger machen, zum Beispiel deinem OpenWebRX. Lass ihn dein eigenes Signal dekodieren, bevor du auf Sendung gehst.
 - Die PTT schaltet die App. Der 30-s-Timeout bei Verbindungsverlust gilt nicht für Digimode-Sendungen (die können lang sein); der PTT-Timeout (Setup & Sync) begrenzt sie weiterhin. **Halt** beendet das Senden sofort.
-- Immer nur **ein Digimode gleichzeitig** (FT8, CW, RTTY, JS8). Zuerst im laufenden Tab Stop drücken.
+- Immer nur **ein Digimode gleichzeitig** (FT8, CW, RTTY, PSK31, JS8). Zuerst im laufenden Tab Stop drücken.
 - **Frequenz und Kanal wählst du selbst**, mit den Tasten der WebUI. Die App stellt sie nicht ein.
 
 ## FT8
@@ -72,6 +72,20 @@ Einen echten Tasteneingang (Paddle, Tastung des CW-Modus des Funkgeräts) gibt e
 4. **Senden:** Buchstaben, Ziffern und die Zeichen `- ? : $ ! & # ( ) ' " , . / ;`. Andere Zeichen werden entfernt. Die Umschaltung Buchstaben/Ziffern wird nach jedem Leerzeichen wiederholt, damit alle Empfänger sie richtig lesen. Zeilenende und ein kurzer Mark-Ton folgen dem Text.
 5. **Empfangen:** Wörter erscheinen, sobald sie dekodiert sind; die Anzeige zeigt Tempo, Signalabstand und die Zahl guter und fehlerhafter Zeichen. Schwache Signale und Fading ergeben Fehler.
 
+## PSK31
+
+PSK31 ist ein langsamer Tastatur-Modus (31 Baud, rund 60 Hz breit), der auf Kurzwelle beliebt ist; **PSK63** ist doppelt so schnell. Die App sendet und dekodiert **BPSK31 und BPSK63** selbst.
+
+1. Rufzeichen eintragen, **PSK31** oder **PSK63** wählen, den **Ton** (Audiofrequenz, Vorgabe 1000 Hz) einstellen und **Save** drücken, dann **Start**.
+2. **Find** setzt den Ton aus dem stärksten Signal der letzten 3 s. Der Decoder sucht das Signal auch selbst im Bereich ±35 Hz um den eingestellten Ton und folgt kleinen Abweichungen (**Follow frequency**; bei einem sehr vollen Band ausschalten). Die Anzeige zeigt die tatsächliche Frequenz, die Signalstärke und die Zahl guter und fehlerhafter Zeichen.
+3. **Senden:** Groß- und Kleinbuchstaben, Ziffern und die üblichen Satzzeichen (ASCII). Andere Zeichen werden entfernt. Das Signal beginnt mit etwa einer Sekunde Leerlauf und endet mit einem kurzen Träger. Textbausteine füllen zuerst das Feld; gesendet wird erst mit **Send**.
+4. **Empfangen:** Wörter erscheinen, sobald sie dekodiert sind (blau), Wörter mit deinem Rufzeichen grün, dein eigener Text gelb. Am Ende einer Aussendung kann Rauschen ein paar Zufallszeichen erzeugen, wie bei jedem PSK31-Programm.
+5. Nimm einen niedrigen Audiopegel: PSK31 ist ein linearer Modus, ein verzerrtes Signal ist breit und stört die Nachbarn. Zuerst an einer Dummy Load prüfen.
+
+Log: `psk.log` (Knopf **Log**). Einstellungen in der `config.json`: `psk_call`, `psk_tone`, `psk_baud` (`31` oder `63`), `psk_afc`, `digi_psk_in`, `digi_psk_out`.
+
+> **Getestet:** Encoder und Decoder gegeneinander mit Rauschen (bis etwa 5 dB in 2,5 kHz), einem Abstimmfehler bis 25 Hz und einem Taktfehler von ±300 ppm. Tests gegen andere PSK31-Programme und auf Sendung stehen noch aus.
+
 ## SSTV
 
 Slow-Scan-TV: Bilder über Funk. Der Tab hat einen **Empfangsteil** (Galerie der empfangenen Bilder) und einen **Sendeteil**. Modi: Martin M1 (115 s), Martin M2 (59 s), Scottie S1 (111 s), Scottie S2 (72 s), Robot 36 (37 s), PD90 (91 s), PD120 (127 s). Der Modus eines empfangenen Bildes wird automatisch erkannt.
@@ -98,6 +112,26 @@ Immer nur ein Digimode zugleich: die anderen vorher stoppen. Beim Senden pausier
 Einstellungen in der `config.json` (optional): `digi_sstv_in`, `digi_sstv_out` (Audiogeräte, Vorgabe `default`), `sstv_level` (Prozent).
 
 Voraussetzungen: `arecord`, `aplay` (`sudo apt install alsa-utils`) und die Python-Bildbibliothek (`sudo apt install python3-pil`).
+
+## WSPR
+
+> **WSPR ist standardmäßig ausgeblendet.** WSPR ist für lizenzierte Funkamateure gedacht (Standard-Rufzeichen, feste Leistungsstufen). Um den Tab anzuzeigen, setze `"digi_wspr_enable": true` in der `config.json` und lade die Seite neu.
+
+WSPR (Weak Signal Propagation Reporter) sendet ein sehr schmales Signal (6 Hz) in **2-Minuten-Slots**, die bei jeder **geraden UTC-Minute** beginnen. Es ist für langsame Ausbreitungstests mit kleiner Leistung gedacht.
+
+**Empfang:** Nach **Start** nimmt die App von jedem Slot die ersten 114 s auf und dekodiert sie mit `wsprd`; das Ergebnis erscheint etwa 2 Minuten nach dem Beginn des Slots. Jede Zeile zeigt Zeit (UTC), SNR, DT, Frequenz, Drift, Rufzeichen, Locator und Leistung in dBm. Trägst du **Dial (MHz)** ein, zeigt die Liste die volle Frequenz, sonst die Tonfrequenz in Hz. Der Dial-Wert dient nur dieser Anzeige, die App stellt das Funkgerät nicht ein.
+
+**Senden:** Die Nachricht entsteht aus **Rufzeichen, Locator und Leistung** (sind die WSPR-Felder leer, werden Rufzeichen und Locator vom FT8-Tab genommen). Zwei Möglichkeiten:
+- **Transmit in next slot (once)** sendet einmal im nächsten 2-Minuten-Slot.
+- **TX share** sendet in diesem Prozentsatz aller Slots, zufällig gewählt (0 % = nur hören). **Halt** bricht eine Sendung sofort ab und setzt den Anteil wieder auf 0 %.
+
+Eine Sendung beginnt 1 s nach der geraden Minute und dauert etwa 111 s **ohne Pause**. Der PTT-Timeout in Setup & Sync muss deshalb mindestens 117 s betragen (Vorgabe 300 s), sonst verweigert die App das Senden. Nimm eine Dummy-Load oder einen niedrigen **Audio level** (Vorgabe 60 %) und beobachte die Temperatur des Funkgeräts: Das ist eine lange, durchgehende Sendung. WSPR braucht eine auf etwa 1 s genaue Uhr (NTP, siehe FT8).
+
+**Rufzeichen:** WSPR kann nur Standard-Rufzeichen senden: höchstens 6 Zeichen mit einer Ziffer als 2. oder 3. Zeichen, zum Beispiel `DL1ABC`, `K1ABC`, `OE3XYZ`, außerdem zusammengesetzte wie `DL1ABC/P` oder `PJ4/K1ABC` (die werden ohne Locator gesendet). **CB-Rufzeichen wie `15GZ62` lassen sich nicht senden**, WSPR hat dafür kein Format. Der Tab zeigt dann „Not transmitting: ...“. Der Empfang ist nicht betroffen: Alles, was `wsprd` dekodiert, wird angezeigt.
+
+Die Spots bleiben auf deinem Pi; es wird nichts zu wsprnet.org hochgeladen. Das Log ist `wspr.log` (Knopf **Log**). Einstellungen in `config.json`: `digi_wspr_in`, `digi_wspr_out` (Soundgeräte, wie bei den anderen Modi), `digi_wspr_txfreq` (Tonfrequenz des Signals, Vorgabe 1500 Hz), `wspr_wide` (`1` = ±150 Hz um die Mitte dekodieren statt ±100 Hz), `wspr_deep` (`1` = tiefere Suche, Vorgabe).
+
+> **Getestet:** Der Encoder erzeugt für alle Nachrichtentypen genau dieselben Symbole wie das Referenzprogramm von WSJT-X (`wsprsim`), und `wsprd` dekodiert die eigenen Testsignale der App bis etwa -20 dB. Tests über Funk und mit dem Funkgerät stehen noch aus.
 
 ## Tools: Testton und Burst
 

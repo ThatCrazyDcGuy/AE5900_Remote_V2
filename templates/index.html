@@ -194,6 +194,8 @@
             -webkit-touch-callout: none;
             touch-action: manipulation;
         }
+        /* RX-/TX-Audio-Tasten: Text darf umbrechen statt ueber den Rand zu stehen (schmale Displays, zwei Tasten nebeneinander) */
+        button.wa-btn { flex: 1 1 0; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; padding: 8px 6px; font-size: clamp(0.78em, 3.3vw, 0.95em); }
         button { transition: background-color .2s ease, color .2s ease, border-color .2s ease, opacity .2s ease; }
         button:disabled:not([data-busy]) { 
             background: #1a1a1a; 
@@ -230,6 +232,10 @@
         .setsec > summary::-webkit-details-marker { display: none; }
         .setsec > summary::before { content: "\25B8"; display: inline-block; width: 1em; transition: transform .15s; }
         .setsec[open] > summary::before { transform: rotate(90deg); }
+        .log-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px 8px; margin-bottom: 6px; }
+        .log-grid label { display: flex; flex-direction: column; font-size: 0.75em; color: #999; min-width: 0; }
+        .log-grid input, .log-grid select { width: 100%; box-sizing: border-box; min-width: 0; margin-top: 2px; }
+        .log-grid .log-wide { grid-column: 1 / -1; }
         .setsec .sechint { color: #777; font-weight: normal; font-size: 0.8em; margin-left: 6px; }
         .setsec .secbody { padding: 2px 12px 12px 12px; }
         .setsec .secbody button { background: #0a2a2a; color: #0f0; border: 1px solid #0a0; border-radius: 4px; }
@@ -237,7 +243,8 @@
         /* --- DIGIMODES: Schalter statt Aufklappen --- */
         .setup-row { position: relative; max-width: 820px; margin: 30px auto 0 auto; }
         .setup-row .setup-area { margin: 0; max-width: none; width: 100%; box-sizing: border-box; }
-        .digi-btn { position: absolute; top: 17px; right: 0; white-space: nowrap; z-index: 2; background: none; border: none; box-shadow: none; padding: 0; color: #888; font: inherit; cursor: pointer; }
+        .setup-row .setup-area > summary { line-height: 24px; }
+        .digi-btn { position: absolute; top: 21px; right: 0; height: 24px; line-height: 24px; min-height: 0; white-space: nowrap; z-index: 2; background: none; border: none; box-shadow: none; padding: 0; color: #888; font: inherit; cursor: pointer; }
         .digi-btn:hover { color: #ccc; }
         #digiPanel { display: none; background: #222; color: #aaa; border-radius: 10px; padding: 20px; margin: 10px auto; max-width: 820px; width: 100%; box-sizing: border-box; }
         body.digi-on #digiPanel { display: block; }
@@ -264,7 +271,7 @@
             body.digi-on .controls { grid-row: 3; }
             body.digi-on .land-right-col { grid-row: 1 / span 3; }
         }
-        @media (min-width: 850px) and (hover: hover) and (pointer: fine) { .js8-rx { height: 220px; } .js8-calls { max-height: 160px; } .digi-btn { top: 5px; } }
+        @media (min-width: 850px) and (hover: hover) and (pointer: fine) { .js8-rx { height: 220px; } .js8-calls { max-height: 160px; } }
         .sstv-gal { display: flex; flex-wrap: wrap; gap: 6px; max-height: 260px; overflow-y: auto; margin: 6px 0; }
         .sstv-gal .th { width: 96px; cursor: pointer; text-align: center; font-size: 0.7em; color: #888; }
         .sstv-gal img { width: 96px; height: 76px; object-fit: cover; border-radius: 4px; background: #000; display: block; }
@@ -511,7 +518,8 @@
             button { min-height: 54px; font-size: 1.05em; }
             .keypad button { padding: 18px 4px !important; }
             .keypad-wrapper { grid-template-columns: 1fr 80px !important; }
-            .setup-area { max-width: 820px; font-size: 1.1em; }
+            .setup-area { max-width: 820px; }
+            .setup-row { font-size: 1.1em; }
         }
         /* schmale Handys im Querformat (z. B. 667 px Breite): Seitenspalten schmaler, Schrift kleiner */
         @media (orientation: landscape) and (max-height: 560px) and (max-width: 780px) {
@@ -672,6 +680,8 @@ if (authLocked) {
     <div id="digiPanel">
         <div class="digi-tabs" id="digiTabs"></div>
         <div id="digiBody" class="digi-note">Checking installed programs ...</div>
+        <div class="js8-row" id="digiLogRow" style="margin-top:6px;"><button type="button" onclick="logFromTab()">+ Log QSO</button>
+            <span class="digi-note">opens the logbook with the data of this mode</span></div>
     </div>
     <div class="keypad-wrapper">
         <div style="display: grid; grid-template-columns: 1fr; gap: 5px;">
@@ -748,14 +758,15 @@ if (authLocked) {
         <button onclick="send('P')" id="pttBtn" class="btn-ptt">PTT TOGGLE</button>
     </div>
         <div style="display: flex; gap: 8px; margin-bottom: 10px;">
-            <button onclick="toggleWebAudioListen()" id="waListenBtn" style="flex: 1; background: #003300;">🔈 Inactive... (tap to start)</button>
-            <button onclick="toggleMicTalk()" id="waMicBtn" style="flex: 1; background: #330000; display: none;">🎤 Inactive... (tap to start)</button>
+            <button onclick="toggleWebAudioListen()" id="waListenBtn" class="wa-btn" style="background: #003300;">🔈 Inactive... (tap to start)</button>
+            <button onclick="toggleMicTalk()" id="waMicBtn" class="wa-btn" style="background: #330000; display: none;">🎤 Inactive... (tap to start)</button>
         </div>
     <div id="landRightCol" class="land-right-col"></div>
 </div> <div class="setup-row"><details class="setup-area" id="setupArea">
     <summary>⚙ SETUP & SYNC</summary>
     <div style="background: #222; padding: 20px; border-radius: 10px;">
-        <button id="syncBtn" class="hold-button"><span style="position:relative; z-index:2;">SUPER SYNC (CH 01 - Hold 3s)</span><div class="progress-bar" id="syncProgress"></div></button>
+        {# SUPER SYNC ausgeklammert (V-131226 CLU), nicht geloescht: stammte aus der Anfangszeit (starkes Polling, Anzeige konnte sich verschieben). Zum Wiederherstellen die Kommentarklammer entfernen.
+        <button id="syncBtn" class="hold-button"><span style="position:relative; z-index:2;">SUPER SYNC (CH 01 - Hold 3s)</span><div class="progress-bar" id="syncProgress"></div></button> #}
 
 <details class="setsec" id="sec_radio" data-sec="radio"><summary>Radio &amp; keys <span class="sechint">PTT, 4th row, bands, steps</span></summary>
 <div class="secbody">
@@ -1110,6 +1121,46 @@ if (authLocked) {
     </div>
     <div id="ttNote" class="digi-note"></div>
     <div id="ttBurstInfo" style="font-family:monospace; font-size:0.85em; color:#0aa;"></div>
+</div></details>
+<details class="setsec" id="sec_logbook" data-sec="logbook"><summary>Logbook <span class="sechint">QSO list, CSV and ADIF export</span></summary>
+<div class="secbody">
+    <div class="digi-note" id="logCount" style="margin:4px 0;"></div>
+    <form id="logForm" onsubmit="logSave(); return false;" style="margin:6px 0;">
+        <input type="hidden" id="logId" value="">
+        <div class="log-grid">
+            <label><span>Date (UTC)</span><input class="js8-in" id="logDate" maxlength="10" placeholder="2026-12-13"></label>
+            <label><span>Time (UTC)</span><input class="js8-in" id="logTime" maxlength="5" placeholder="14:35"></label>
+            <label><span>Call sign</span><input class="js8-in" id="logCall" maxlength="14" style="text-transform:uppercase"></label>
+            <label><span>Name</span><input class="js8-in" id="logName" maxlength="40"></label>
+            <label><span>QTH</span><input class="js8-in" id="logQth" maxlength="60"></label>
+            <label><span>Locator</span><input class="js8-in" id="logLoc" maxlength="8" placeholder="JN47"></label>
+            <label><span>Channel</span><input class="js8-in" id="logCh" maxlength="6"></label>
+            <label><span>MHz</span><input class="js8-in" id="logFreq" maxlength="12" placeholder="27.185"></label>
+            <label><span>Mode</span><select id="logMode" class="js8-sel"></select></label>
+            <label><span>RST sent</span><input class="js8-in" id="logRs" maxlength="8"></label>
+            <label><span>RST received</span><input class="js8-in" id="logRr" maxlength="8"></label>
+            <label class="log-wide"><span>Note</span><input class="js8-in" id="logNote" maxlength="300"></label>
+        </div>
+        <div class="js8-row">
+            <label class="digi-note"><input type="checkbox" id="logQslS"> QSL sent</label>
+            <label class="digi-note"><input type="checkbox" id="logQslR"> QSL received</label>
+            <span style="flex:1"></span>
+            <button type="button" onclick="logNow()">Time now</button>
+            <button type="button" onclick="logClear(true)">New</button>
+            <button type="submit" id="logSaveBtn">Save QSO</button>
+        </div>
+    </form>
+    <div class="digi-note" id="logNoteMsg"></div>
+    <div class="js8-row">
+        <input class="js8-in" id="logSearch" placeholder="Search (call, name, QTH, note, date ...)" oninput="logSearchSoon()">
+        <button type="button" onclick="logLoad()">Reload</button>
+    </div>
+    <div id="logList" style="max-height:340px; overflow:auto; font-size:0.85em; margin-top:6px;"></div>
+    <div class="js8-row" style="margin-top:8px;">
+        <a href="/api/log/export.adi"><button type="button">Export ADIF</button></a>
+        <a href="/api/log/export.csv"><button type="button">Export CSV</button></a>
+    </div>
+    <div class="digi-note">The logbook is stored on the Pi (file logbook.json next to the program) and is not touched by updates. All times are UTC. ADIF opens in common amateur radio logging programs; CB channel numbers are exported in a private field.</div>
 </div></details>
 <details class="setsec" id="sec_repair" data-sec="repair"><summary>Status correction override <span class="sechint">if the display and the radio disagree</span></summary>
     <div class="secbody">
@@ -2189,7 +2240,7 @@ if (authLocked) {
             socket.on('connect', () => {
                 console.log("Socket.IO verbunden via: " + socket.io.engine.transport.name);
                 const vInd = document.getElementById('versionIndicator');
-                if (vInd) vInd.textContent = "V-111226 DTV";
+                if (vInd) vInd.textContent = "V-131226 CLU";
                 wfJoined = false; if (typeof wfSync === 'function') wfSync();   // nach (Neu-)Verbindung wieder anmelden
             });
 
@@ -2781,7 +2832,7 @@ if (authLocked) {
 
     // --- DIGIMODES (Stufe 2): Check, Tabs, Umschalten Tasten <-> Panel ---
     let digiInfo = null, digiTab = null;
-    let cwBuilt = false, rttyBuilt = false, sstvBuilt = false;
+    let cwBuilt = false, rttyBuilt = false, pskBuilt = false, sstvBuilt = false, wsprBuilt = false;
     function digiRender() {
         const tabs = document.getElementById('digiTabs'), body = document.getElementById('digiBody');
         if (!tabs || !body) return;
@@ -2800,12 +2851,14 @@ if (authLocked) {
             tabs.appendChild(b);
         });
         const d = digiInfo[digiTab];
-        if (digiTab === 'js8') { ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; js8Activate(); return; }
-        if (digiTab === 'ft8') { js8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; ft8Activate(); return; }
-        if (digiTab === 'cw') { js8Built = false; ft8Built = false; rttyBuilt = false; sstvBuilt = false; cwActivate(); return; }
-        if (digiTab === 'rtty') { js8Built = false; ft8Built = false; cwBuilt = false; sstvBuilt = false; rttyActivate(); return; }
-        if (digiTab === 'sstv') { js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvActivate(); return; }
-        js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false;
+        if (digiTab === 'js8') { ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; pskBuilt = false; wsprBuilt = false; js8Activate(); return; }
+        if (digiTab === 'ft8') { js8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; pskBuilt = false; wsprBuilt = false; ft8Activate(); return; }
+        if (digiTab === 'cw') { js8Built = false; ft8Built = false; rttyBuilt = false; sstvBuilt = false; pskBuilt = false; wsprBuilt = false; cwActivate(); return; }
+        if (digiTab === 'rtty') { js8Built = false; ft8Built = false; cwBuilt = false; sstvBuilt = false; pskBuilt = false; wsprBuilt = false; rttyActivate(); return; }
+        if (digiTab === 'psk') { js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; wsprBuilt = false; pskActivate(); return; }
+        if (digiTab === 'wspr') { js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; pskBuilt = false; wsprActivate(); return; }
+        if (digiTab === 'sstv') { js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; wsprBuilt = false; pskBuilt = false; sstvActivate(); return; }
+        js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; wsprBuilt = false; pskBuilt = false;
         body.className = 'digi-note';
         body.innerHTML = '<b>' + d.label + '</b>: found ' + Object.keys(d.found).join(', ') + '.<br>Controls for this mode follow in the next stage.';
     }
@@ -2916,7 +2969,7 @@ if (authLocked) {
     }
 
     // --- FT8-Tab (eigener Ablauf: jt9 empfaengt, ft8code + Synthese senden) ---
-    let ft8Last = 0, ft8Timer = null, ft8Built = false, ft8Target = '';
+    let ft8Last = 0, ft8Timer = null, ft8Built = false, ft8Target = '', ft8CallData = {};
     function ft8Note(m) { tabNote('ft8Note', m); }
     function ft8Api(path, then) {
         fetch('/api/digi/ft8/' + path).then(r => r.json()).then(d => { if (d.note) ft8Note(d.note); if (then) then(d); ft8Poll(); }).catch(() => ft8Note('Request failed.'));
@@ -3020,6 +3073,7 @@ if (authLocked) {
             const cl = document.getElementById('ft8Calls'); cl.innerHTML = '';
             document.getElementById('ft8Sel').textContent = ft8Target;
             (d.calls || []).forEach(c => {
+                ft8CallData[c.call] = c;
                 const sp = document.createElement('span'); sp.textContent = c.call + (c.snr !== undefined && c.snr !== null ? ' ' + c.snr : '');
                 sp.onclick = () => { ft8Target = c.call; document.getElementById('ft8Sel').textContent = c.call; };
                 cl.appendChild(sp);
@@ -3032,6 +3086,117 @@ if (authLocked) {
         ft8Init = false;
         ft8Poll();
         if (!ft8Timer) ft8Timer = setInterval(ft8Poll, 2000);
+    }
+    // --- WSPR-Tab (eingebaut: Empfang mit wsprd, Senden mit eigenem Encoder; 2-Minuten-Slots) ---
+    let wsprLast = 0, wsprTimer = null, wsprInit = false;
+    const WSPR_PW = [[0, '1 mW'], [3, '2 mW'], [7, '5 mW'], [10, '10 mW'], [13, '20 mW'], [17, '50 mW'], [20, '100 mW'], [23, '200 mW'],
+                     [27, '500 mW'], [30, '1 W'], [33, '2 W'], [37, '5 W'], [40, '10 W']];
+    function wsprNote(m) { tabNote('wsprNote', m); }
+    function wsprApi(path, then) {
+        fetch('/api/digi/wspr/' + path).then(r => r.json()).then(d => { if (d.note) wsprNote(d.note); if (then) then(d); wsprPoll(); }).catch(() => wsprNote('Request failed.'));
+    }
+    function wsprBuild(body) {
+        body.innerHTML = ''; body.className = '';
+        const h = document.createElement('div');
+        const pw = WSPR_PW.map(p => '<option value="' + p[0] + '">' + p[0] + ' dBm (' + p[1] + ')</option>').join('');
+        h.innerHTML = `
+          <div class="js8-row"><b id="wsprState">WSPR: ...</b><span style="flex:1"></span>
+            <button id="wsprStartBtn" onclick="wsprApi('start')">Start</button>
+            <button id="wsprStopBtn" onclick="wsprApi('stop')">Stop</button></div>
+          <div class="js8-row"><span class="digi-note">My call / grid:</span>
+            <input class="js8-in" id="wsprCall" maxlength="13" placeholder="Call" style="max-width:110px">
+            <input class="js8-in" id="wsprGrid" maxlength="6" placeholder="Grid" style="max-width:80px"></div>
+          <div class="js8-row"><span class="digi-note">Power:</span>
+            <select id="wsprPower" class="js8-sel">` + pw + `</select>
+            <span class="digi-note">TX share:</span>
+            <select id="wsprPct" class="js8-sel"><option value="0">0 % (listen only)</option><option value="10">10 %</option><option value="20">20 %</option>
+              <option value="33">33 %</option><option value="50">50 %</option><option value="100">100 %</option></select></div>
+          <div class="js8-row"><span class="digi-note">Dial (MHz, display only):</span>
+            <input class="js8-in" id="wsprDial" maxlength="10" placeholder="e.g. 27.124" style="max-width:100px">
+            <span class="digi-note">Audio level %:</span>
+            <input class="js8-in" id="wsprLevel" maxlength="3" value="60" style="max-width:55px">
+            <button onclick="wsprSave()">Save</button></div>
+          <div class="js8-rx" id="wsprRx"></div>
+          <div class="js8-row">
+            <button onclick="wsprSendOnce()" style="flex:1">Transmit in next slot (once)</button>
+            <button onclick="wsprHalt()" style="color:#ff6666;">Halt</button>
+            <button onclick="wsprLog()">Log</button></div>
+          <pre id="wsprLogBox" style="display:none;max-height:240px;overflow:auto;font-size:11px;background:#000;color:#9c9;padding:6px;border-radius:6px;white-space:pre-wrap;"></pre>
+          <div class="digi-note" id="wsprMsg"></div>
+          <div class="digi-note" id="wsprClock"></div>
+          <div class="digi-note" id="wsprNote"></div>
+          <div class="digi-note" style="margin-top:6px;">A WSPR transmission lasts about 111 s without a break, at the start of an even minute. Use a dummy load or a low audio level and check the radio's power and temperature. Decodes of a slot appear about 2 minutes after it began.</div>`;
+        body.appendChild(h); wsprBuilt = true; wsprLast = 0; wsprInit = false;
+    }
+    function wsprSave(then) {
+        const q = 'call=' + encodeURIComponent(document.getElementById('wsprCall').value.trim()) +
+                  '&grid=' + encodeURIComponent(document.getElementById('wsprGrid').value.trim()) +
+                  '&power=' + document.getElementById('wsprPower').value + '&pct=' + document.getElementById('wsprPct').value +
+                  '&dial=' + encodeURIComponent(document.getElementById('wsprDial').value.trim() || '0') +
+                  '&level=' + encodeURIComponent(document.getElementById('wsprLevel').value.trim() || '60');
+        fetch('/api/digi/wspr/setcfg?' + q).then(r => r.json()).then(d => { wsprNote(d.note); if (then && d.ok) then(); wsprPoll(); }).catch(() => wsprNote('Request failed.'));
+    }
+    function wsprSendOnce() { wsprSave(() => wsprApi('send')); }
+    function wsprHalt() { wsprApi('halt', () => { const e = document.getElementById('wsprPct'); if (e) e.value = '0'; }); }
+    function wsprLog() {
+        const b = document.getElementById('wsprLogBox');
+        if (b.style.display !== 'none') { b.style.display = 'none'; return; }
+        fetch('/api/digi/wspr/log?n=150').then(r => r.json()).then(d => { b.textContent = (d.file ? d.file + '\n' : '') + (d.log || '(empty)'); b.style.display = 'block'; b.scrollTop = b.scrollHeight; });
+    }
+    function wsprFmt(n) { n = Math.max(0, Math.round(n)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); }
+    let wsprClockT = 0;
+    function wsprClock() {
+        if (Date.now() - wsprClockT < 60000) return;
+        wsprClockT = Date.now();
+        fetch('/api/digi/time').then(r => r.json()).then(d => {
+            const el = document.getElementById('wsprClock'); if (!el) return;
+            el.textContent = d.level === 'ok' ? '' : d.text;
+            el.style.color = d.level === 'bad' ? '#ff6666' : (d.level === 'warn' ? '#ffcc44' : '');
+        }).catch(() => {});
+    }
+    function wsprPoll() {
+        if (!document.body.classList.contains('digi-on') || digiTab !== 'wspr' || !wsprBuilt) return;
+        wsprClock();
+        fetch('/api/digi/wspr/status?since=' + wsprLast).then(r => r.json()).then(d => {
+            const st = document.getElementById('wsprState'); if (!st) return;
+            if (!d.available) { st.textContent = 'WSPR module missing'; return; }
+            if (!wsprInit) {
+                document.getElementById('wsprCall').value = d.call || ''; document.getElementById('wsprGrid').value = d.grid || '';
+                document.getElementById('wsprPower').value = String(d.power); document.getElementById('wsprPct').value = String(d.tx_pct);
+                document.getElementById('wsprDial').value = d.dial ? String(d.dial) : ''; wsprInit = true;
+            }
+            let t = d.running ? 'WSPR monitoring' : 'WSPR stopped';
+            if (d.transmitting) t = 'WSPR TRANSMITTING';
+            else if (d.running) t += d.state === 'decoding' ? ' (decoding ...)' : ' (next slot in ' + wsprFmt(d.next_slot_in) + ')';
+            st.textContent = t;
+            st.style.color = d.transmitting ? '#ff6666' : '';
+            document.getElementById('wsprStartBtn').disabled = d.running;
+            document.getElementById('wsprStopBtn').disabled = !d.running;
+            document.getElementById('wsprMsg').textContent = d.message ? ('Message: ' + d.message + (d.tx_once ? ' (queued for the next slot)' : '') + (d.tx_pct ? ' - automatic, ' + d.tx_pct + ' % of the slots' : '')) : (d.message_error ? 'Cannot transmit: ' + d.message_error : '');
+            if (d.note) wsprNote(d.note);
+            const rx = document.getElementById('wsprRx');
+            if (d.last_id < wsprLast) { wsprLast = 0; rx.innerHTML = ''; wsprPoll(); return; }
+            const stick = rx.scrollTop + rx.clientHeight >= rx.scrollHeight - 20;
+            d.rx.forEach(i => {
+                const row = document.createElement('div');
+                const when = i.utc ? new Date(i.utc).toISOString().substr(11, 5) : '';
+                if (i.kind === 'tx') { row.textContent = 'TX ' + when + '  ' + (i.offset || '') + ' Hz  ' + i.text; row.className = 'tx'; }
+                else {
+                    row.textContent = when + ' ' + String(i.snr).padStart(3) + ' ' + (i.dt >= 0 ? ' ' : '') + i.dt.toFixed(1) + ' ' + (i.freq_mhz ? i.freq_mhz.toFixed(6) : String(i.offset) + ' Hz') + ' ' + String(i.drift).padStart(2) + '  ' + i.text;
+                    if (i.me) row.className = 'me';
+                }
+                rx.appendChild(row); wsprLast = Math.max(wsprLast, i.id);
+            });
+            while (rx.children.length > 300) rx.removeChild(rx.firstChild);
+            if (stick) rx.scrollTop = rx.scrollHeight;
+        }).catch(() => {});
+    }
+    function wsprActivate() {
+        const body = document.getElementById('digiBody');
+        if (!wsprBuilt || !document.getElementById('wsprRx')) wsprBuild(body);
+        wsprInit = false;
+        wsprPoll();
+        if (!wsprTimer) wsprTimer = setInterval(wsprPoll, 2000);
     }
     // --- CW-Tab (eigener Ablauf: Text -> CW ueber die Soundkarte, CW -> Text per Decoder) ---
     let cwLast = 0, cwTimer = null, cwInit = false, cwLine = null;
@@ -3250,6 +3415,214 @@ if (authLocked) {
         rttyPoll();
         if (!rttyTimer) rttyTimer = setInterval(rttyPoll, 1000);
     }
+    // --- PSK31-Tab (eigener Ablauf: AFSK ueber die Soundkarte, Decoder fuer PSK31 -> Text) ---
+    let pskLast = 0, pskTimer = null, pskInit = false, pskLine = null;
+    function pskNote(m) { tabNote('pskNote', m); }
+    function pskApi(path, then) {
+        fetch('/api/digi/psk/' + path).then(r => r.json()).then(d => { if (d.note) pskNote(d.note); if (then) then(d); pskPoll(); }).catch(() => pskNote('Request failed.'));
+    }
+    function pskBuild(body) {
+        body.innerHTML = ''; body.className = '';
+        const h = document.createElement('div');
+        h.innerHTML = `
+          <div class="js8-row"><b id="pskState">PSK31: ...</b><span style="flex:1"></span>
+            <button id="pskStartBtn" onclick="pskApi('start')">Start</button>
+            <button id="pskStopBtn" onclick="pskApi('stop')">Stop</button></div>
+          <div class="js8-row"><span class="digi-note">Call</span>
+            <input class="js8-in" id="pskCall" maxlength="12" placeholder="Call" style="max-width:100px">
+            <span class="digi-note">Speed</span>
+            <select id="pskBaud" class="js8-sel"><option value="31">PSK31</option><option value="63">PSK63</option></select></div>
+          <div class="js8-row"><span class="digi-note">Tone (Hz)</span>
+            <input class="js8-in" id="pskTone" type="number" min="300" max="2800" style="max-width:80px">
+            <label class="digi-note"><input type="checkbox" id="pskAfc" checked> Follow frequency</label>
+            <button onclick="pskFind()">Find</button>
+            <button onclick="pskSave()">Save</button></div>
+          <div class="js8-rx" id="pskRx"></div>
+          <div class="digi-note" id="pskPartial"></div>
+          <div class="js8-row"><input class="js8-in" id="pskText" maxlength="200" placeholder="Text to send, e.g. CQ CQ DE 15GZ62 15GZ62 K" onkeydown="if (event.key === 'Enter') pskSend()">
+            <button onclick="pskSend()">Send</button></div>
+          <div class="js8-row">
+            <input class="js8-in" id="pskDx" maxlength="12" placeholder="DX call" style="max-width:100px">
+            <select id="pskMacro" class="js8-sel" style="flex:1" onchange="pskMacro(this.value); this.value = '';">
+              <option value="">Text template ...</option>
+              <option value="CQ CQ CQ DE {me} {me} {me} PSE K">CQ</option>
+              <option value="CQ CQ {me} TESTING AE5900 REMOTE V2 PROJECT PLZ REPORT">CQ test (AE5900 Remote)</option>
+              <option value="{dx} DE {me} K">Call DX</option>
+              <option value="{dx} DE {me} UR RST 599 599 K">Report 599</option>
+              <option value="R UR RST 599 599 BK">R + report</option>
+              <option value="QRZ? DE {me}">QRZ?</option>
+              <option value="AGN?">AGN?</option>
+              <option value="PSE K">PSE K</option>
+              <option value="TU 73 SK">TU 73 SK</option>
+              <option value="73 SK">73 SK</option></select>
+            <button onclick="pskApi('halt')" style="color:#ff6666;">Halt</button>
+            <button onclick="pskLogShow()">Log</button></div>
+          <pre id="pskLogBox" style="display:none;max-height:240px;overflow:auto;font-size:11px;background:#000;color:#9c9;padding:6px;border-radius:6px;white-space:pre-wrap;"></pre>
+          <div class="digi-note" id="pskNote"></div>`;
+        body.appendChild(h); pskBuilt = true; pskLast = 0; pskLine = null;
+    }
+    function pskCfgQuery() {
+        return 'call=' + encodeURIComponent(document.getElementById('pskCall').value.trim()) + '&baud=' + encodeURIComponent(document.getElementById('pskBaud').value) +
+               '&tone=' + encodeURIComponent(document.getElementById('pskTone').value) + '&afc=' + (document.getElementById('pskAfc').checked ? 1 : 0);
+    }
+    function pskSave() { fetch('/api/digi/psk/setcfg?' + pskCfgQuery()).then(r => r.json()).then(d => pskNote(d.note)); }
+    function pskFind() { fetch('/api/digi/psk/findtone').then(r => r.json()).then(d => { pskNote(d.note); if (d.ok) document.getElementById('pskTone').value = d.tone; }); }
+    function pskSend() {
+        const i = document.getElementById('pskText'); const v = i.value.trim(); if (!v) return;
+        fetch('/api/digi/psk/setcfg?' + pskCfgQuery()).then(() => pskApi('send?text=' + encodeURIComponent(v), d => { if (d.ok) i.value = ''; }));
+    }
+    function pskMacro(t) {
+        if (!t) return;
+        const me = document.getElementById('pskCall').value.trim().toUpperCase(), dx = document.getElementById('pskDx').value.trim().toUpperCase();
+        if (t.indexOf('{me}') >= 0 && !me) { pskNote('Enter your call first.'); return; }
+        if (t.indexOf('{dx}') >= 0 && !dx) { pskNote('Enter the DX call first.'); return; }
+        document.getElementById('pskText').value = t.replace(/\{me\}/g, me).replace(/\{dx\}/g, dx);
+        pskNote('Check the text, then press Send.');
+    }
+    function pskLogShow() {
+        const b = document.getElementById('pskLogBox');
+        if (b.style.display !== 'none') { b.style.display = 'none'; return; }
+        fetch('/api/digi/psk/log?n=150').then(r => r.json()).then(d => { b.textContent = (d.file ? d.file + '\n' : '') + (d.log || '(empty)'); b.style.display = 'block'; b.scrollTop = b.scrollHeight; });
+    }
+    function pskPoll() {
+        if (!document.body.classList.contains('digi-on') || digiTab !== 'psk' || !pskBuilt) return;
+        fetch('/api/digi/psk/status?since=' + pskLast).then(r => r.json()).then(d => {
+            const st = document.getElementById('pskState'); if (!st) return;
+            if (!d.available) { st.textContent = 'PSK31 module missing'; return; }
+            if (!pskInit) {
+                document.getElementById('pskCall').value = d.call || ''; document.getElementById('pskBaud').value = String(d.mode);
+                document.getElementById('pskTone').value = d.tone; document.getElementById('pskAfc').checked = !!d.afc; pskInit = true;
+            }
+            st.textContent = d.transmitting ? 'PSK31 TRANSMITTING' : (d.running ? 'PSK31 receiving' + (d.rx_alive ? '' : ' (no audio)') : 'PSK31 stopped');
+            document.getElementById('pskStartBtn').disabled = d.running;
+            document.getElementById('pskStopBtn').disabled = !d.running;
+            document.getElementById('pskPartial').textContent = d.running ? ((d.sig ? '\u25CF ' : '\u25CB ') + (d.partial ? d.partial + '_ ' : '') + ' | ' + d.freq + ' Hz | signal ' + d.snr + ' dB | ok ' + d.frames + ' / err ' + d.errors + (d.queued ? ' | queued ' + d.queued : '')) : '';
+            if (d.note) pskNote(d.note);
+            const rx = document.getElementById('pskRx');
+            if (d.last_id < pskLast) { pskLast = 0; rx.innerHTML = ''; pskLine = null; pskPoll(); return; }
+            const stick = rx.scrollTop + rx.clientHeight >= rx.scrollHeight - 20;
+            d.rx.forEach(i => {
+                if (i.kind === 'tx') {
+                    const row = document.createElement('div'); row.className = 'tx'; row.textContent = 'TX  ' + i.text; rx.appendChild(row); pskLine = null;
+                } else {
+                    if (!pskLine || i.br) { pskLine = document.createElement('div'); rx.appendChild(pskLine); }
+                    const sp = document.createElement('span'); sp.textContent = i.text + ' '; if (i.me) sp.className = 'me'; pskLine.appendChild(sp);
+                }
+                pskLast = Math.max(pskLast, i.id);
+            });
+            while (rx.children.length > 200) rx.removeChild(rx.firstChild);
+            if (stick) rx.scrollTop = rx.scrollHeight;
+        }).catch(() => {});
+    }
+    function pskActivate() {
+        const body = document.getElementById('digiBody');
+        if (!pskBuilt || !document.getElementById('pskRx')) pskBuild(body);
+        pskInit = false;
+        pskPoll();
+        if (!pskTimer) pskTimer = setInterval(pskPoll, 1000);
+    }
+    // --- Logbook ---
+    let logLoaded = false, logSearchT = null, logRows = {};
+    function logMsg(m) { tabNote('logNoteMsg', m, 7000); }
+    function logV(id) { return document.getElementById(id).value.trim(); }
+    function logFill(r) {
+        document.getElementById('logId').value = r.id || '';
+        document.getElementById('logDate').value = r.date || ''; document.getElementById('logTime').value = r.time || '';
+        document.getElementById('logCall').value = r.call || ''; document.getElementById('logName').value = r.name || '';
+        document.getElementById('logQth').value = r.qth || ''; document.getElementById('logLoc').value = r.loc || '';
+        document.getElementById('logCh').value = r.ch || ''; document.getElementById('logFreq').value = r.freq || '';
+        const sel = document.getElementById('logMode'); const m = r.mode || '';
+        if (m && ![...sel.options].some(o => o.value === m)) { const o = document.createElement('option'); o.value = o.textContent = m; sel.appendChild(o); }
+        sel.value = m;
+        document.getElementById('logRs').value = r.rst_s || ''; document.getElementById('logRr').value = r.rst_r || '';
+        document.getElementById('logNote').value = r.note || '';
+        document.getElementById('logQslS').checked = !!r.qsl_s; document.getElementById('logQslR').checked = !!r.qsl_r;
+        document.getElementById('logSaveBtn').textContent = r.id ? 'Save changes' : 'Save QSO';
+    }
+    function logModes(list) {
+        const sel = document.getElementById('logMode'); if (sel.options.length) return;
+        sel.innerHTML = '<option value="">Mode</option>' + (list || []).map(m => '<option value="' + m + '">' + m + '</option>').join('');
+    }
+    function logClear(fromRadio) {
+        logFill({});
+        if (!fromRadio) return;
+        fetch('/api/log/prefill').then(r => r.json()).then(d => { logModes(d.modes); logFill({ date: d.date, time: d.time, ch: d.ch, freq: d.freq, mode: d.mode, rst_s: d.rst_s, rst_r: d.rst_r }); }).catch(() => {});
+    }
+    function logNow() {
+        fetch('/api/log/prefill').then(r => r.json()).then(d => { document.getElementById('logDate').value = d.date; document.getElementById('logTime').value = d.time; }).catch(() => {});
+    }
+    function logBody() {
+        return { date: logV('logDate'), time: logV('logTime'), call: logV('logCall'), name: logV('logName'), qth: logV('logQth'), loc: logV('logLoc'),
+                 ch: logV('logCh'), freq: logV('logFreq'), mode: document.getElementById('logMode').value, rst_s: logV('logRs'), rst_r: logV('logRr'),
+                 note: logV('logNote'), qsl_s: document.getElementById('logQslS').checked, qsl_r: document.getElementById('logQslR').checked };
+    }
+    function logSave() {
+        const id = logV('logId');
+        fetch(id ? '/api/log/update/' + id : '/api/log/add', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(logBody()) })
+            .then(r => r.json()).then(d => { logMsg(d.note); if (d.ok) { logClear(true); logLoad(); } }).catch(() => logMsg('Request failed.'));
+    }
+    function logEdit(id) { const r = logRows[id]; if (r) { logFill(r); document.getElementById('logForm').scrollIntoView({ block: 'nearest' }); } }
+    function logDel(id) {
+        const r = logRows[id]; if (!r || !confirm('Delete the QSO with ' + r.call + ' (' + r.date + ' ' + r.time + ')?')) return;
+        fetch('/api/log/delete/' + id, { method: 'POST' }).then(r => r.json()).then(d => { logMsg(d.note); if (d.ok) logLoad(); }).catch(() => logMsg('Request failed.'));
+    }
+    function logSearchSoon() { clearTimeout(logSearchT); logSearchT = setTimeout(logLoad, 300); }
+    function logLoad() {
+        const q = document.getElementById('logSearch').value.trim();
+        fetch('/api/log/list?limit=200&q=' + encodeURIComponent(q)).then(r => r.json()).then(d => {
+            const box = document.getElementById('logList'); if (!box) return;
+            if (!d.ok) { box.textContent = d.note || 'Logbook not available.'; return; }
+            document.getElementById('logCount').textContent = d.all + ' QSO' + (d.all === 1 ? '' : 's') + (q ? ' (' + d.total + ' found)' : '') + (d.total > d.rows.length ? ', showing the newest ' + d.rows.length : '') + (d.error ? ' - ' + d.error : '');
+            logRows = {}; box.innerHTML = '';
+            d.rows.forEach(r => {
+                logRows[r.id] = r;
+                const row = document.createElement('div'); row.style.cssText = 'padding:4px 2px; border-bottom:1px solid #333; display:flex; gap:6px; align-items:baseline;';
+                const t = document.createElement('div'); t.style.cssText = 'flex:1; min-width:0; overflow-wrap:anywhere;';
+                const b = document.createElement('b'); b.textContent = r.call; t.appendChild(b);
+                const bits = [r.date + ' ' + r.time, r.mode, r.ch ? 'Ch ' + r.ch : '', r.freq ? r.freq + ' MHz' : '', (r.rst_s || r.rst_r) ? 'RST ' + (r.rst_s || '-') + '/' + (r.rst_r || '-') : '', r.name, r.qth, r.loc, r.note,
+                              (r.qsl_s || r.qsl_r) ? 'QSL ' + (r.qsl_s ? 'S' : '') + (r.qsl_r ? 'R' : '') : ''].filter(Boolean);
+                t.appendChild(document.createTextNode('  ' + bits.join(' \u00B7 ')));
+                const e = document.createElement('button'); e.textContent = 'Edit'; e.onclick = () => logEdit(r.id);
+                const x = document.createElement('button'); x.textContent = 'Del'; x.style.color = '#f66'; x.onclick = () => logDel(r.id);
+                row.appendChild(t); row.appendChild(e); row.appendChild(x); box.appendChild(row);
+            });
+            if (!d.rows.length) box.textContent = q ? 'Nothing found.' : 'No QSOs yet.';
+        }).catch(() => {});
+    }
+    function logFromTab() {
+        const el = id => { const e = document.getElementById(id); return e ? e.value.trim().toUpperCase() : ''; };
+        const pre = {};
+        const snr = c => (c && c.snr !== undefined && c.snr !== null) ? String(c.snr) : '';
+        if (digiTab === 'ft8') { const c = ft8CallData[ft8Target] || {}; pre.mode = 'FT8'; pre.call = ft8Target; pre.loc = c.grid || ''; pre.rst_r = snr(c); pre.rst_s = ''; }
+        else if (digiTab === 'js8') { const c = js8CallData[js8Target] || {}; pre.mode = 'JS8'; pre.call = js8Target; pre.loc = c.grid || ''; pre.rst_r = snr(c); pre.rst_s = ''; }
+        else if (digiTab === 'cw') { pre.mode = 'CW'; pre.call = el('cwDx'); pre.rst_s = pre.rst_r = '599'; }
+        else if (digiTab === 'rtty') { pre.mode = 'RTTY'; pre.call = el('rttyDx'); pre.rst_s = pre.rst_r = '599'; }
+        else if (digiTab === 'psk') { pre.mode = (document.getElementById('pskBaud') && document.getElementById('pskBaud').value === '63') ? 'PSK63' : 'PSK31'; pre.call = el('pskDx'); pre.rst_s = pre.rst_r = '599'; }
+        else if (digiTab === 'sstv') { pre.mode = 'SSTV'; pre.rst_s = pre.rst_r = ''; }
+        else if (digiTab === 'wspr') { pre.mode = 'WSPR'; pre.rst_s = pre.rst_r = ''; }
+        logOpen(pre);
+    }
+    // Aus den Digimode-Tabs: Logbuch mit den bekannten Daten vorbelegen und oeffnen
+    function logOpen(pre) {
+        pre = pre || {};
+        const area = document.getElementById('setupArea'); if (area) area.open = true;
+        const sec = document.getElementById('sec_logbook'); if (sec) { sec.open = true; }
+        fetch('/api/log/prefill').then(r => r.json()).then(d => {
+            logModes(d.modes);
+            const base = { date: d.date, time: d.time, ch: d.ch, freq: d.freq, mode: d.mode, rst_s: d.rst_s, rst_r: d.rst_r };
+            logFill(Object.assign(base, pre));
+            logLoad();
+            if (sec) sec.scrollIntoView({ block: 'start' });
+        }).catch(() => {});
+    }
+    (function () {
+        const boot = () => {
+            const sec = document.getElementById('sec_logbook');
+            if (sec) sec.addEventListener('toggle', () => { if (sec.open) { if (!document.getElementById('logId').value && !document.getElementById('logDate').value) logClear(true); logLoad(); } });
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+    })();
+
     // --- SSTV-Tab (eigener Ablauf: Bild hochladen, anpassen, senden; Empfang mit Bildverlauf) ---
     let sstvTimer = null, sstvToken = null, sstvPrevTimer = null, sstvImgs = '', sstvModes = null, sstvLevelInit = false, sstvRxActive = false;
     function sstvNote(m) { tabNote('sstvNote', m); }

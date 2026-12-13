@@ -56,7 +56,7 @@ reboot
 Der Installer hat einige Optionen, siehe `bash install.sh --help`:
 
 - `--with-sdr`: richtet zusätzlich einen RTL-SDR-Dongle als S-Meter ein
-- `--with-datamodes`: installiert zusätzlich die Digimode-Programme (Debian-Paket `hamradio-datamodes`: WSJT-X, JS8Call, fldigi, QSSTV, ...; groß). Die eingebauten Modi CW, RTTY und SSTV brauchen nur `alsa-utils` und `python3-pil`, die immer installiert werden.
+- `--with-datamodes`: installiert zusätzlich die Digimode-Programme (Debian-Paket `hamradio-datamodes`: WSJT-X, JS8Call, fldigi, QSSTV, ...; groß). Die eingebauten Modi CW, RTTY, PSK31 und SSTV brauchen nur `alsa-utils` und `python3-pil`, die immer installiert werden.
 - `--with-password`: fragt schon bei der Installation nach dem Web-Passwort (sonst fragt die Seite beim ersten Besuch)
 - `--with-mumble`: installiert zusätzlich Mumble (optional, WebAudio braucht es nicht)
 - `--no-tailscale`: ohne Tailscale (dann nur HTTP auf Port 5000, kein HTTPS)
@@ -65,7 +65,7 @@ Der Installer hat einige Optionen, siehe `bash install.sh --help`:
 Während der Installation zeigt Tailscale einen Anmelde-Link. Diesen im Browser öffnen und der Anleitung folgen. Der Installer lässt sich jederzeit erneut starten und ergänzt nur, was fehlt. Sein Log liegt unter `~/ae5900-install.log`.
 
 3. Im Browser `http://IP-DES-RASPBERRY:5000` öffnen (oder `https://IP-DES-RASPBERRY:5443`, wenn auch gesendet werden soll). Beim ersten Besuch fordert die Seite dazu auf, ein Passwort zu setzen (einmal pro Gerät, mit dem du dich anmeldest).
-4. Ganz unten auf "SETUP & SYNC" tippen und den Sync ausführen.
+4. Ganz unten auf "SETUP & SYNC" tippen (dort liegen alle Einstellungen).
 5. Im Setup unter „Radio key P4 and firmware“ „Set P4 to VFO“ drücken (Mic Type 2, Funkgerät im HF-Modus), siehe Abschnitt „So funktioniert es“.
 
 Aktualisieren später immer mit `git pull` und das Programm neu starten. Eigene Einstellungen und das eigene Hintergrundbild bleiben dabei erhalten.
@@ -180,7 +180,7 @@ Wer Tailscale nutzen möchte: Den erzeugten Tailscale-Link in den Browser kopier
 7. Stelle an deinem AE5900 Mikrofon TYPE 2 ein. Die Taste P4 des Funkgeräts dient als VFO-Taste (für den VFO-Modus); das Programm kann sie für dich setzen, siehe Schritt 11. Die Tasten P1 - P4 werden in der Weboberfläche nicht mehr angeboten: Alles andere wurde durch Software ersetzt (VOX, Suchlauf, ...), und eine VOX des Funkgeräts auf einer P-Taste könnte senden, ohne dass der T/R-Umschalter es merkt.
 8. Führe `python3 ae_5900_v2.py` auf dem Hostrechner/Server aus (der Installer startet es beim Booten bereits automatisch).
 9. Öffne auf dem Endgerät `http://HOSTNAMEIP:5000` oder `https://HOSTNAMEIP:5443` in deinem Browser. Beim ersten Besuch setzt du ein Passwort. Danach solltest du bereits Kontrolle über dein AE5900 haben.
-10. Öffne ganz unten im WebUI das Setup und führe den Sync aus.
+10. Öffne ganz unten im WebUI das Setup (SETUP & SYNC), dort liegen alle Einstellungen.
 11. Wähle im Setup & Sync unter „Radio key P4 and firmware“, was P4 gerade tut (Werkseinstellung: OFF), und drücke „Set P4 to VFO“. Das Programm bedient das Geräte-Menü (etwa 8 s, das Funkgerät nicht anfassen; das Funkgerät muss im HF-Modus sein: einschalten und dabei FUNC halten, dann HF-Modus wählen).
 12. Auf dem Hostrechner solltest du im Lautstärkeregler (pavucontrol) gegebenenfalls Anpassungen machen. Typische Anpassung: Menüpunkt "Konfiguration", Standard-Soundkarte deine im Netzwerk angebundene Soundkarte.
 
@@ -231,11 +231,13 @@ Ein ESP32-C3 mit Relais erdet den SDR-Zweig, solange das Funkgerät sendet. Teil
 
 ### Digimodes:
 
-FT8, CW und RTTY sind in die App eingebaut und brauchen kein Zusatzprogramm auf deinem Computer (Raspberry Pi: `sudo apt install wsjtx-improved alsa-utils`). Geöffnet werden sie mit dem Knopf **⚙ DIGIMODES**. Details: [DIGIMODES_INTERN_DE.md](DIGIMODES_INTERN_DE.md) (🇬🇧 [EN](DIGIMODES_INTERN.md)).
+FT8, CW, RTTY, PSK31 und SSTV sind in die App eingebaut (WSPR ebenfalls, für lizenzierte Funkamateure: Schalter `digi_wspr_enable` in der `config.json`) und brauchen kein Zusatzprogramm auf deinem Computer (Raspberry Pi: `sudo apt install wsjtx-improved alsa-utils`). Geöffnet werden sie mit dem Knopf **⚙ DIGIMODES**. Details: [DIGIMODES_INTERN_DE.md](DIGIMODES_INTERN_DE.md) (🇬🇧 [EN](DIGIMODES_INTERN.md)).
 
 Andere Programme (WSJT-CB, WSJT-X, FT4, JS8Call) laufen auf dem Computer, mit dem du im Browser arbeitest, über ein virtuelles Audiokabel und Hamlib. Details: [DIGIMODES_EXTERN_DE.md](DIGIMODES_EXTERN_DE.md) (🇬🇧 [EN](DIGIMODES_EXTERN.md)).
 
 Unter Setup & Sync → **Tools** gibt es einen **Testton** (Einzelton oder Zweiton) und einen **Burst**-Modus (getakteter Ton für Reichweitentests, optional mit Rufzeichen, Höchstdauer einstellbar). Wenn Dauertöne nur einen Teil der Nennleistung erreichen: [SSBPOWER_DE.md](SSBPOWER_DE.md) (🇬🇧 [EN](SSBPOWER.md)).
+
+Setup & Sync → **Logbook** führt deine QSOs auf dem Pi (Datum/Zeit UTC, Call, Name, QTH, Locator, Kanal, Frequenz, Modus, RST, Notiz, QSL), belegt Kanal, Frequenz, Modus und Zeit vom Funkgerät vor und exportiert **ADIF** und **CSV**. Der Knopf **+ Log QSO** in jedem Digimode-Tab übernimmt die Daten der gewählten Station.
 
 ### S-Meter (drei Quellen):
 
@@ -266,7 +268,7 @@ Ein guter WebSDR lässt sich einfach mit OpenWebRX, einem Raspberry Pi, einem RT
 
 ### Versionsinformationen & Änderungsübersicht
 
-Aktuell: **V-111226 DTV**. Aktualisieren immer mit `git pull`.
+Aktuell: **V-131226 CLU**. Aktualisieren immer mit `git pull`.
 
 1. Neu: die VFO-Taste im Setup & Sync (schaltet Funkgerät und Weboberfläche zwischen Kanalmodus und VFO um, erzwingt Kanal 01 oder 27,555 MHz), die P4-Zuweisung über das Geräte-Menü, VFO-Schrittweite und Display-Prüfung mit der Kamera („Display read allowed“), anklickbare Kanalnummern im HF-Wasserfall und alle 11-m-Kanäle im VFO. Zur Sicherheit geändert: Die Tasten P1-P4 werden in der Weboberfläche nicht mehr angeboten. Siehe Abschnitt „Kamera: das Geräte-Display lesen“.
 2. Neu: VFO-Rad statt S-SCAN/MW im VFO-Band (Wischen oder Mausrad; ein Rastpunkt = „VFO freq. step“; schnelles Drehen sendet die fertige Frequenz). Außerdem im VFO: 3-6 getippte Ziffern werden mit Nullen aufgefüllt (27555 ergibt 27,555 MHz). Siehe Abschnitt „VFO-Modus“. Die „VFO freq. step“ und die Schrittweite am Funkgerät müssen gleich sein.

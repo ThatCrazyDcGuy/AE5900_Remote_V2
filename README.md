@@ -151,7 +151,7 @@ During the installation Tailscale shows a login link. Open it in a browser and f
 The installer has a few options, see `bash install.sh --help`:
 
 - `--with-sdr`: also set up an RTL-SDR dongle as S-meter
-- `--with-datamodes`: also install the digimode programs (Debian package `hamradio-datamodes`: WSJT-X, JS8Call, fldigi, QSSTV, ...; large). The built-in CW, RTTY and SSTV only need `alsa-utils` and `python3-pil`, which are always installed.
+- `--with-datamodes`: also install the digimode programs (Debian package `hamradio-datamodes`: WSJT-X, JS8Call, fldigi, QSSTV, ...; large). The built-in CW, RTTY, PSK31 and SSTV only need `alsa-utils` and `python3-pil`, which are always installed.
 - `--with-password`: ask for the web password during the installation (otherwise the page asks at the first visit)
 - `--with-mumble`: also install Mumble (optional, WebAudio does not need it)
 - `--no-tailscale`: skip Tailscale (then only HTTP on port 5000, no HTTPS)
@@ -172,7 +172,7 @@ Update later with `git pull` and restart the program. Your own settings (`config
 7. Set the microphone type to "TYPE 2" on your AE5900. The key P4 of the radio is used as the VFO key (needed for the VFO mode); the program can set it for you, see step 11. The P1–P4 keys are no longer offered in the web interface: everything else is replaced by software (VOX, scan, ...), and a radio VOX on a P key could transmit without the T/R switch noticing.
 8. Run `python3 ae_5900_v2.py` on the host machine/server (the installer already starts it automatically at boot).
 9. Open `http://HOSTNAMEIP:5000` or `https://HOSTNAMEIP:5443` in your browser on your client device. At the first visit the page asks you to set a password (once per device you log in with). Then you should have control over your AE5900.
-10. Open the "Setup" section at the very bottom of the WebUI and perform the sync.
+10. Open the "Setup" section (SETUP & SYNC) at the very bottom of the WebUI, where all settings are.
 11. In Setup & Sync under "Radio key P4 and firmware" choose what P4 does now (factory setting: OFF) and press "Set P4 to VFO". The program drives the radio menu (about 8 s, do not touch the radio; the radio must be in HF mode: power on while holding FUNC, then choose HF mode).
 12. You may need to make adjustments in the volume control (pavucontrol) on the host machine. Typical adjustments include setting your network-connected sound card as the default sound card under the "Configuration" tab.
 
@@ -223,11 +223,13 @@ An ESP32-C3 with a relay grounds the SDR branch while the radio transmits. Parts
 
 ### Digimodes:
 
-FT8, CW and RTTY are built into the app and need no extra program on your computer (Raspberry Pi: `sudo apt install wsjtx-improved alsa-utils`). Open them with the **⚙ DIGIMODES** button. Details: [DIGIMODES_INTERN.md](DIGIMODES_INTERN.md) (🇩🇪 [DE](DIGIMODES_INTERN_DE.md)).
+FT8, CW, RTTY, PSK31 and SSTV are built into the app (WSPR too, for licensed amateurs: switch `digi_wspr_enable` in `config.json`) and need no extra program on your computer (Raspberry Pi: `sudo apt install wsjtx-improved alsa-utils`). Open them with the **⚙ DIGIMODES** button. Details: [DIGIMODES_INTERN.md](DIGIMODES_INTERN.md) (🇩🇪 [DE](DIGIMODES_INTERN_DE.md)).
 
 Other programs (WSJT-CB, WSJT-X, FT4, JS8Call) run on the computer you browse with, through a virtual audio cable and Hamlib. Details: [DIGIMODES_EXTERN.md](DIGIMODES_EXTERN.md) (🇩🇪 [DE](DIGIMODES_EXTERN_DE.md)).
 
 Setup & Sync → **Tools** has a **Test tone** (single tone or two-tone) and a **Burst** mode (timed tone for range tests, optional call sign, adjustable maximum duration). If steady tones reach only part of the rated power: [SSBPOWER.md](SSBPOWER.md) (🇩🇪 [DE](SSBPOWER_DE.md)).
+
+Setup & Sync → **Logbook** keeps your QSOs on the Pi (date/time UTC, call, name, QTH, locator, channel, frequency, mode, RST, note, QSL), fills in channel, frequency, mode and time from the radio, and exports **ADIF** and **CSV**. The button **+ Log QSO** in every digimode tab takes over the data of the selected station.
 
 ### S-Meter (three sources):
 
@@ -260,7 +262,7 @@ Check out OpenwebrxPlus: https://luarvique.github.io/ppa/ RTL-SDR Blog v4: https
 
 ### Version Info & Changelog
 
-Current version: **V-111226 DTV**. Always update using `git pull`.
+Current version: **V-131226 CLU**. Always update using `git pull`.
 
 1. New: the VFO key in Setup & Sync (switches radio and web interface between channel mode and VFO, forces channel 01 or 27.555 MHz), the P4 key assignment through the radio menu, VFO step and display check with the camera ("Display read allowed"), clickable channel numbers in the RF waterfall and all 11 m channels in VFO. Changed for safety: the P1-P4 keys are no longer offered in the web interface. See the section "Camera: reading the radio display".
 2. New: VFO wheel instead of S-SCAN/MW in the VFO band (swipe or mouse wheel; one notch = "VFO freq. step"; fast turning sends the finished frequency). Also in VFO: 3-6 typed digits are filled with zeros (27555 gives 27.555 MHz). See the section "VFO mode". The "VFO freq. step" and the step on the radio must be the same.
