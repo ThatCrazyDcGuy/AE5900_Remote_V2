@@ -128,6 +128,7 @@ class Ft8Engine:
         self.tick = 0.0
         self._gen = 0
         self.auto = False               # Auto-Antwort, nach jedem Start aus
+        self.his = ""                   # Rufzeichen der Gegenstation (fuer jt9 -x, Hash-Aufloesung)
         self.auto_state = None          # {'dx','msg','kind','tries','sent_slot','final'}
         self._auto_last = None
 
@@ -238,8 +239,12 @@ class Ft8Engine:
 
     def _decode(self, tmp, wav, slot_start):
         try:
-            r = subprocess.run([self.get("digi_ft8_jt9", "jt9"), "-8", "-d", "3", "-a", tmp, "-t", tmp, wav],
-                               capture_output=True, text=True, cwd=tmp, timeout=60)
+            cmd = [self.get("digi_ft8_jt9", "jt9"), "-8", "-d", "3", "-a", tmp, "-t", tmp]
+            if self.call():                                 # eigenes Rufzeichen: sonst bleibt der Hash "<...>" von uns unaufgeloest
+                cmd += ["-c", self.call()]
+            if self.his:                                    # Gegenstation im laufenden QSO: ihr Hash wird ebenfalls aufgeloest
+                cmd += ["-x", self.his]
+            r = subprocess.run(cmd + [wav], capture_output=True, text=True, cwd=tmp, timeout=60)
         except (OSError, subprocess.TimeoutExpired) as e:
             self.note = "Decoder failed: %s" % e
             self.log("JT9 failed: %s" % e)
@@ -289,7 +294,8 @@ class Ft8Engine:
         self.log("RX id=%d snr=%s dt=%s f=%s %s%s" % (item["id"], snr, dt, freq, msg, "  <ME>" if me else ""))
         s = self._sender(toks)
         if s and s != self.call():
-            self.calls[s] = {"snr": snr, "utc": item["utc"], "parity": parity, "freq": freq}
+            grid = self._grid_in(toks) or (self.calls.get(s) or {}).get("grid", "")
+            self.calls[s] = {"snr": snr, "utc": item["utc"], "parity": parity, "freq": freq, "grid": grid}
             if len(self.calls) > 120:
                 self.calls.pop(min(self.calls, key=lambda k: self.calls[k]["utc"]), None)
         if me and self.auto:
@@ -298,6 +304,15 @@ class Ft8Engine:
             except Exception as ex:
                 self.log("AUTO error: %r" % (ex,))
                 self.set_auto(False)
+
+    @staticmethod
+    def _grid_in(toks):
+        """Locator (4 oder 6 Zeichen) in der Nachricht; RR73 sieht wie ein Locator aus und zaehlt nicht."""
+        for t in toks[1:]:
+            t = t.upper()
+            if t != "RR73" and re.fullmatch(r"[A-R]{2}[0-9]{2}([A-X]{2})?", t):
+                return t
+        return ""
 
     def _sender(self, toks):
         if not toks:
@@ -400,6 +415,12 @@ class Ft8Engine:
             parity = 1 - self.calls[to_call]["parity"]
         if not auto:
             self.auto_state = None                              # eigenes Senden uebernimmt: laufenden Auto-Ablauf beenden
+        his = (to_call or "").strip("<>").upper()
+        if not his:
+            t0 = msg.split()
+            his = t0[0].strip("<>").upper() if t0 and t0[0].upper() != "CQ" else ""
+        if his and his != self.call() and re.fullmatch(r"[A-Z0-9/]{3,13}", his):
+            self.his = his
         old = self.pending
         self.pending = {"msg": msg, "tones": tones, "parity": parity, "wav": wav, "auto": auto}
         if old and old.get("wav"):
@@ -489,7 +510,7 @@ class Ft8Engine:
             self.tick = time.time()
             self._thread = threading.Thread(target=self._loop, daemon=True)
             self._thread.start()
-        calls = sorted(({"call": k, "snr": v["snr"], "utc": v["utc"]} for k, v in self.calls.items()),
+        calls = sorted(({"call": k, "snr": v["snr"], "utc": v["utc"], "grid": v.get("grid", "")} for k, v in self.calls.items()),
                        key=lambda c: -c["utc"])
         pend = self.pending
         return {"running": self.running, "transmitting": self.transmitting, "call": self.call(), "grid": self.grid(),
