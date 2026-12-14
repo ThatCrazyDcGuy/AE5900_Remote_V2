@@ -151,7 +151,7 @@ During the installation Tailscale shows a login link. Open it in a browser and f
 The installer has a few options, see `bash install.sh --help`:
 
 - `--with-sdr`: also set up an RTL-SDR dongle as S-meter
-- `--with-datamodes`: also install the digimode programs (Debian package `hamradio-datamodes`: WSJT-X, JS8Call, fldigi, QSSTV, ...; large). The built-in CW, RTTY, PSK31 and SSTV only need `alsa-utils` and `python3-pil`, which are always installed.
+- `--with-datamodes`: also install the digimode programs (Debian package `hamradio-datamodes`: WSJT-X, JS8Call, fldigi, QSSTV, ...; large). The built-in CW, RTTY, PSK31 and SSTV only need `alsa-utils` and `python3-pil` (FreeDV needs the library `libcodec2`, which the installer adds), which are always installed.
 - `--with-password`: ask for the web password during the installation (otherwise the page asks at the first visit)
 - `--with-mumble`: also install Mumble (optional, WebAudio does not need it)
 - `--no-tailscale`: skip Tailscale (then only HTTP on port 5000, no HTTPS)
@@ -223,7 +223,7 @@ An ESP32-C3 with a relay grounds the SDR branch while the radio transmits. Parts
 
 ### Digimodes:
 
-FT8, CW, RTTY, PSK31 and SSTV are built into the app (WSPR too, for licensed amateurs: switch `digi_wspr_enable` in `config.json`) and need no extra program on your computer (Raspberry Pi: `sudo apt install wsjtx-improved alsa-utils`). Open them with the **⚙ DIGIMODES** button. Details: [DIGIMODES_INTERN.md](DIGIMODES_INTERN.md) (🇩🇪 [DE](DIGIMODES_INTERN_DE.md)).
+FT8, CW, RTTY, PSK31, SSTV and FreeDV (digital voice) are built into the app (WSPR too, for licensed amateurs: switch `digi_wspr_enable` in `config.json`) and need no extra program on your computer (Raspberry Pi: `sudo apt install wsjtx-improved alsa-utils`). Open them with the **⚙ DIGIMODES** button. Details: [DIGIMODES_INTERN.md](DIGIMODES_INTERN.md) (🇩🇪 [DE](DIGIMODES_INTERN_DE.md)).
 
 Other programs (WSJT-CB, WSJT-X, FT4, JS8Call) run on the computer you browse with, through a virtual audio cable and Hamlib. Details: [DIGIMODES_EXTERN.md](DIGIMODES_EXTERN.md) (🇩🇪 [DE](DIGIMODES_EXTERN_DE.md)).
 
@@ -262,7 +262,7 @@ Check out OpenwebrxPlus: https://luarvique.github.io/ppa/ RTL-SDR Blog v4: https
 
 ### Version Info & Changelog
 
-Current version: **V-131226 CLU**. Always update using `git pull`.
+Current version: **V-141226 DFV**. Always update using `git pull`.
 
 1. New: the VFO key in Setup & Sync (switches radio and web interface between channel mode and VFO, forces channel 01 or 27.555 MHz), the P4 key assignment through the radio menu, VFO step and display check with the camera ("Display read allowed"), clickable channel numbers in the RF waterfall and all 11 m channels in VFO. Changed for safety: the P1-P4 keys are no longer offered in the web interface. See the section "Camera: reading the radio display".
 2. New: VFO wheel instead of S-SCAN/MW in the VFO band (swipe or mouse wheel; one notch = "VFO freq. step"; fast turning sends the finished frequency). Also in VFO: 3-6 typed digits are filled with zeros (27555 gives 27.555 MHz). See the section "VFO mode". The "VFO freq. step" and the step on the radio must be the same.

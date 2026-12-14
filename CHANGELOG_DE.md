@@ -6,7 +6,17 @@ Aktualisieren immer mit `git pull`, danach das Programm neu starten.
 
 Hinweis: Einige Versionsbezeichnungen in älteren Einträgen wurden korrigiert (der Datumsteil ist TTMMJJ).
 
-### V-131226 CLU (aktuell)
+### V-141226 DFV (aktuell)
+
+FreeDV und eine Korrektur für springende Digimode-Anzeigen.
+
+1. Neu (Digimodes): **FreeDV**-Tab (neue Datei `ae_freedv.py`). Digitale Sprache über den SSB-Audiopfad: Deine Stimme vom Browser-Mikrofon wird als FreeDV-Signal gesendet, die Sprache empfangener FreeDV-Stationen wird dekodiert und über den normalen **Listen**-Stream wiedergegeben. Modi **700D** (Vorgabe), **700E**, **700C**, **1600** und **800XA**; im Tab lassen sich der TX-Pegel (Vorgabe 30 %) und eine optionale Stille ohne Signal einstellen. Der Tab zeigt, ob das Funkgerät synchron ist, die Signalqualität und die CPU-Last. Er nutzt die Systembibliothek `libcodec2` direkt (keine Zusatzprogramme, kein Compiler) und erscheint nur, wenn die Bibliothek installiert ist. Halbduplex mit PTT wie gewohnt; VOX funktioniert. Immer nur ein Digimode gleichzeitig (auch mit FreeDV). 2400A/2400B (FM-Modi mit 48-kHz-Modem) und 2020 (braucht LPCNet) sind nicht enthalten. Getestet mit aufgenommener Sprache durch die ganze Kette (alle fünf Modi) und auf drei Anlagen des Autors; die Feineinstellung des TX-Pegels am eigenen Funkgerät bleibt dir überlassen (erst Dummy Load und Leistungsmesser). Der Tab enthält einen kurzen Hinweis, vor der Nutzung die Regeln des eigenen Landes zu prüfen.
+2. Änderung (Stille bei FreeDV): Die FSK-Modi 1600 und 800XA melden im Rauschen hin und wieder kurz ein falsches „Sync“. Die Sprache wird deshalb erst nach einer Mindestzeit ununterbrochenen Syncs freigegeben (800XA 1,0 s, 1600 0,4 s). In 240 s reinem Rauschen blieb die Stummschaltung bei beiden Modi geschlossen. Die Folge: Die erste Sekunde einer 800XA-Aussendung fehlt. Die Stille lässt sich im Tab abschalten.
+3. Korrektur (Digimode-Tabs): Die Anzeigen mit wechselndem Inhalt (Statuszeile, die Zeile mit dem gerade empfangenen Wort bei CW/RTTY/PSK31, die FreeDV-Information) haben jetzt eine feste Höhe. Vorher schoben sie alles darunter um 15 bis 80 Pixel nach unten, sobald etwas empfangen wurde, und die PTT-Taste wanderte mit. Gemessen auf drei Bildschirmbreiten: Die Verschiebung beträgt jetzt in allen für den Test verfügbaren Tabs (CW, RTTY, PSK31, FreeDV, SSTV) 0 px; die Tabs JS8, FT8 und WSPR verwenden dieselbe Regel für ihre Statuszeile.
+4. Änderung (Installer): `install.sh` installiert zusätzlich die Bibliothek `libcodec2` (der Paketname ist je nach Debian-Version verschieden), wenn die Distribution sie hat.
+5. Änderung (`.gitignore`): `ae_freedv.py` gehört zum Repository.
+
+### V-131226 CLU
 
 Jahresendputz.
 

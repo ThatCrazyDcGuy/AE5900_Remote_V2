@@ -6,7 +6,17 @@ Always update with `git pull`, then restart the program.
 
 Note: some version labels in older entries were corrected (the date part is DDMMYY).
 
-### V-131226 CLU (current)
+### V-141226 DFV (current)
+
+FreeDV, and a fix for jumping digimode displays.
+
+1. New (digimodes): **FreeDV** tab (new file `ae_freedv.py`). Digital voice over the SSB audio path: your voice from the browser microphone is sent as a FreeDV signal, and the speech of received FreeDV stations is decoded and played through the normal **Listen** stream. Modes **700D** (default), **700E**, **700C**, **1600** and **800XA**; the TX level (default 30 %) and an optional silence when there is no signal can be set in the tab. The tab shows whether the radio is in sync, the signal quality and the CPU load. It uses the system library `libcodec2` directly (no extra programs, no compiler) and appears only when the library is installed. Half duplex with PTT as usual; VOX works. Only one digimode at a time (also with FreeDV). 2400A/2400B (FM modes with a 48 kHz modem) and 2020 (needs LPCNet) are not included. Tested with recorded speech through the whole chain (all five modes) and on three stations of the author; the fine tuning of the TX level on your own radio is up to you (dummy load and a power meter first). The tab carries a short hint to check the rules of your country before use.
+2. Change (silence in FreeDV): the FSK modes 1600 and 800XA report a short false "sync" in noise now and then. The speech is therefore released only after a minimum time of steady sync (800XA 1.0 s, 1600 0.4 s). In 240 s of pure noise the mute stayed closed in both modes. The consequence: the first second of an 800XA transmission is cut. The silence can be switched off in the tab.
+3. Fix (digimode tabs): the displays that change their content (status line, the line with the word being received in CW/RTTY/PSK31, the FreeDV information) now have a fixed height. Before, they pushed everything below them down by 15 to 80 pixels as soon as something was received, and the PTT key moved with it. Measured on three screen widths: the shift is now 0 px in all tabs that were available for the test (CW, RTTY, PSK31, FreeDV, SSTV); the JS8, FT8 and WSPR tabs use the same rule for their status line.
+4. Change (installer): `install.sh` also installs the library `libcodec2` (the package name differs between Debian releases) if the distribution has it.
+5. Change (`.gitignore`): `ae_freedv.py` is part of the repository.
+
+### V-131226 CLU
 
 Cleanup at the end of the year.
 

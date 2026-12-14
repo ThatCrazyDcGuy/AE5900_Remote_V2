@@ -284,6 +284,11 @@
         .sstv-sl input[type=range] { width: 110px; }
         .sstv-prev { max-width: 100%; border-radius: 6px; background: #000; display: block; margin: 4px 0; }
         .digi-note { color: #888; font-size: 0.85em; }
+        /* Digimode-Tabs: Anzeigen mit wechselndem Inhalt haben feste Hoehe, damit nichts darunter (PTT!) verrutscht */
+        #digiBody .js8-row > b[id$="State"] { flex: 1 1 100%; min-height: 1.5em; line-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #digiBody [id$="Partial"] { height: 1.5em; line-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #digiBody #freedvInfo { height: 1.5em; line-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 6px 0 0 0; }
+        #digiBody #freedvHint { height: 2.8em; line-height: 1.4em; overflow: hidden; margin: 0 0 6px 0; }
         .setup-area { margin-top: 30px; border-top: 1px solid #333; padding-top: 20px; color: #888; text-align: left; max-width: 420px; margin: 0 auto; }
         .hold-button { 
             position: relative; 
@@ -2240,7 +2245,7 @@ if (authLocked) {
             socket.on('connect', () => {
                 console.log("Socket.IO verbunden via: " + socket.io.engine.transport.name);
                 const vInd = document.getElementById('versionIndicator');
-                if (vInd) vInd.textContent = "V-131226 CLU";
+                if (vInd) vInd.textContent = "V-141226 DFV";
                 wfJoined = false; if (typeof wfSync === 'function') wfSync();   // nach (Neu-)Verbindung wieder anmelden
             });
 
@@ -2851,14 +2856,15 @@ if (authLocked) {
             tabs.appendChild(b);
         });
         const d = digiInfo[digiTab];
-        if (digiTab === 'js8') { ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; pskBuilt = false; wsprBuilt = false; js8Activate(); return; }
-        if (digiTab === 'ft8') { js8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; pskBuilt = false; wsprBuilt = false; ft8Activate(); return; }
-        if (digiTab === 'cw') { js8Built = false; ft8Built = false; rttyBuilt = false; sstvBuilt = false; pskBuilt = false; wsprBuilt = false; cwActivate(); return; }
-        if (digiTab === 'rtty') { js8Built = false; ft8Built = false; cwBuilt = false; sstvBuilt = false; pskBuilt = false; wsprBuilt = false; rttyActivate(); return; }
-        if (digiTab === 'psk') { js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; wsprBuilt = false; pskActivate(); return; }
-        if (digiTab === 'wspr') { js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; pskBuilt = false; wsprActivate(); return; }
-        if (digiTab === 'sstv') { js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; wsprBuilt = false; pskBuilt = false; sstvActivate(); return; }
-        js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; wsprBuilt = false; pskBuilt = false;
+        if (digiTab === 'js8') { ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; pskBuilt = false; wsprBuilt = false; freedvBuilt = false; js8Activate(); return; }
+        if (digiTab === 'ft8') { js8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; pskBuilt = false; wsprBuilt = false; freedvBuilt = false; ft8Activate(); return; }
+        if (digiTab === 'cw') { js8Built = false; ft8Built = false; rttyBuilt = false; sstvBuilt = false; pskBuilt = false; wsprBuilt = false; freedvBuilt = false; cwActivate(); return; }
+        if (digiTab === 'rtty') { js8Built = false; ft8Built = false; cwBuilt = false; sstvBuilt = false; pskBuilt = false; wsprBuilt = false; freedvBuilt = false; rttyActivate(); return; }
+        if (digiTab === 'freedv') { js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; wsprBuilt = false; pskBuilt = false; freedvActivate(); return; }
+        if (digiTab === 'psk') { js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; wsprBuilt = false; freedvBuilt = false; pskActivate(); return; }
+        if (digiTab === 'wspr') { js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; pskBuilt = false; freedvBuilt = false; wsprActivate(); return; }
+        if (digiTab === 'sstv') { js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; wsprBuilt = false; pskBuilt = false; freedvBuilt = false; sstvActivate(); return; }
+        js8Built = false; ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; wsprBuilt = false; pskBuilt = false; freedvBuilt = false;
         body.className = 'digi-note';
         body.innerHTML = '<b>' + d.label + '</b>: found ' + Object.keys(d.found).join(', ') + '.<br>Controls for this mode follow in the next stage.';
     }
@@ -3520,6 +3526,65 @@ if (authLocked) {
         pskInit = false;
         pskPoll();
         if (!pskTimer) pskTimer = setInterval(pskPoll, 1000);
+    }
+    // --- FreeDV-Tab (Versuchsstand: nur sichtbar, wenn ae_freedv.py im Programmordner liegt) ---
+    let freedvTimer = null, freedvInit = false, freedvBuilt = false;
+    function freedvNote(m) { tabNote('freedvNote', m); }
+    function freedvApi(path, then) {
+        fetch('/api/digi/freedv/' + path).then(r => r.json()).then(d => { if (d.note) freedvNote(d.note); if (then) then(d); freedvPoll(); }).catch(() => freedvNote('Request failed.'));
+    }
+    function freedvBuild(body) {
+        body.innerHTML = ''; body.className = '';
+        const h = document.createElement('div');
+        h.innerHTML = `
+          <div class="js8-row"><b id="freedvState">FreeDV: ...</b><span style="flex:1"></span>
+            <button onclick="freedvApi('start')">Start</button>
+            <button onclick="freedvApi('stop')">Stop</button></div>
+          <div class="js8-row"><span class="digi-note">Mode</span>
+            <select id="freedvMode" class="js8-sel"><option value="700D">700D</option><option value="700E">700E</option><option value="700C">700C</option><option value="1600">1600</option><option value="800XA">800XA</option></select>
+            <span class="digi-note">TX level</span>
+            <input id="freedvLevel" type="range" min="5" max="100" step="1" style="flex:1; min-width:80px;" oninput="document.getElementById('freedvLevelV').textContent = this.value + ' %'">
+            <span class="digi-note" id="freedvLevelV" style="min-width:40px;"></span></div>
+          <div class="js8-row"><label class="digi-note"><input type="checkbox" id="freedvSq" checked> Silence when there is no signal</label>
+            <span style="flex:1"></span><button onclick="freedvSave()">Save</button></div>
+          <div class="digi-note" id="freedvInfo">Signal quality: - | CPU: -</div>
+          <div class="digi-note" id="freedvHint"></div>
+          <div class="digi-note" style="margin:6px 0;">
+            1. Press <b>Start</b>. 2. Start the microphone as usual and press PTT to talk: your voice is sent as a FreeDV signal. 3. Press <b>Listen</b> to hear the decoded speech of stations you receive.
+            Both stations need the same mode (700D is the usual choice; 700E is more robust against fading; 1600, 700C and 800XA are older or special modes). Set the TX level so the radio shows no ALC action and stays within its power limit; test on the dummy load first.</div>
+          <div class="digi-note" style="margin:6px 0; border-left:3px solid #c80; padding-left:8px;">
+            <b>Rules: please check the current rules for your country.</b>
+            Often only a few channels are intended for digital modes. On any other channel first ask whether the frequency is free, give your call sign and announce the test that will follow.</div>
+          <div class="digi-note" id="freedvNote"></div>`;
+        body.appendChild(h); freedvBuilt = true;
+    }
+    function freedvSave() {
+        const q = 'mode=' + document.getElementById('freedvMode').value + '&level=' + document.getElementById('freedvLevel').value + '&squelch=' + (document.getElementById('freedvSq').checked ? 1 : 0);
+        fetch('/api/digi/freedv/setcfg?' + q).then(r => r.json()).then(d => freedvNote(d.note));
+    }
+    function freedvPoll() {
+        if (!document.body.classList.contains('digi-on') || digiTab !== 'freedv' || !freedvBuilt) return;
+        fetch('/api/digi/freedv/status').then(r => r.json()).then(d => {
+            const st = document.getElementById('freedvState'); if (!st) return;
+            if (!d.available) { st.textContent = 'FreeDV module missing'; return; }
+            if (!freedvInit) {
+                document.getElementById('freedvMode').value = d.mode; document.getElementById('freedvLevel').value = d.level;
+                document.getElementById('freedvLevelV').textContent = d.level + ' %'; document.getElementById('freedvSq').checked = !!d.squelch; freedvInit = true;
+            }
+            st.textContent = d.running ? ('FreeDV ' + d.mode + ': ' + (d.ptt ? 'sending' : (d.tx_recent ? 'active' : (d.sync ? 'in sync' : 'listening')))) : 'FreeDV: stopped';
+            const hints = [];
+            if (d.running && !d.mic_ready) hints.push('Microphone not started yet.');
+            if (d.running && !d.webaudio) hints.push('Audio output ("Listen") is switched off in the settings.');
+            document.getElementById('freedvInfo').textContent = 'Signal quality: ' + (d.running && d.sync ? d.snr + ' dB' : '-') + ' | CPU: ' + (d.running ? d.cpu_tx + ' / ' + d.cpu_rx + ' %' : '-');
+            document.getElementById('freedvHint').textContent = hints.join(' ');
+        }).catch(() => {});
+    }
+    function freedvActivate() {
+        const body = document.getElementById('digiBody');
+        if (!freedvBuilt || !document.getElementById('freedvMode')) freedvBuild(body);
+        freedvInit = false;
+        freedvPoll();
+        if (!freedvTimer) freedvTimer = setInterval(freedvPoll, 1000);
     }
     // --- Logbook ---
     let logLoaded = false, logSearchT = null, logRows = {};

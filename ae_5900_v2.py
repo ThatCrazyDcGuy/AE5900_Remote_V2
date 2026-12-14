@@ -1781,9 +1781,13 @@ def audio_stream_worker():
             # (fuers Wasserfall-Pegel beim Senden) - das ist eure eigene Stimme, kein RX-Signal.
             # Das nur fuers Wasserfall verwenden, aber NICHT ans "Listen"-Feature weiterschicken,
             # sonst hoert man sich beim gleichzeitigen PTT+Mikro-Sprechen selbst zurueck.
-            if radio.config.get("webaudio_enabled", False) and not tx_state:
+            if freedv_running() and not tx_state:      # FreeDV: statt des Funkgeraete-Audios geht die dekodierte Sprache zum Browser
+                data_out = FREEDV["engine"].rx_feed(data, rate)
+            else:
+                data_out = data
+            if radio.config.get("webaudio_enabled", False) and not tx_state and data_out is not None and len(data_out):
                 # encode_adpcm() setzt sich pro Paket selbst zurueck (siehe dort).
-                encoded = encode_adpcm(data)
+                encoded = encode_adpcm(data_out)
                 # Als Base64-Text statt roher Bytes verschickt - die auf dem Pi installierte
                 # python3-engineio-Version hat einen Bug beim Kodieren binaerer Pakete ueber die
                 # HTTP-Polling-Transportart (bevor auf WebSocket hochgestuft wurde). Text laeuft
@@ -4172,6 +4176,14 @@ def which_ci(name):
             continue
     return None
 
+# FreeDV: nur anbieten, wenn das Modul ae_freedv.py im Programmordner liegt (Versuchsstand, nicht Teil der Veroeffentlichung)
+try:
+    import ae_freedv
+except ImportError:
+    ae_freedv = None
+if ae_freedv is not None:
+    DIGI_TOOLS["freedv"] = {"label": "FreeDV", "needs_all": [], "apt": "sudo apt install libcodec2-1.2"}
+
 def digi_check():
     out = {}
     for key, d in DIGI_TOOLS.items():
@@ -4193,6 +4205,14 @@ def digi_check():
         if key == "wspr" and not radio.config.get("digi_wspr_enable", False):
             found = {}                            # WSPR ist nur fuer Funkamateure gedacht: standardmaessig ausgeblendet
             missing = []
+        if key == "freedv":                   # keine Programme, sondern die Bibliothek libcodec2 (per ctypes)
+            try:
+                ae_freedv._load()
+                found = {"libcodec2": "ok"}
+                missing = []
+            except Exception:
+                found = {}
+                missing = ["libcodec2-1.2"]
         if key == "sstv" and ae_sstv is None:      # Bild-Bibliothek (PIL) fehlt: Tab nicht anbieten
             found = {}
             missing = missing + ["python3-pil"]
@@ -4273,7 +4293,7 @@ def api_js8_start():
     b = js8_bridge()
     if b.connected or (JS8["proc"] and JS8["proc"].poll() is None):
         return jsonify({"ok": True, "note": "JS8Call is already running."})
-    other = js8_other_running() or ("FT8 monitoring" if (FT8["engine"] and FT8["engine"].running) else None) or ("CW" if cw_running() else None) or ("RTTY" if rtty_running() else None) or ("PSK31" if psk_running() else None) or ("SSTV" if sstv_running() else None) or ("WSPR" if wspr_running() else None) or ("test tone / burst" if tt_active() else None)
+    other = js8_other_running() or ("FT8 monitoring" if (FT8["engine"] and FT8["engine"].running) else None) or ("CW" if cw_running() else None) or ("RTTY" if rtty_running() else None) or ("PSK31" if psk_running() or freedv_running() else None) or ("SSTV" if sstv_running() else None) or ("WSPR" if wspr_running() else None) or ("test tone / burst" if tt_active() else None)
     if other:
         return jsonify({"ok": False, "note": f"{other} is running. Only one digimode program at a time: stop it first."})
     exe = js8_binary()
@@ -4466,7 +4486,7 @@ def tt_burst(mode, freq, level, tone_s, every_s, max_s, use_id):
             if reason:
                 b["note"] = "Burst stopped: " + reason
                 break
-            if js8_running() or cw_running() or rtty_running() or psk_running() or sstv_running() or wspr_running() or (FT8["engine"] and FT8["engine"].running):
+            if js8_running() or cw_running() or rtty_running() or psk_running() or freedv_running() or sstv_running() or wspr_running() or (FT8["engine"] and FT8["engine"].running):
                 b["note"] = "Burst stopped: a digimode was started."
                 break
             nxt += every_s
@@ -4502,7 +4522,7 @@ def _tt_check_start():
         return "aplay not found (sudo apt install alsa-utils)."
     if tt_active():
         return "A test tone or burst is already running."
-    if js8_running() or cw_running() or rtty_running() or psk_running() or sstv_running() or wspr_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
+    if js8_running() or cw_running() or rtty_running() or psk_running() or freedv_running() or sstv_running() or wspr_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
         return "A digimode is running. Stop it first, only one at a time."
     blocked = js8_send_blocked()
     if blocked:
@@ -4601,7 +4621,7 @@ def sstv_running():
     return bool(e and (e.running or e.transmitting))
 
 def _sstv_other_running():
-    return js8_running() or cw_running() or rtty_running() or psk_running() or wspr_running() or tt_active() or bool(FT8["engine"] and FT8["engine"].running)
+    return js8_running() or cw_running() or rtty_running() or psk_running() or freedv_running() or wspr_running() or tt_active() or bool(FT8["engine"] and FT8["engine"].running)
 
 def _sstv_opts():
     def num(name, lo, hi, default):
@@ -4773,7 +4793,7 @@ def wspr_running():
     return bool(e and (e.running or e.transmitting))
 
 def _wspr_other_running():
-    return js8_running() or cw_running() or rtty_running() or psk_running() or sstv_running() or tt_active() or bool(FT8["engine"] and FT8["engine"].running)
+    return js8_running() or cw_running() or rtty_running() or psk_running() or freedv_running() or sstv_running() or tt_active() or bool(FT8["engine"] and FT8["engine"].running)
 
 @app.route('/api/digi/wspr/status')
 def api_wspr_status():
@@ -4970,7 +4990,7 @@ def api_ft8_start():
         return jsonify({"ok": False, "note": "ae_ft8.py is missing."})
     if js8_running():
         return jsonify({"ok": False, "note": "JS8Call is running. Only one digimode program at a time: stop it first."})
-    if cw_running() or rtty_running() or psk_running() or sstv_running() or wspr_running() or tt_active():
+    if cw_running() or rtty_running() or psk_running() or freedv_running() or sstv_running() or wspr_running() or tt_active():
         return jsonify({"ok": False, "note": "CW, RTTY, SSTV, WSPR or a test tone is running. Only one digimode at a time: stop it first."})
     if not digi_check()["ft8"]["ok"]:
         return jsonify({"ok": False, "note": "jt9 / ft8code / arecord / aplay not found (sudo apt install wsjtx-improved alsa-utils)."})
@@ -5068,7 +5088,7 @@ def api_cw_start():
     e = cw_engine()
     if e is None:
         return jsonify({"ok": False, "note": "ae_cw.py is missing."})
-    if js8_running() or rtty_running() or psk_running() or sstv_running() or wspr_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
+    if js8_running() or rtty_running() or psk_running() or freedv_running() or sstv_running() or wspr_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
         return jsonify({"ok": False, "note": "Another digimode is running. Only one at a time: stop it first."})
     if not digi_check()["cw"]["ok"]:
         return jsonify({"ok": False, "note": "arecord / aplay not found (sudo apt install alsa-utils)."})
@@ -5173,7 +5193,7 @@ def api_rtty_start():
     e = rtty_engine()
     if e is None:
         return jsonify({"ok": False, "note": "ae_rtty.py is missing."})
-    if js8_running() or cw_running() or psk_running() or sstv_running() or wspr_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
+    if js8_running() or cw_running() or psk_running() or freedv_running() or sstv_running() or wspr_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
         return jsonify({"ok": False, "note": "Another digimode is running. Only one at a time: stop it first."})
     if not digi_check()["rtty"]["ok"]:
         return jsonify({"ok": False, "note": "arecord / aplay not found (sudo apt install alsa-utils)."})
@@ -5279,7 +5299,7 @@ def api_psk_start():
     e = psk_engine()
     if e is None:
         return jsonify({"ok": False, "note": "ae_psk.py is missing."})
-    if js8_running() or cw_running() or rtty_running() or sstv_running() or wspr_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
+    if js8_running() or cw_running() or rtty_running() or freedv_running() or sstv_running() or wspr_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
         return jsonify({"ok": False, "note": "Another digimode is running. Only one at a time: stop it first."})
     if not digi_check()["psk"]["ok"]:
         return jsonify({"ok": False, "note": "arecord / aplay not found (sudo apt install alsa-utils)."})
@@ -5349,6 +5369,73 @@ def api_psk_log():
     return jsonify({"ok": True, "log": e.log.tail(n) if e else "", "file": e.log.path if e else ""})
 
 
+# ---------- FreeDV (nur wenn ae_freedv.py vorhanden ist) ----------
+FREEDV = {"engine": None}
+
+def freedv_running():
+    e = FREEDV["engine"]
+    return bool(e and e.running)
+
+def freedv_engine():
+    if ae_freedv is None:
+        return None
+    if FREEDV["engine"] is None:
+        FREEDV["engine"] = ae_freedv.FreedvEngine(lambda k, d=None: radio.config.get(k, d))
+    return FREEDV["engine"]
+
+@app.route('/api/digi/freedv/status')
+def api_freedv_status():
+    e = freedv_engine()
+    if e is None:
+        return jsonify({"available": False})
+    st = e.status()
+    st["available"] = True
+    st["mic_ready"] = mic_tx_stream is not None
+    st["webaudio"] = bool(radio.config.get("webaudio_enabled", False))
+    st["ptt"] = bool(radio.is_tx)
+    return jsonify(st)
+
+@app.route('/api/digi/freedv/start')
+def api_freedv_start():
+    e = freedv_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "FreeDV module missing."})
+    if js8_running() or cw_running() or rtty_running() or psk_running() or sstv_running() or wspr_running() or tt_active() or (FT8["engine"] and FT8["engine"].running):
+        return jsonify({"ok": False, "note": "Another digimode is running. Only one at a time: stop it first."})
+    try:
+        e.start()
+    except ae_freedv.FreedvError as ex:
+        return jsonify({"ok": False, "note": str(ex)})
+    print("[FREEDV] gestartet, Modus %s, Pegel %d %%" % (e.mode, e.cfg_level()))
+    return jsonify({"ok": True, "note": "FreeDV started (%s). Use the microphone and PTT as usual; listen with the Listen button." % e.mode})
+
+@app.route('/api/digi/freedv/stop')
+def api_freedv_stop():
+    e = freedv_engine()
+    if e:
+        e.stop()
+        print("[FREEDV] gestoppt")
+    return jsonify({"ok": True, "note": "Stopped."})
+
+@app.route('/api/digi/freedv/setcfg')
+def api_freedv_setcfg():
+    e = freedv_engine()
+    if e is None:
+        return jsonify({"ok": False, "note": "FreeDV module missing."})
+    mode = request.args.get("mode", "700D")
+    radio.config["freedv_mode"] = mode if mode in ae_freedv.VOICE_MODES else "700D"
+    try:
+        radio.config["freedv_level"] = max(1, min(100, int(float(request.args.get("level", 30)))))
+    except ValueError:
+        radio.config["freedv_level"] = 30
+    radio.config["freedv_squelch"] = request.args.get("squelch", "1") != "0"
+    radio.save_config()
+    note = "Saved."
+    if e.running and e.mode != radio.config["freedv_mode"]:
+        note = "Saved. The mode changes at the next Start."
+    return jsonify({"ok": True, "note": note})
+
+
 # ---------- Logbook (QSO-Liste auf dem Pi, CSV/ADIF-Export) ----------
 try:
     import ae_logbook
@@ -5357,7 +5444,7 @@ except ImportError as _e:
     print("[LOG] ae_logbook.py fehlt (%s): Logbuch nicht verfuegbar. Bitte ALLE Dateien aktualisieren." % _e)
 
 LOGBOOK = {"book": None}
-APP_VERSION_LABEL = "V-131226 CLU"
+APP_VERSION_LABEL = "V-141226 DFV"
 
 def logbook():
     if ae_logbook is None:
@@ -7033,7 +7120,13 @@ def handle_mic_pcm(b64str):
         adpcm_bytes = base64.b64decode(b64str)
         samples = decode_adpcm(adpcm_bytes)
         svox_feed(samples)
-        pcm_bytes = struct.pack(f"{len(samples)}h", *samples)
+        if freedv_running():                       # FreeDV: statt der Stimme geht das Modem-Signal zum Funkgeraet
+            modem = FREEDV["engine"].tx_feed(np.asarray(samples, dtype=np.int16), 48000, 48000)
+            if not len(modem):
+                return
+            pcm_bytes = modem.tobytes()
+        else:
+            pcm_bytes = struct.pack(f"{len(samples)}h", *samples)
         # Gleiches Prinzip wie im Prototyp: bei vollem Puffer aeltestes Paket verwerfen,
         # damit die Latenz nicht immer weiter anwaechst.
         if mic_tx_queue.full():

@@ -56,7 +56,7 @@ reboot
 Der Installer hat einige Optionen, siehe `bash install.sh --help`:
 
 - `--with-sdr`: richtet zusätzlich einen RTL-SDR-Dongle als S-Meter ein
-- `--with-datamodes`: installiert zusätzlich die Digimode-Programme (Debian-Paket `hamradio-datamodes`: WSJT-X, JS8Call, fldigi, QSSTV, ...; groß). Die eingebauten Modi CW, RTTY, PSK31 und SSTV brauchen nur `alsa-utils` und `python3-pil`, die immer installiert werden.
+- `--with-datamodes`: installiert zusätzlich die Digimode-Programme (Debian-Paket `hamradio-datamodes`: WSJT-X, JS8Call, fldigi, QSSTV, ...; groß). Die eingebauten Modi CW, RTTY, PSK31 und SSTV brauchen nur `alsa-utils` und `python3-pil` (FreeDV braucht die Bibliothek `libcodec2`, die der Installer mitbringt), die immer installiert werden.
 - `--with-password`: fragt schon bei der Installation nach dem Web-Passwort (sonst fragt die Seite beim ersten Besuch)
 - `--with-mumble`: installiert zusätzlich Mumble (optional, WebAudio braucht es nicht)
 - `--no-tailscale`: ohne Tailscale (dann nur HTTP auf Port 5000, kein HTTPS)
@@ -231,7 +231,7 @@ Ein ESP32-C3 mit Relais erdet den SDR-Zweig, solange das Funkgerät sendet. Teil
 
 ### Digimodes:
 
-FT8, CW, RTTY, PSK31 und SSTV sind in die App eingebaut (WSPR ebenfalls, für lizenzierte Funkamateure: Schalter `digi_wspr_enable` in der `config.json`) und brauchen kein Zusatzprogramm auf deinem Computer (Raspberry Pi: `sudo apt install wsjtx-improved alsa-utils`). Geöffnet werden sie mit dem Knopf **⚙ DIGIMODES**. Details: [DIGIMODES_INTERN_DE.md](DIGIMODES_INTERN_DE.md) (🇬🇧 [EN](DIGIMODES_INTERN.md)).
+FT8, CW, RTTY, PSK31, SSTV und FreeDV (digitale Sprache) sind in die App eingebaut (WSPR ebenfalls, für lizenzierte Funkamateure: Schalter `digi_wspr_enable` in der `config.json`) und brauchen kein Zusatzprogramm auf deinem Computer (Raspberry Pi: `sudo apt install wsjtx-improved alsa-utils`). Geöffnet werden sie mit dem Knopf **⚙ DIGIMODES**. Details: [DIGIMODES_INTERN_DE.md](DIGIMODES_INTERN_DE.md) (🇬🇧 [EN](DIGIMODES_INTERN.md)).
 
 Andere Programme (WSJT-CB, WSJT-X, FT4, JS8Call) laufen auf dem Computer, mit dem du im Browser arbeitest, über ein virtuelles Audiokabel und Hamlib. Details: [DIGIMODES_EXTERN_DE.md](DIGIMODES_EXTERN_DE.md) (🇬🇧 [EN](DIGIMODES_EXTERN.md)).
 
@@ -268,7 +268,7 @@ Ein guter WebSDR lässt sich einfach mit OpenWebRX, einem Raspberry Pi, einem RT
 
 ### Versionsinformationen & Änderungsübersicht
 
-Aktuell: **V-131226 CLU**. Aktualisieren immer mit `git pull`.
+Aktuell: **V-141226 DFV**. Aktualisieren immer mit `git pull`.
 
 1. Neu: die VFO-Taste im Setup & Sync (schaltet Funkgerät und Weboberfläche zwischen Kanalmodus und VFO um, erzwingt Kanal 01 oder 27,555 MHz), die P4-Zuweisung über das Geräte-Menü, VFO-Schrittweite und Display-Prüfung mit der Kamera („Display read allowed“), anklickbare Kanalnummern im HF-Wasserfall und alle 11-m-Kanäle im VFO. Zur Sicherheit geändert: Die Tasten P1-P4 werden in der Weboberfläche nicht mehr angeboten. Siehe Abschnitt „Kamera: das Geräte-Display lesen“.
 2. Neu: VFO-Rad statt S-SCAN/MW im VFO-Band (Wischen oder Mausrad; ein Rastpunkt = „VFO freq. step“; schnelles Drehen sendet die fertige Frequenz). Außerdem im VFO: 3-6 getippte Ziffern werden mit Nullen aufgefüllt (27555 ergibt 27,555 MHz). Siehe Abschnitt „VFO-Modus“. Die „VFO freq. step“ und die Schrittweite am Funkgerät müssen gleich sein.

@@ -1,8 +1,8 @@
-# Built-in digimodes (FT8, CW, RTTY, PSK31, SSTV, WSPR)
+# Built-in digimodes (FT8, CW, RTTY, PSK31, SSTV, FreeDV, WSPR)
 
 Wechsle Sprache zu DE: [🇩🇪 Deutsch](DIGIMODES_INTERN_DE.md) · Back to the [README](README.md) · External programs: [DIGIMODES_EXTERN.md](DIGIMODES_EXTERN.md)
 
-FT8, CW, RTTY, PSK31, SSTV and WSPR run **inside the AE5900 Remote itself**, on the Raspberry Pi. No second program with a window, no virtual audio cable, no browser audio. The app listens to the sound card of the Pi, decodes, and sends by playing audio to the radio and switching PTT itself.
+FT8, CW, RTTY, PSK31, SSTV, FreeDV and WSPR run **inside the AE5900 Remote itself**, on the Raspberry Pi. No second program with a window, no virtual audio cable, no browser audio. The app listens to the sound card of the Pi, decodes, and sends by playing audio to the radio and switching PTT itself.
 
 Open them with the button **⚙ DIGIMODES** at the bottom right (next to ⚙ SETUP & SYNC). The panel opens between the display and the keys; **the keys stay usable**, so you can still change channel and frequency. The button turns into **✕ DIGIMODES**; press it to close the panel.
 
@@ -16,6 +16,7 @@ Open them with the button **⚙ DIGIMODES** at the bottom right (next to ⚙ SET
 | CW | `arecord`, `aplay` | `sudo apt install alsa-utils` |
 | RTTY | `arecord`, `aplay` | `sudo apt install alsa-utils` |
 | PSK31 | `arecord`, `aplay` | `sudo apt install alsa-utils` |
+| FreeDV | library `libcodec2` (no program) | `sudo apt install libcodec2-1.2` (the package name differs between releases) |
 | SSTV | `arecord`, `aplay`, Python module PIL | `sudo apt install alsa-utils python3-pil` |
 | WSPR (hidden by default, see below) | `wsprd`, `arecord`, `aplay` | `sudo apt install wsjtx-improved alsa-utils` (`wsprd` is part of the WSJT-X package) |
 
@@ -31,7 +32,7 @@ Check: `which jt9 ft8code arecord aplay`. A tab only appears when its programs a
 - Set the playback volume (`alsamixer` or `wpctl`) so the signal is clean: no ALC action, no splatter. Less is more.
 - **First test with the antenna switch on Dummy** (or a dummy load) and a second receiver, for example your OpenWebRX. Let it decode your own signal before you go on the air.
 - PTT is switched by the app. The 30 s connection-loss cut-off does not apply to digimode transmissions (they can be long); the PTT timeout (Setup & Sync) still limits them. **Halt** stops sending at once.
-- Only **one digimode at a time** (FT8, CW, RTTY, PSK31, JS8). Press Stop in the running tab first.
+- Only **one digimode at a time** (FT8, CW, RTTY, PSK31, FreeDV, JS8). Press Stop in the running tab first.
 - The **frequency and channel are yours to choose**, with the keys of the WebUI. The app does not set them.
 
 ## FT8
@@ -112,6 +113,23 @@ Only one digimode at a time: stop the other modes first. While sending, receptio
 Settings in `config.json` (optional): `digi_sstv_in`, `digi_sstv_out` (audio devices, default `default`), `sstv_level` (percent).
 
 Requirements: `arecord`, `aplay` (`sudo apt install alsa-utils`) and the Python image library (`sudo apt install python3-pil`).
+
+## FreeDV
+
+FreeDV is a digital **voice** mode: your speech is compressed, sent as a narrow digital signal through the SSB audio path, and decoded again by the receiving station. It sounds different from analog SSB (a bit "robotic") but stays readable at much weaker signals. The app uses the system library `libcodec2` directly. The tab appears when the library is found (`sudo apt install libcodec2-1.2`; the package name differs between releases, the installer takes care of it).
+
+1. Choose the **mode** (both stations must use the same one) and the **TX level**, press **Save**, then **Start**.
+   - **700D** is the usual choice, **700E** is more robust against fading, **700C**, **1600** and **800XA** are older or special modes.
+2. **Sending:** start the microphone in the web page as usual and press PTT (or use VOX). Your voice goes out as a FreeDV signal instead of analog speech. The status shows **active** while the microphone is running and **sending** while the radio transmits.
+3. **Receiving:** press **Listen**. The speech of received FreeDV stations is decoded and played; the status shows **in sync** and the signal quality. "Listen" must be switched on in the settings; the tab says so if it is off.
+4. **TX level:** the default of 30 % is a starting point. Test on the dummy load with a power meter: the radio must show no ALC action and stay within its power limit (the signal is a continuous tone mixture, not a speech peak).
+5. **Silence when there is no signal** mutes the output until a signal is in sync. For 800XA the first second of a transmission is cut by this (1600: 0.4 s), because those modes report short false syncs in noise.
+
+Half duplex: send and receive take turns. Not included: 2400A/2400B (FM modes with a 48 kHz modem) and 2020 (needs LPCNet).
+
+> **Rules:** please check the current rules for your country. Often only a few channels are intended for digital modes. On any other channel first ask whether the frequency is free, give your call sign and announce the test that will follow.
+
+Settings in `config.json`: `freedv_mode`, `freedv_level`, `freedv_squelch`.
 
 ## WSPR
 

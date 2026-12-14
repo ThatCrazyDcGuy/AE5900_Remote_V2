@@ -23,7 +23,7 @@ Usage: bash install.sh [options]
   --with-cam             also install ffmpeg and tesseract-ocr for the optional USB webcam (Setup & Sync -> Camera)
   --with-datamodes       also install the digimode programs from Debian's 'hamradio-datamodes' (WSJT-X incl. jt9/ft8code for the
                          built-in FT8, JS8Call, fldigi, QSSTV, ...). Large (graphical programs, several hundred MB).
-                         The built-in CW, RTTY and SSTV only need alsa-utils and python3-pil, which are always installed.
+                         The built-in CW, RTTY, PSK31 and SSTV only need alsa-utils and python3-pil, which are always installed (FreeDV needs the library libcodec2, which is installed too if the distribution has it).
   --with-password        ask for the web password right now (otherwise the installer only asks if you want to,
                          and the web page asks for it at the first visit)
   --no-tailscale         skip Tailscale (HTTPS, phone microphone and wake lock need it;
@@ -121,6 +121,13 @@ if ! $APT install -y "${OPTIONAL_PKGS[@]}"; then
     for pkg in "${OPTIONAL_PKGS[@]}"; do
         $APT install -y "$pkg" >/dev/null 2>&1 || warn "Optional package '$pkg' could not be installed (continuing without it)."
     done
+fi
+# FreeDV braucht die Bibliothek libcodec2 (Paketname je nach Debian-Version libcodec2-1.2, libcodec2-1.0, ...)
+CODEC2_PKG="$(apt-cache search --names-only '^libcodec2-[0-9.]+$' 2>/dev/null | awk '{print $1}' | sort -V | tail -n1 || true)"
+if [ -n "$CODEC2_PKG" ]; then
+    $APT install -y "$CODEC2_PKG" >/dev/null 2>&1 || warn "Package '$CODEC2_PKG' (needed for FreeDV) could not be installed (continuing without it)."
+else
+    info "No libcodec2 package found - the FreeDV tab will not appear (see DIGIMODES_INTERN.md)."
 fi
 $APT remove -y pipewire-media-session >/dev/null 2>&1 || true   # altes Session-Modul, kollidiert mit WirePlumber
 
