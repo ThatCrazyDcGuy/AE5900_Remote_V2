@@ -4224,6 +4224,24 @@ def api_digi_check():
     return jsonify(digi_check())
 
 
+@app.route('/api/digi/active')
+def api_digi_active():
+    """Welche Digimodes laufen gerade? (fuer die Markierung der Tabs und der DIGIMODES-Taste, auch bei geschlossenem Panel)"""
+    checks = {
+        "js8": lambda: js8_running(), "ft8": lambda: bool(FT8["engine"] and FT8["engine"].running),
+        "cw": lambda: cw_running(), "rtty": lambda: rtty_running(), "psk": lambda: psk_running(),
+        "freedv": lambda: freedv_running(), "sstv": lambda: sstv_running(), "wspr": lambda: wspr_running(),
+    }
+    run = []
+    for k, fn in checks.items():
+        try:
+            if fn():
+                run.append(k)
+        except Exception:
+            pass
+    return jsonify({"active": run})
+
+
 # ---------- JS8Call: Programm starten/stoppen und ueber die JSON-API bedienen ----------
 try:
     import ae_js8
