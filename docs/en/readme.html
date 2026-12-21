@@ -2,17 +2,17 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AE5900 Remote Control V2 – AE5900 Remote</title>
-<meta name="description" content="A LAN/Web Remote Rig Control System for the Albrecht AE-5900 radio, simulating the AMM-500 microphone. This allows the AE5900 to be operated via a web browser in a webinterface.">
+<meta name="description" content="Wechsle Sprache zu DE: 🇩🇪 Deutsch · Website: thatcrazydcguy.github.io/AE5900_Remote_V2">
 <link rel="canonical" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/readme.html"><link rel="alternate" hreflang="en" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/readme.html"><link rel="alternate" hreflang="de" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/readme.html">
 <meta property="og:type" content="website"><meta property="og:title" content="AE5900 Remote Control V2 – AE5900 Remote">
-<meta property="og:description" content="A LAN/Web Remote Rig Control System for the Albrecht AE-5900 radio, simulating the AMM-500 microphone. This allows the AE5900 to be operated via a web browser in a webinterface."><meta property="og:url" content="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/readme.html">
+<meta property="og:description" content="Wechsle Sprache zu DE: 🇩🇪 Deutsch · Website: thatcrazydcguy.github.io/AE5900_Remote_V2"><meta property="og:url" content="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/readme.html">
 <meta property="og:image" content="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/webui_last.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#121212">
 <link rel="stylesheet" href="../style.css">
 </head><body>
 <header class="top"><div class="bar"><a class="brand" href="../index.html">AE5900&nbsp;Remote</a><a class="nav" href="../index.html">Home</a><a class="nav" href="../en/readme.html">Manual</a><a class="nav" href="../en/digimodes-intern.html">Built-in digimodes</a><a class="nav" href="../en/digimodes-extern.html">External digimode programs</a><a class="nav" href="../en/changelog.html">Changelog</a><a class="nav" href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a><a class="nav" href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a><a class="nav lang" hreflang="de" href="../de/readme.html">Deutsch</a></div></header>
 <main><article><h1 id="ae5900-remote-control-v2">AE5900 Remote Control V2</h1>
-<p>Wechsle Sprache zu DE: <a href="../de/readme.html">🇩🇪 Deutsch</a></p>
+<p>Wechsle Sprache zu DE: <a href="../de/readme.html">🇩🇪 Deutsch</a> · Website: <a href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/">thatcrazydcguy.github.io/AE5900_Remote_V2</a></p>
 <h2 id="english-version-of-readme">ENGLISH VERSION OF README</h2>
 <p>A LAN/Web Remote Rig Control System for the Albrecht AE-5900 radio, simulating the AMM-500 microphone. This allows the AE5900 to be operated via a web browser in a webinterface.</p>
 <h3 id="the-foreword">The Foreword:</h3>
@@ -105,6 +105,7 @@ Flexible solutions provide better access. And that's exactly what this project s
 <li>Radio menu keys (BACK/UP/DOWN/ENTER/MENU) under the camera picture, and a modulation quick row FM/AM/USB/LSB</li>
 <li>VFO mode with a tuning wheel and auto-completion of typed frequencies</li>
 <li>A VFO key that switches radio and web interface between channel mode and VFO, optional camera support for the radio menu (P4 key, VFO step, display check), clickable channel numbers in the RF waterfall</li>
+<li>Key feedback (vibration) on touch devices, switchable per device</li>
 </ol>
 <blockquote>
 <p><strong>Note:</strong> The web interface can be open on several devices at the same time (for example a second screen). Transmit from one device at a time. If the device that holds PTT in the web interface disappears (crash, lost connection), the PTT kill switch cuts TX after 30 seconds (default, adjustable 5-45 s in Setup), even if other devices are still connected. Hamlib/Rigctl software (e.g. OpenWebRX, fldigi) next to a browser is fine.</p>
@@ -256,8 +257,12 @@ The installer has a few options, see <code>bash install.sh --help</code>:</p>
 <li>There's always something missing. What isn't there, will come later.</li>
 </ol>
 <h3 id="version-info-changelog">Version Info &amp; Changelog</h3>
-<p>Current version: <strong>V-141226 DFV</strong>. Always update using <code>git pull</code>.</p>
+<p>Current version: <strong>V-211226 OPT</strong>. Always update using <code>git pull</code>.</p>
 <ol>
+<li>New: key feedback (vibration) on touch devices, switchable per device in Setup &amp; Sync (off / short / strong; Android). A running digimode is marked with a green frame and dot on its tab and a green "● DIGIMODES" button.</li>
+<li>Fix: the Start/Stop keys of the digimode tabs no longer flicker, and the browser password manager no longer offers saved logins in the digimode text fields. New: website for GitHub Pages in the folder <code>docs/</code> (build with <code>python3 docs/build_pages.py</code>).</li>
+<li>Also new since V-141226 DFV: FreeDV (digital voice) as a built-in digimode (700D, 700E, 700C, 1600, 800XA; needs the library <code>libcodec2</code>), and the digimode displays no longer jump when something is received.</li>
+<li>Also new since V-131226 CLU: PSK31 tab, the Logbook (ADIF/CSV export), WSPR hidden behind a config switch, FT8 hash call signs in plain text.</li>
 <li>New: the VFO key in Setup &amp; Sync (switches radio and web interface between channel mode and VFO, forces channel 01 or 27.555 MHz), the P4 key assignment through the radio menu, VFO step and display check with the camera ("Display read allowed"), clickable channel numbers in the RF waterfall and all 11 m channels in VFO. Changed for safety: the P1-P4 keys are no longer offered in the web interface. See the section "Camera: reading the radio display".</li>
 <li>New: VFO wheel instead of S-SCAN/MW in the VFO band (swipe or mouse wheel; one notch = "VFO freq. step"; fast turning sends the finished frequency). Also in VFO: 3-6 typed digits are filled with zeros (27555 gives 27.555 MHz). See the section "VFO mode". The "VFO freq. step" and the step on the radio must be the same.</li>
 <li>New: RF waterfall "around the channel" up to 400 kHz (about 40 channels).</li>

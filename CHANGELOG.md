@@ -6,7 +6,17 @@ Always update with `git pull`, then restart the program.
 
 Note: some version labels in older entries were corrected (the date part is DDMMYY).
 
-### V-141226 DFV (current)
+### V-211226 OPT (current)
+
+Fine tuning: key feedback, a clearer display of the running digimode, two fixes and a website.
+
+1. New (key feedback): Setup & Sync → "Key feedback on this device" with **off / short / strong**. The phone vibrates briefly when a button is pressed (15 ms or 40 ms). The setting is stored per device and browser, off by default, and only reacts to touch (not to the mouse). It works on Android (Chrome, Firefox); Apple browsers (iPhone/iPad) do not allow web pages to vibrate, and the setting says so there.
+2. New (digimodes): a running digimode is now marked. Its tab gets a green frame and a small green dot, also when another tab is shown, and the button **DIGIMODES** turns green with a dot ("● DIGIMODES") as soon as any mode runs, also with the panel closed. New endpoint `/api/digi/active`, polled every 2 s; it covers JS8, FT8, CW, RTTY, PSK31, FreeDV, SSTV and WSPR.
+3. Fix (digimode tabs): the keys Start and Stop flickered (the key that should be locked was released for a moment). The general key handling released every key with an `onclick` with each status message of the radio, including the keys of the digimode panel, and the tab locked them again at its next 1-second poll. The digimode panel is now excluded from that general handling; only the tab sets the state of its keys. Found with a screen recording by the author; reproduced and checked in a browser simulation.
+4. Fix (password manager): browsers such as Brave offered saved logins ("No user name" with the password dots) when a text field of the digimode panel was tapped, because the page has password fields without a user name field and the browser paired them with the nearest text field. The login window and "Change password" now have a hidden user name field, and the text fields of the digimode tabs are marked `autocomplete="off"` (also with the ignore markers of Bitwarden, 1Password and LastPass). Checked in the page structure; how a given browser reacts has to be tried on the device.
+5. New (website): the folder `docs/` holds a small website for GitHub Pages (English and German start page, one page for every document, sitemap, robots.txt). It is built from the Markdown files with `python3 docs/build_pages.py` (needs `python3-markdown`); run it after every release and upload `docs/` too. In GitHub: Settings → Pages → branch `main`, folder `/docs`.
+
+### V-141226 DFV
 
 FreeDV, and a fix for jumping digimode displays.
 

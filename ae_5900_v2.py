@@ -5462,7 +5462,7 @@ except ImportError as _e:
     print("[LOG] ae_logbook.py fehlt (%s): Logbuch nicht verfuegbar. Bitte ALLE Dateien aktualisieren." % _e)
 
 LOGBOOK = {"book": None}
-APP_VERSION_LABEL = "V-141226 DFV"
+APP_VERSION_LABEL = "V-211226 OPT"
 
 def logbook():
     if ae_logbook is None:

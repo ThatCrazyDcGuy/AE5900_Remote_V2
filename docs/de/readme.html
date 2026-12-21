@@ -2,17 +2,17 @@
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AE5900 Remote Control V2 – AE5900 Remote</title>
-<meta name="description" content="Ein LAN/Web Remote Rig Control System für das Albrecht AE-5900 Funkgerät, das das AMM-500 Mikrofon simuliert. Das AE5900 wird so per Webbrowser in einem Webinterface bedienbar.">
+<meta name="description" content="Switch lang. to EN: 🇬🇧 English · Webseite: thatcrazydcguy.github.io/AE5900_Remote_V2">
 <link rel="canonical" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/readme.html"><link rel="alternate" hreflang="en" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/readme.html"><link rel="alternate" hreflang="de" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/readme.html">
 <meta property="og:type" content="website"><meta property="og:title" content="AE5900 Remote Control V2 – AE5900 Remote">
-<meta property="og:description" content="Ein LAN/Web Remote Rig Control System für das Albrecht AE-5900 Funkgerät, das das AMM-500 Mikrofon simuliert. Das AE5900 wird so per Webbrowser in einem Webinterface bedienbar."><meta property="og:url" content="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/readme.html">
+<meta property="og:description" content="Switch lang. to EN: 🇬🇧 English · Webseite: thatcrazydcguy.github.io/AE5900_Remote_V2"><meta property="og:url" content="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/readme.html">
 <meta property="og:image" content="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/webui_last.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#121212">
 <link rel="stylesheet" href="../style.css">
 </head><body>
 <header class="top"><div class="bar"><a class="brand" href="../de/index.html">AE5900&nbsp;Remote</a><a class="nav" href="../de/index.html">Start</a><a class="nav" href="../de/readme.html">Anleitung</a><a class="nav" href="../de/digimodes-intern.html">Eingebaute Digimodes</a><a class="nav" href="../de/digimodes-extern.html">Externe Digimode-Programme</a><a class="nav" href="../de/changelog.html">Changelog</a><a class="nav" href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a><a class="nav" href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a><a class="nav lang" hreflang="en" href="../en/readme.html">English</a></div></header>
 <main><article><h1 id="ae5900-remote-control-v2">AE5900 Remote Control V2</h1>
-<p>Switch lang. to EN: <a href="../en/readme.html">🇬🇧 English</a></p>
+<p>Switch lang. to EN: <a href="../en/readme.html">🇬🇧 English</a> · Webseite: <a href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/index.html">thatcrazydcguy.github.io/AE5900_Remote_V2</a></p>
 <h2 id="deutsche-version-der-readme">DEUTSCHE VERSION DER README:</h2>
 <p>Ein LAN/Web Remote Rig Control System für das Albrecht AE-5900 Funkgerät, das das AMM-500 Mikrofon simuliert. Das AE5900 wird so per Webbrowser in einem Webinterface bedienbar.</p>
 <h3 id="das-vorwort">Das Vorwort:</h3>
@@ -134,6 +134,7 @@ Flexible Lösungen verschaffen besseren Zugang. Und genau das soll dieses Projek
 <li>Menütasten des Funkgeräts (BACK/UP/DOWN/ENTER/MENU) unter dem Kamerabild und eine Modulations-Schnellreihe FM/AM/USB/LSB</li>
 <li>VFO-Modus mit Tuning-Rad und Auto-Ergänzung getippter Frequenzen</li>
 <li>Eine VFO-Taste, die Funkgerät und Weboberfläche zwischen Kanalmodus und VFO umschaltet, optionale Kamera-Unterstützung für das Geräte-Menü (P4-Taste, VFO-Schrittweite, Display-Prüfung) und anklickbare Kanalnummern im HF-Wasserfall</li>
+<li>Tastenfeedback (Vibration) auf Touchgeräten, pro Gerät einstellbar</li>
 </ol>
 <p>Hier werden verschiedene Funktionen demonstriert. Rigctl und Hamlib sowie ein Bluetooth-S-Meter sind implementiert.</p>
 <p><a href="https://www.youtube.com/watch?v=0-UP0ARVENU"><img loading="lazy" alt="AE5900 Webinterface V2 " src="https://img.youtube.com/vi/0-UP0ARVENU/0.jpg"></a></p>
@@ -262,8 +263,12 @@ Danach wird alles Notwendige wie Python, Audio, Tailscale (und auf Wunsch Mumble
 <li>Es fehlt immer irgendetwas. Was nicht da ist, das kommt noch.</li>
 </ol>
 <h3 id="versionsinformationen-anderungsubersicht">Versionsinformationen &amp; Änderungsübersicht</h3>
-<p>Aktuell: <strong>V-141226 DFV</strong>. Aktualisieren immer mit <code>git pull</code>.</p>
+<p>Aktuell: <strong>V-211226 OPT</strong>. Aktualisieren immer mit <code>git pull</code>.</p>
 <ol>
+<li>Neu: Tastenfeedback (Vibration) auf Touchgeräten, pro Gerät im Setup &amp; Sync einstellbar (off / short / strong; Android). Ein laufender Digimode wird mit grünem Rahmen und Punkt am Tab und einer grünen Taste „● DIGIMODES“ markiert.</li>
+<li>Korrektur: Die Tasten Start/Stop der Digimode-Tabs flackern nicht mehr, und der Passwortmanager des Browsers bietet in den Textfeldern der Digimodes keine gespeicherten Zugangsdaten mehr an. Neu: Webseite für GitHub Pages im Ordner <code>docs/</code> (bauen mit <code>python3 docs/build_pages.py</code>).</li>
+<li>Außerdem neu seit V-141226 DFV: FreeDV (digitale Sprache) als eingebauter Digimode (700D, 700E, 700C, 1600, 800XA; braucht die Bibliothek <code>libcodec2</code>), und die Digimode-Anzeigen springen nicht mehr, wenn etwas empfangen wird.</li>
+<li>Außerdem neu seit V-131226 CLU: PSK31-Tab, das Logbuch (ADIF/CSV-Export), WSPR hinter einem Konfigurationsschalter, FT8-Hash-Rufzeichen im Klartext.</li>
 <li>Neu: die VFO-Taste im Setup &amp; Sync (schaltet Funkgerät und Weboberfläche zwischen Kanalmodus und VFO um, erzwingt Kanal 01 oder 27,555 MHz), die P4-Zuweisung über das Geräte-Menü, VFO-Schrittweite und Display-Prüfung mit der Kamera („Display read allowed“), anklickbare Kanalnummern im HF-Wasserfall und alle 11-m-Kanäle im VFO. Zur Sicherheit geändert: Die Tasten P1-P4 werden in der Weboberfläche nicht mehr angeboten. Siehe Abschnitt „Kamera: das Geräte-Display lesen“.</li>
 <li>Neu: VFO-Rad statt S-SCAN/MW im VFO-Band (Wischen oder Mausrad; ein Rastpunkt = „VFO freq. step“; schnelles Drehen sendet die fertige Frequenz). Außerdem im VFO: 3-6 getippte Ziffern werden mit Nullen aufgefüllt (27555 ergibt 27,555 MHz). Siehe Abschnitt „VFO-Modus“. Die „VFO freq. step“ und die Schrittweite am Funkgerät müssen gleich sein.</li>
 <li>Neu: HF-Wasserfall „around the channel“ bis 400 kHz (etwa 40 Kanäle).</li>

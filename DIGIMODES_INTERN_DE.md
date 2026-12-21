@@ -4,7 +4,7 @@ Switch language to EN: [🇬🇧 English](DIGIMODES_INTERN.md) · Zurück zur [R
 
 FT8, CW, RTTY, PSK31, SSTV, FreeDV und WSPR laufen **direkt in der AE5900 Remote**, auf dem Raspberry Pi. Kein zweites Programm mit Fenster, kein virtuelles Audiokabel, kein Browser-Audio. Die App hört auf die Soundkarte des Pi, dekodiert, und sendet, indem sie Audio zum Funkgerät abspielt und selbst die PTT schaltet.
 
-Geöffnet wird mit dem Knopf **⚙ DIGIMODES** unten rechts (neben ⚙ SETUP & SYNC). Das Panel öffnet sich zwischen Display und Tasten; **die Tasten bleiben bedienbar**, Kanal und Frequenz lassen sich also weiter ändern. Der Knopf heißt dann **✕ DIGIMODES**; damit schließt du das Panel.
+Geöffnet wird mit dem Knopf **⚙ DIGIMODES** unten rechts (neben ⚙ SETUP & SYNC). Das Panel öffnet sich zwischen Display und Tasten; **die Tasten bleiben bedienbar**, Kanal und Frequenz lassen sich also weiter ändern. Der Knopf heißt dann **✕ DIGIMODES**; damit schließt du das Panel. Ein laufender Modus ist markiert: Sein Tab bekommt einen grünen Rahmen und einen Punkt, und der Knopf zeigt grün „● DIGIMODES“, auch bei geschlossenem Panel.
 
 > **Stand:** vom Autor entwickelt und mit einem zweiten Empfänger (OpenWebRX) und Testsignalen geprüft. CW und RTTY wurden bisher mit simulierten Signalen getestet, die Erfahrung auf dem Band ist noch dünn. Rückmeldungen sind willkommen. Prüfe die Gesetze deines Landes, bevor du auf deinem Band digitale Betriebsarten sendest; die App wählt keine Frequenz für dich.
 
