@@ -266,7 +266,7 @@ Check out OpenwebrxPlus: https://luarvique.github.io/ppa/ RTL-SDR Blog v4: https
 Current version: **V-211226 OPT**. Always update using `git pull`.
 
 1. New: key feedback (vibration) on touch devices, switchable per device in Setup & Sync (off / short / strong; Android). A running digimode is marked with a green frame and dot on its tab and a green "● DIGIMODES" button.
-2. Fix: the Start/Stop keys of the digimode tabs no longer flicker, and the browser password manager no longer offers saved logins in the digimode text fields. New: website for GitHub Pages in the folder `docs/` (build with `python3 docs/build_pages.py`).
+2. Fix: the Start/Stop keys of the digimode tabs no longer flicker, and the browser password manager no longer offers saved logins in the digimode text fields. New: a website with the manual and all documents.
 3. Also new since V-141226 DFV: FreeDV (digital voice) as a built-in digimode (700D, 700E, 700C, 1600, 800XA; needs the library `libcodec2`), and the digimode displays no longer jump when something is received.
 4. Also new since V-131226 CLU: PSK31 tab, the Logbook (ADIF/CSV export), WSPR hidden behind a config switch, FT8 hash call signs in plain text.
 5. New: the VFO key in Setup & Sync (switches radio and web interface between channel mode and VFO, forces channel 01 or 27.555 MHz), the P4 key assignment through the radio menu, VFO step and display check with the camera ("Display read allowed"), clickable channel numbers in the RF waterfall and all 11 m channels in VFO. Changed for safety: the P1-P4 keys are no longer offered in the web interface. See the section "Camera: reading the radio display".
