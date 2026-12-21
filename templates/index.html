@@ -251,6 +251,12 @@
         .digi-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
         .digi-tabs button { flex: 1; min-width: 0; padding: 6px 2px; font-size: 0.85em; }
         .digi-tabs button.on { background: #00334d; border-color: #3399ff; color: #fff; }
+        /* laufender Digimode: gruener Rand + Punkt (auch wenn ein anderer Tab gewaehlt ist); DIGIMODES-Taste wird gruen */
+        .digi-tabs button.run { border-color: #2ecc40; color: #7dff8f; box-shadow: inset 0 0 0 1px #2ecc40; }
+        .digi-tabs button.run.on { background: #0b3d1a; color: #fff; }
+        .digi-tabs button { position: relative; }
+        .digi-tabs button.run::after { content: ''; position: absolute; top: 3px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #2ecc40; box-shadow: 0 0 5px #2ecc40; }
+        .digi-btn.run { color: #7dff8f; font-weight: bold; }
         .js8-row { display: flex; gap: 6px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
         .js8-rx { height: 200px; overflow-y: auto; background: #000; color: #ddd; font-family: monospace; font-size: 0.85em; padding: 6px; border-radius: 6px; white-space: pre-wrap; word-break: break-word; }
         .js8-rx { color: #6aa9ff; }
@@ -558,6 +564,7 @@
     <form class="auth-card" id="authForm" onsubmit="authSubmit(); return false;">
         <div class="auth-title">AE-5900 Remote</div>
         <div class="auth-sub" id="authSub"></div>
+        <input type="text" name="username" autocomplete="username" value="ae5900" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;">
         <input type="password" id="authPw" autocomplete="current-password" placeholder="Password" autocapitalize="off" autocorrect="off" spellcheck="false">
         <input type="password" id="authPw2" autocomplete="new-password" placeholder="Repeat password" autocapitalize="off" autocorrect="off" spellcheck="false" style="display:none;">
         <div class="auth-msg" id="authMsg"></div>
@@ -898,6 +905,7 @@ if (authLocked) {
             <button onclick="changePTTHotkey()" style="padding: 2px 8px; font-size: 0.8em; background: #575757;">Change button</button>
         </p>
         <p>Keyboard shortcuts on this device (U/D channel, M mode, A ASQ, S scan, hold S scroll): <input type="checkbox" id="kbdShortcutsToggle" onchange="setKbdShortcuts(this.checked)" title="Off by default. Can also be switched on once with the address ?keys=1 (off again with ?keys=0)."></p>
+        <p>Key feedback on this device (vibration when a button is pressed): <select id="hapticSel" onchange="setHaptic(this.value)" title="Per device and browser. Works on Android (Chrome, Firefox). Apple browsers (iPhone/iPad) do not allow web pages to vibrate."><option value="0">off</option><option value="1">short</option><option value="2">strong</option></select> <span id="hapticNote" class="digi-note"></span></p>
 
         <div id="svoxBox" style="border-left: 2px solid #ff8800; padding-left: 10px; margin: 14px 0 6px 0;">
             <p style="color: #ff8800; font-weight: bold; margin-bottom: 5px;">VOX (software: the microphone triggers PTT)</p>
@@ -1133,18 +1141,18 @@ if (authLocked) {
     <form id="logForm" onsubmit="logSave(); return false;" style="margin:6px 0;">
         <input type="hidden" id="logId" value="">
         <div class="log-grid">
-            <label><span>Date (UTC)</span><input class="js8-in" id="logDate" maxlength="10" placeholder="2026-12-13"></label>
-            <label><span>Time (UTC)</span><input class="js8-in" id="logTime" maxlength="5" placeholder="14:35"></label>
-            <label><span>Call sign</span><input class="js8-in" id="logCall" maxlength="14" style="text-transform:uppercase"></label>
-            <label><span>Name</span><input class="js8-in" id="logName" maxlength="40"></label>
-            <label><span>QTH</span><input class="js8-in" id="logQth" maxlength="60"></label>
-            <label><span>Locator</span><input class="js8-in" id="logLoc" maxlength="8" placeholder="JN47"></label>
-            <label><span>Channel</span><input class="js8-in" id="logCh" maxlength="6"></label>
-            <label><span>MHz</span><input class="js8-in" id="logFreq" maxlength="12" placeholder="27.185"></label>
+            <label><span>Date (UTC)</span><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="logDate" maxlength="10" placeholder="2026-12-13"></label>
+            <label><span>Time (UTC)</span><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="logTime" maxlength="5" placeholder="14:35"></label>
+            <label><span>Call sign</span><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="logCall" maxlength="14" style="text-transform:uppercase"></label>
+            <label><span>Name</span><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="logName" maxlength="40"></label>
+            <label><span>QTH</span><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="logQth" maxlength="60"></label>
+            <label><span>Locator</span><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="logLoc" maxlength="8" placeholder="JN47"></label>
+            <label><span>Channel</span><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="logCh" maxlength="6"></label>
+            <label><span>MHz</span><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="logFreq" maxlength="12" placeholder="27.185"></label>
             <label><span>Mode</span><select id="logMode" class="js8-sel"></select></label>
-            <label><span>RST sent</span><input class="js8-in" id="logRs" maxlength="8"></label>
-            <label><span>RST received</span><input class="js8-in" id="logRr" maxlength="8"></label>
-            <label class="log-wide"><span>Note</span><input class="js8-in" id="logNote" maxlength="300"></label>
+            <label><span>RST sent</span><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="logRs" maxlength="8"></label>
+            <label><span>RST received</span><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="logRr" maxlength="8"></label>
+            <label class="log-wide"><span>Note</span><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="logNote" maxlength="300"></label>
         </div>
         <div class="js8-row">
             <label class="digi-note"><input type="checkbox" id="logQslS"> QSL sent</label>
@@ -1157,7 +1165,7 @@ if (authLocked) {
     </form>
     <div class="digi-note" id="logNoteMsg"></div>
     <div class="js8-row">
-        <input class="js8-in" id="logSearch" placeholder="Search (call, name, QTH, note, date ...)" oninput="logSearchSoon()">
+        <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="logSearch" placeholder="Search (call, name, QTH, note, date ...)" oninput="logSearchSoon()">
         <button type="button" onclick="logLoad()">Reload</button>
     </div>
     <div id="logList" style="max-height:340px; overflow:auto; font-size:0.85em; margin-top:6px;"></div>
@@ -1208,11 +1216,13 @@ if (authLocked) {
 <div class="secbody">
         <div style="border-left: 2px solid #aa6600; padding-left: 8px; margin: 4px 0 16px 0;">
             <p style="margin-bottom:6px;"><b>Security</b> <span style="font-size:0.8em; color:#888;">password for this web interface</span></p>
+            <form onsubmit="return false;" style="margin:0;"><input type="text" name="username" autocomplete="username" value="ae5900" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;">
             <p>Change password:
                 <input type="password" id="pwOld" placeholder="current" autocomplete="current-password" style="width:105px;">
                 <input type="password" id="pwNew" placeholder="new (min. 6)" autocomplete="new-password" style="width:105px;">
                 <button type="button" onclick="pwChange()" style="min-height:0; padding:4px 10px;">CHANGE</button>
                 <span id="pwMsg" style="font-size:0.85em;"></span></p>
+            </form>
             <p><button type="button" onclick="authLogout()" style="min-height:0; padding:4px 10px;">LOG OUT</button>
                 <span style="font-size:0.8em; color:#888;">this device only</span></p>
             <p>Key for other programs (PTT only):
@@ -2595,7 +2605,10 @@ if (authLocked) {
     function clarStepLocksScan() { return clarStepLocksUpDown() && !scanRunningGlobal; }
 
     function updateUIState() {
-        const allButtons = document.querySelectorAll('.ctrl-btn, .channel-selectors button, .controls button, .keypad button, .keypad-wrapper button, button[onclick]');
+        // Die Tasten im Digimode-Panel (Start/Stop usw.) verwalten ihren Zustand selbst (cwPoll, rttyPoll ...). Hier gehoeren sie nicht hin:
+        // sonst setzt jeder Statuspush vom Funkgeraet sie auf "frei", und der naechste Poll sperrt sie wieder (= Blinken von Start/Stop).
+        const allButtons = [...document.querySelectorAll('.ctrl-btn, .channel-selectors button, .controls button, .keypad button, .keypad-wrapper button, button[onclick]')]
+            .filter(b => !b.closest('#digiBody, #digiTabs'));
         const timeoutLock = currentSqTimeout > 0 || currentAsqTimeout > 0 || currentMuteTimeout > 0;
         if (timeoutLock || isWebUIBusy === true) {
             allButtons.forEach(b => {
@@ -2748,6 +2761,24 @@ if (authLocked) {
     } catch (err) {}
     function kbdShortcutsOn() { try { return localStorage.getItem('ae5900_keys') === '1'; } catch (err) { return false; } }
     function setKbdShortcuts(on) { try { if (on) localStorage.setItem('ae5900_keys', '1'); else localStorage.removeItem('ae5900_keys'); } catch (err) {} }
+    // Tasten-Feedback (Vibration) pro Geraet: aus / kurz / kraeftig. Nur wo der Browser navigator.vibrate erlaubt (Android; iOS nicht).
+    function hapticLevel() { try { return parseInt(localStorage.getItem('ae5900_haptic') || '0', 10) || 0; } catch (err) { return 0; } }
+    function setHaptic(v) {
+        v = parseInt(v, 10) || 0;
+        try { if (v) localStorage.setItem('ae5900_haptic', String(v)); else localStorage.removeItem('ae5900_haptic'); } catch (err) {}
+        const n = document.getElementById('hapticNote');
+        if (v && !navigator.vibrate) { if (n) n.textContent = 'This browser cannot vibrate.'; return; }
+        if (n) n.textContent = '';
+        if (v) { try { navigator.vibrate(v === 2 ? 40 : 15); } catch (err) {} }
+    }
+    document.addEventListener('pointerdown', (e) => {
+        const lv = hapticLevel(); if (!lv || !navigator.vibrate) return;
+        if (e.pointerType === 'mouse') return;
+        const b = e.target && e.target.closest ? e.target.closest('button, .mbtn, a.digi-btn') : null;
+        if (!b || b.disabled) return;
+        try { navigator.vibrate(lv === 2 ? 40 : 15); } catch (err) {}
+    }, true);
+    (function () { const sel = document.getElementById('hapticSel'); if (sel) sel.value = String(hapticLevel()); })();
     function keyFlash(el) { if (!el) return; el.classList.add('key-flash'); setTimeout(() => el.classList.remove('key-flash'), 180); }
     let scanKeyTimer = null;
     function scanKeyCancel() { if (scanKeyTimer) { clearTimeout(scanKeyTimer); scanKeyTimer = null; } }
@@ -2836,7 +2867,27 @@ if (authLocked) {
     function setCfg(p, val) { fetch('/api/cmd/SET_' + p + '_LABEL?val=' + encodeURIComponent(val)); }
 
     // --- DIGIMODES (Stufe 2): Check, Tabs, Umschalten Tasten <-> Panel ---
-    let digiInfo = null, digiTab = null;
+    let digiInfo = null, digiTab = null, digiRun = [];
+    // laufende Digimodes markieren: Tabs (gruener Rand + Punkt) und die DIGIMODES-Taste
+    function digiMarkRun() {
+        document.querySelectorAll('#digiTabs button').forEach(b => {
+            const r = digiRun.includes(b.dataset.k);
+            b.classList.toggle('run', r);
+        });
+        const db = document.getElementById('digiBtn');
+        if (db) {
+            db.classList.toggle('run', digiRun.length > 0);
+            db.textContent = (document.body.classList.contains('digi-on') ? '\u2715 ' : (digiRun.length ? '\u25CF ' : '\u2699 ')) + 'DIGIMODES';
+        }
+    }
+    function digiRunPoll() {
+        if (typeof authLocked !== 'undefined' && authLocked) return;
+        fetch('/api/digi/active').then(r => r.json()).then(d => {
+            const n = (d.active || []).join(',');
+            if (n !== digiRun.join(',')) { digiRun = d.active || []; digiMarkRun(); }
+        }).catch(() => {});
+    }
+    setInterval(digiRunPoll, 2000); setTimeout(digiRunPoll, 1500);
     let cwBuilt = false, rttyBuilt = false, pskBuilt = false, sstvBuilt = false, wsprBuilt = false;
     function digiRender() {
         const tabs = document.getElementById('digiTabs'), body = document.getElementById('digiBody');
@@ -2853,8 +2904,10 @@ if (authLocked) {
             const b = document.createElement('button');
             b.textContent = digiInfo[k].label; b.className = (k === digiTab) ? 'on' : '';
             b.onclick = () => { digiTab = k; digiRender(); };
+            b.dataset.k = k; b.dataset.label = digiInfo[k].label;
             tabs.appendChild(b);
         });
+        digiMarkRun();
         const d = digiInfo[digiTab];
         if (digiTab === 'js8') { ft8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; pskBuilt = false; wsprBuilt = false; freedvBuilt = false; js8Activate(); return; }
         if (digiTab === 'ft8') { js8Built = false; cwBuilt = false; rttyBuilt = false; sstvBuilt = false; pskBuilt = false; wsprBuilt = false; freedvBuilt = false; ft8Activate(); return; }
@@ -2895,7 +2948,7 @@ if (authLocked) {
               <option value="0">Normal</option><option value="1">Fast</option><option value="2">Turbo</option><option value="4">Slow</option><option value="8">Ultra</option></select>
             <span id="js8Q" class="digi-note"></span></div>
           <div class="js8-rx" id="js8Rx"></div>
-          <div class="js8-row"><input class="js8-in" id="js8Text" maxlength="200" placeholder="Message, e.g. @ALLCALL CQ CQ CQ"
+          <div class="js8-row"><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="js8Text" maxlength="200" placeholder="Message, e.g. @ALLCALL CQ CQ CQ"
               onkeydown="if (event.key === 'Enter') js8Send()">
             <button onclick="js8Send()">Send</button></div>
           <div class="js8-row">
@@ -2988,11 +3041,11 @@ if (authLocked) {
             <button id="ft8StartBtn" onclick="ft8Start()">Start</button>
             <button id="ft8StopBtn" onclick="ft8Api('stop')">Stop</button></div>
           <div class="js8-row"><span class="digi-note">My call / grid:</span>
-            <input class="js8-in" id="ft8Call" maxlength="12" placeholder="Call" style="max-width:110px">
-            <input class="js8-in" id="ft8Grid" maxlength="6" placeholder="Grid" style="max-width:80px">
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="ft8Call" maxlength="12" placeholder="Call" style="max-width:110px">
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="ft8Grid" maxlength="6" placeholder="Grid" style="max-width:80px">
             <button onclick="ft8SaveCall()">Save</button></div>
           <div class="js8-rx" id="ft8Rx"></div>
-          <div class="js8-row"><input class="js8-in" id="ft8Text" maxlength="40" placeholder="Message, e.g. CQ 15GZ62" onkeydown="if (event.key === 'Enter') ft8Send()">
+          <div class="js8-row"><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="ft8Text" maxlength="40" placeholder="Message, e.g. CQ 15GZ62" onkeydown="if (event.key === 'Enter') ft8Send()">
             <button onclick="ft8Send()">Send</button></div>
           <div class="js8-row">
             <select id="ft8Tpl" class="js8-sel" style="flex:1" onchange="ft8Template(this.value); this.value = '';">
@@ -3110,17 +3163,17 @@ if (authLocked) {
             <button id="wsprStartBtn" onclick="wsprApi('start')">Start</button>
             <button id="wsprStopBtn" onclick="wsprApi('stop')">Stop</button></div>
           <div class="js8-row"><span class="digi-note">My call / grid:</span>
-            <input class="js8-in" id="wsprCall" maxlength="13" placeholder="Call" style="max-width:110px">
-            <input class="js8-in" id="wsprGrid" maxlength="6" placeholder="Grid" style="max-width:80px"></div>
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="wsprCall" maxlength="13" placeholder="Call" style="max-width:110px">
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="wsprGrid" maxlength="6" placeholder="Grid" style="max-width:80px"></div>
           <div class="js8-row"><span class="digi-note">Power:</span>
             <select id="wsprPower" class="js8-sel">` + pw + `</select>
             <span class="digi-note">TX share:</span>
             <select id="wsprPct" class="js8-sel"><option value="0">0 % (listen only)</option><option value="10">10 %</option><option value="20">20 %</option>
               <option value="33">33 %</option><option value="50">50 %</option><option value="100">100 %</option></select></div>
           <div class="js8-row"><span class="digi-note">Dial (MHz, display only):</span>
-            <input class="js8-in" id="wsprDial" maxlength="10" placeholder="e.g. 27.124" style="max-width:100px">
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="wsprDial" maxlength="10" placeholder="e.g. 27.124" style="max-width:100px">
             <span class="digi-note">Audio level %:</span>
-            <input class="js8-in" id="wsprLevel" maxlength="3" value="60" style="max-width:55px">
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="wsprLevel" maxlength="3" value="60" style="max-width:55px">
             <button onclick="wsprSave()">Save</button></div>
           <div class="js8-rx" id="wsprRx"></div>
           <div class="js8-row">
@@ -3218,21 +3271,21 @@ if (authLocked) {
             <button id="cwStartBtn" onclick="cwApi('start')">Start</button>
             <button id="cwStopBtn" onclick="cwApi('stop')">Stop</button></div>
           <div class="js8-row"><span class="digi-note">Call</span>
-            <input class="js8-in" id="cwCall" maxlength="12" placeholder="Call" style="max-width:100px">
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="cwCall" maxlength="12" placeholder="Call" style="max-width:100px">
             <span class="digi-note">WPM</span>
-            <input class="js8-in" id="cwWpm" type="number" min="5" max="40" style="max-width:64px"></div>
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="cwWpm" type="number" min="5" max="40" style="max-width:64px"></div>
           <div class="js8-row"><span class="digi-note">TX tone</span>
-            <input class="js8-in" id="cwTxTone" type="number" min="300" max="1500" style="max-width:76px">
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="cwTxTone" type="number" min="300" max="1500" style="max-width:76px">
             <span class="digi-note">RX tone</span>
-            <input class="js8-in" id="cwRxTone" type="number" min="300" max="1500" style="max-width:76px">
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="cwRxTone" type="number" min="300" max="1500" style="max-width:76px">
             <button onclick="cwFind()">Find</button>
             <button onclick="cwSave()">Save</button></div>
           <div class="js8-rx" id="cwRx"></div>
           <div class="digi-note" id="cwPartial"></div>
-          <div class="js8-row"><input class="js8-in" id="cwText" maxlength="200" placeholder="Text to send, e.g. CQ DE 15GZ62 K  (prosigns: <AR> <SK> <BT>)" onkeydown="if (event.key === 'Enter') cwSend()">
+          <div class="js8-row"><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="cwText" maxlength="200" placeholder="Text to send, e.g. CQ DE 15GZ62 K  (prosigns: <AR> <SK> <BT>)" onkeydown="if (event.key === 'Enter') cwSend()">
             <button onclick="cwSend()">Send</button></div>
           <div class="js8-row">
-            <input class="js8-in" id="cwDx" maxlength="12" placeholder="DX call" style="max-width:100px">
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="cwDx" maxlength="12" placeholder="DX call" style="max-width:100px">
             <select id="cwMacro" class="js8-sel" style="flex:1" onchange="cwMacro(this.value); this.value = '';">
               <option value="">Text template ...</option>
               <option value="CQ CQ CQ DE {me} {me} {me} PSE K">CQ</option>
@@ -3325,11 +3378,11 @@ if (authLocked) {
             <button id="rttyStartBtn" onclick="rttyApi('start')">Start</button>
             <button id="rttyStopBtn" onclick="rttyApi('stop')">Stop</button></div>
           <div class="js8-row"><span class="digi-note">Call</span>
-            <input class="js8-in" id="rttyCall" maxlength="12" placeholder="Call" style="max-width:100px">
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="rttyCall" maxlength="12" placeholder="Call" style="max-width:100px">
             <span class="digi-note">Baud</span>
             <select id="rttyBaud" class="js8-sel"><option value="45.45">45.45</option><option value="50">50</option><option value="75">75</option></select></div>
           <div class="js8-row"><span class="digi-note">Low tone</span>
-            <input class="js8-in" id="rttyMark" type="number" min="300" max="3000" style="max-width:80px">
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="rttyMark" type="number" min="300" max="3000" style="max-width:80px">
             <span class="digi-note">Shift</span>
             <select id="rttyShift" class="js8-sel"><option>85</option><option>170</option><option>200</option><option>425</option><option>850</option></select>
             <label class="digi-note"><input type="checkbox" id="rttyRev"> Reverse</label>
@@ -3337,10 +3390,10 @@ if (authLocked) {
             <button onclick="rttySave()">Save</button></div>
           <div class="js8-rx" id="rttyRx"></div>
           <div class="digi-note" id="rttyPartial"></div>
-          <div class="js8-row"><input class="js8-in" id="rttyText" maxlength="200" placeholder="Text to send, e.g. CQ DE 15GZ62 K" onkeydown="if (event.key === 'Enter') rttySend()">
+          <div class="js8-row"><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="rttyText" maxlength="200" placeholder="Text to send, e.g. CQ DE 15GZ62 K" onkeydown="if (event.key === 'Enter') rttySend()">
             <button onclick="rttySend()">Send</button></div>
           <div class="js8-row">
-            <input class="js8-in" id="rttyDx" maxlength="12" placeholder="DX call" style="max-width:100px">
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="rttyDx" maxlength="12" placeholder="DX call" style="max-width:100px">
             <select id="rttyMacro" class="js8-sel" style="flex:1" onchange="rttyMacro(this.value); this.value = '';">
               <option value="">Text template ...</option>
               <option value="CQ CQ CQ DE {me} {me} {me} PSE K">CQ</option>
@@ -3435,20 +3488,20 @@ if (authLocked) {
             <button id="pskStartBtn" onclick="pskApi('start')">Start</button>
             <button id="pskStopBtn" onclick="pskApi('stop')">Stop</button></div>
           <div class="js8-row"><span class="digi-note">Call</span>
-            <input class="js8-in" id="pskCall" maxlength="12" placeholder="Call" style="max-width:100px">
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="pskCall" maxlength="12" placeholder="Call" style="max-width:100px">
             <span class="digi-note">Speed</span>
             <select id="pskBaud" class="js8-sel"><option value="31">PSK31</option><option value="63">PSK63</option></select></div>
           <div class="js8-row"><span class="digi-note">Tone (Hz)</span>
-            <input class="js8-in" id="pskTone" type="number" min="300" max="2800" style="max-width:80px">
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="pskTone" type="number" min="300" max="2800" style="max-width:80px">
             <label class="digi-note"><input type="checkbox" id="pskAfc" checked> Follow frequency</label>
             <button onclick="pskFind()">Find</button>
             <button onclick="pskSave()">Save</button></div>
           <div class="js8-rx" id="pskRx"></div>
           <div class="digi-note" id="pskPartial"></div>
-          <div class="js8-row"><input class="js8-in" id="pskText" maxlength="200" placeholder="Text to send, e.g. CQ CQ DE 15GZ62 15GZ62 K" onkeydown="if (event.key === 'Enter') pskSend()">
+          <div class="js8-row"><input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="pskText" maxlength="200" placeholder="Text to send, e.g. CQ CQ DE 15GZ62 15GZ62 K" onkeydown="if (event.key === 'Enter') pskSend()">
             <button onclick="pskSend()">Send</button></div>
           <div class="js8-row">
-            <input class="js8-in" id="pskDx" maxlength="12" placeholder="DX call" style="max-width:100px">
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="pskDx" maxlength="12" placeholder="DX call" style="max-width:100px">
             <select id="pskMacro" class="js8-sel" style="flex:1" onchange="pskMacro(this.value); this.value = '';">
               <option value="">Text template ...</option>
               <option value="CQ CQ CQ DE {me} {me} {me} PSE K">CQ</option>
@@ -3724,7 +3777,7 @@ if (authLocked) {
           <img id="sstvPrev" class="sstv-prev" style="display:none" alt="">
           <div class="digi-note" id="sstvPrevInfo"></div>
           <div class="js8-row"><span class="digi-note">Level</span>
-            <input class="js8-in" id="sstvLevel" type="number" min="20" max="100" value="80" onchange="sstvApi('setcfg?level=' + this.value)"> %
+            <input class="js8-in" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" id="sstvLevel" type="number" min="20" max="100" value="80" onchange="sstvApi('setcfg?level=' + this.value)"> %
             <button onclick="sstvSend()">Send</button>
             <button onclick="sstvApi('halt')">Halt</button>
             <span id="sstvNote" class="digi-note"></span></div>
@@ -3873,7 +3926,7 @@ if (authLocked) {
     function digiToggle() {
         const on = !document.body.classList.contains('digi-on');
         document.body.classList.toggle('digi-on', on);
-        document.getElementById('digiBtn').textContent = on ? '✕ DIGIMODES' : '⚙ DIGIMODES';
+        digiMarkRun();
         if (on && !digiInfo) fetch('/api/digi/check').then(r => r.json()).then(d => { digiInfo = d; digiRender(); }).catch(() => {});
         else digiRender();
     }
