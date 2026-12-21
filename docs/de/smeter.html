@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMETER – AE5900 Remote</title>
+<meta name="description" content="Das S-Meter des AE-5900 zeigt sich nur am Gerät. Für das Webinterface gibt es drei Quellen. Wähle eine unter Setup &amp; Sync → S-Meter source:">
+<link rel="canonical" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/smeter.html"><link rel="alternate" hreflang="en" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/smeter.html"><link rel="alternate" hreflang="de" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/smeter.html">
+<meta property="og:type" content="website"><meta property="og:title" content="SMETER – AE5900 Remote">
+<meta property="og:description" content="Das S-Meter des AE-5900 zeigt sich nur am Gerät. Für das Webinterface gibt es drei Quellen. Wähle eine unter Setup &amp; Sync → S-Meter source:"><meta property="og:url" content="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/smeter.html">
+<meta property="og:image" content="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/webui_last.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121212">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="bar"><a class="brand" href="../de/index.html">AE5900&nbsp;Remote</a><a class="nav" href="../de/index.html">Start</a><a class="nav" href="../de/readme.html">Anleitung</a><a class="nav" href="../de/digimodes-intern.html">Eingebaute Digimodes</a><a class="nav" href="../de/digimodes-extern.html">Externe Digimode-Programme</a><a class="nav" href="../de/changelog.html">Changelog</a><a class="nav" href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a><a class="nav" href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a><a class="nav lang" hreflang="en" href="../en/smeter.html">English</a></div></header>
+<main><article><h3 id="s-meter-quelle-wahlen">S-Meter: Quelle wählen</h3>
+<p>Zurück zur <a href="readme.html">README_DE</a> · English: <a href="../en/smeter.html">SMETER.md</a></p>
+<p>Das S-Meter des AE-5900 zeigt sich nur am Gerät. Für das Webinterface gibt es drei Quellen. Wähle eine unter <strong>Setup &amp; Sync → S-Meter source</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Quelle</th>
+<th>Was du brauchst</th>
+<th>Hinweis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hardware mod (ESP32)</td>
+<td>Geöffnetes Gerät, ESP32</td>
+<td>Bluetooth, siehe <a href="btsmeter.html">BTSMETER_DE.md</a>. Das ist die Voreinstellung.</td>
+</tr>
+<tr>
+<td>SDR dongle (RTL-SDR)</td>
+<td>RTL-SDR-Dongle mit eigener Antenne, Paket <code>rtl-sdr</code></td>
+<td>Misst die Leistung auf dem aktuellen Kanal.</td>
+</tr>
+<tr>
+<td>OpenWebRX (local)</td>
+<td>Dein eigener, nicht öffentlicher OpenWebRX-Server</td>
+<td>Liest den S-Meter-Wert eines zusätzlichen OpenWebRX-Clients.</td>
+</tr>
+<tr>
+<td>Off</td>
+<td>-</td>
+<td>Kein S-Meter.</td>
+</tr>
+</tbody>
+</table>
+<p>Beim Senden zeigt das S-Meter 0 (das gilt auch für den ESP32-Mod).</p>
+<h4 id="kalibrierung-sdr-und-openwebrx">Kalibrierung (SDR und OpenWebRX)</h4>
+<p>Jede Quelle meldet einen Pegel in dB. Du legst fest, welcher Wert 0 % und welcher 100 % sein soll:</p>
+<ol>
+<li><strong>Floor (0 %)</strong>: Auf einen ruhigen Kanal gehen und neben <em>Floor</em> auf <strong>= now</strong> drücken.</li>
+<li><strong>Full (100 %)</strong>: Wenn eine starke Station auf dem Kanal ist, neben <em>Full</em> auf <strong>= now</strong> drücken.</li>
+<li><strong>Smoothing</strong>: Kleine Werte ergeben einen ruhigen Zeiger, 1 schaltet die Glättung aus.</li>
+</ol>
+<p>Die Statuszeile darunter zeigt den aktuellen dB-Wert. Voreinstellungen: SDR -60 dB / -20 dB, OpenWebRX -85 dB / -30 dB. Jede Installation ist anders, du wirst also nachstellen müssen.</p>
+<h4 id="rtl-sdr-dongle-verwenden">RTL-SDR-Dongle verwenden</h4>
+<p>Am einfachsten geht es mit dem Installer: <code>bash install.sh --with-sdr</code> installiert die Werkzeuge, sperrt den DVB-Treiber und prüft den Dongle. Von Hand:</p>
+<pre><code class="language-bash">sudo apt install rtl-sdr
+</code></pre>
+<ul>
+<li>Nimm einen Dongle (am besten mit eigener Antenne), den <strong>nichts anderes</strong> gleichzeitig nutzt, zum Beispiel nicht dein OpenWebRX.</li>
+<li>Wird der Dongle nicht gefunden, hat evtl. der DVB-Treiber ihn belegt. Einmal auf die Sperrliste setzen und neu starten:</li>
+</ul>
+<pre><code class="language-bash">echo &quot;blacklist dvb_usb_rtl28xxu&quot; | sudo tee /etc/modprobe.d/blacklist-rtl.conf
+</code></pre>
+<ul>
+<li><em>SDR gain</em> ist eine Zahl in dB oder <code>auto</code>. Starte mit 30 und stelle nach.</li>
+</ul>
+<h4 id="openwebrx-als-s-meter-verwenden">OpenWebRX als S-Meter verwenden</h4>
+<ul>
+<li>Nutze deinen <strong>eigenen, nicht öffentlichen</strong> OpenWebRX-Server (keinen öffentlichen). Das Programm verbindet sich als zusätzlicher Client und folgt Kanal und Modus des Funkgeräts.</li>
+<li>Trage die Adresse unter <em>OpenWebRX address</em> ein (Voreinstellung <code>127.0.0.1:8073</code>).</li>
+<li>OpenWebRX muss dafür nicht gestoppt werden.</li>
+<li>Auf diesem Server sollte immer nur eine Person gleichzeitig arbeiten.</li>
+</ul></article></main>
+<footer>Offenes Projekt von einem Funkamateur für Funkamateure, MIT-Lizenz, keine Gewährleistung. Vor der Nutzung die Funkregeln des eigenen Landes prüfen. <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2/blob/main/LICENSE">MIT-Lizenz</a> · <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a> · <a href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a></footer>
+</body></html>

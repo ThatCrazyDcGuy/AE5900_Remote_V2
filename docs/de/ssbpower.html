@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SSB-Leistung der AE-5900 bei Digimodes (FT8, JS8, RTTY, CW-Ton) – AE5900 Remote</title>
+<meta name="description" content="🇬🇧 English · Zurück zur README · Digimodes: DIGIMODES_INTERN_DE.md">
+<link rel="canonical" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/ssbpower.html"><link rel="alternate" hreflang="en" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/ssbpower.html"><link rel="alternate" hreflang="de" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/ssbpower.html">
+<meta property="og:type" content="website"><meta property="og:title" content="SSB-Leistung der AE-5900 bei Digimodes (FT8, JS8, RTTY, CW-Ton) – AE5900 Remote">
+<meta property="og:description" content="🇬🇧 English · Zurück zur README · Digimodes: DIGIMODES_INTERN_DE.md"><meta property="og:url" content="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/ssbpower.html">
+<meta property="og:image" content="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/webui_last.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121212">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="bar"><a class="brand" href="../de/index.html">AE5900&nbsp;Remote</a><a class="nav" href="../de/index.html">Start</a><a class="nav" href="../de/readme.html">Anleitung</a><a class="nav" href="../de/digimodes-intern.html">Eingebaute Digimodes</a><a class="nav" href="../de/digimodes-extern.html">Externe Digimode-Programme</a><a class="nav" href="../de/changelog.html">Changelog</a><a class="nav" href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a><a class="nav" href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a><a class="nav lang" hreflang="en" href="../en/ssbpower.html">English</a></div></header>
+<main><article><h1 id="ssb-leistung-der-ae-5900-bei-digimodes-ft8-js8-rtty-cw-ton">SSB-Leistung der AE-5900 bei Digimodes (FT8, JS8, RTTY, CW-Ton)</h1>
+<p><a href="../en/ssbpower.html">🇬🇧 English</a> · Zurück zur <a href="readme.html">README</a> · Digimodes: <a href="digimodes-intern.html">DIGIMODES_INTERN_DE.md</a></p>
+<blockquote>
+<p><strong>Warnung, auf eigene Gefahr.</strong> Diese Seite beschreibt eine Änderung im Servicemenü des Funkgeräts. Sie ist eine Beobachtung aus Tests, keine Empfehlung und keine Zusage für dein Gerät. Falsche Werte können die Endstufe überhitzen, das Signal verzerren und dazu führen, dass du die zulässige Leistung überschreitest. Werte nur in kleinen Schritten ändern, den Originalwert notieren, nur kurz senden und mit einem <strong>externen Wattmeter</strong> messen: Die Leistungsanzeige des Funkgeräts ist kein Messgerät. Die Einstellung an der Dummy-Load vornehmen.</p>
+</blockquote>
+<h2 id="die-beobachtung">Die Beobachtung</h2>
+<p>Bei Digimodes mit einem gleichbleibenden Ton (FT8, JS8, RTTY, der CW-Ton über USB) zeigt das Funkgerät etwa eine halbe Sekunde lang rund 12 W und regelt dann zurück. Am Testgerät (Werkseinstellung, Anzeigewerte):</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Werkswert</th>
+<th>Nach Erhöhen von SBMOL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Einzelton, 100 %</td>
+<td>12 W, dann etwa <strong>4 W</strong></td>
+<td>12 W, dann etwa <strong>8 W</strong></td>
+</tr>
+<tr>
+<td>Zweiton, 100 %</td>
+<td>12 W, dann etwa <strong>6 W</strong></td>
+<td>12 W, dann etwa <strong>11 W</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Am Audiopegel liegt es nicht: Einzeltöne mit 30, 60 und 90 % verhielten sich gleich, und mehr Audio-Gain brachte nichts. Die Grenze liegt in der SSB-ALC des Funkgeräts.</p>
+<h2 id="was-am-testgerat-geandert-wurde">Was am Testgerät geändert wurde</h2>
+<p>Menüpunkt SBMOL (Punkt 29 im Test Mode), Leistungsstufe „Low“: <strong>114 → 138</strong>. SBMOM und SBMOH gehören vermutlich zu den anderen Leistungsstufen und wurden nicht getestet. Was sie bewirken, findest du selbst heraus, vorsichtig und mit Wattmeter.</p>
+<h2 id="in-den-test-mode-gelangen">In den Test Mode gelangen</h2>
+<ol>
+<li>Funkgerät ausschalten. Drehregler <strong>und</strong> MODE gedrückt halten, das Gerät einschalten und weiter halten, bis „Test Mode“ im Display erscheint.</li>
+<li>Mit den Kanaltasten zu Punkt <strong>29 (SBMOL)</strong> wechseln.</li>
+<li><strong>PTT</strong> drücken und den Wert mit den Kanaltasten erhöhen oder senken. <strong>Das Funkgerät sendet dabei.</strong></li>
+<li>Das an einer Dummy-Load tun. Mindestens vorher auf ein Seitenband wechseln, damit kein Träger gesendet wird.</li>
+<li>Den Test Mode verlassen (Gerät aus- und einschalten) und das Ergebnis mit dem Testton prüfen.</li>
+</ol>
+<h2 id="das-ergebnis-prufen-der-testton">Das Ergebnis prüfen: der Testton</h2>
+<p>Unter Setup &amp; Sync → <strong>Tools</strong> gibt es den <strong>Test tone</strong> (Einzelton oder Zweiton, Pegel in %, Dauer bis 15 s, Halt-Knopf). Dieselbe Zeile hilft beim Einstellen der Pegel und beim Abstimmen eines Antennentuners. Achte beim Wattmeter auf die erste Sekunde und noch einmal nach einer Sekunde. Sieh dir dein Signal zusätzlich mit einem zweiten Empfänger an: Eine höhere Grenze ist nur dann besser, wenn das Signal sauber bleibt.</p></article></main>
+<footer>Offenes Projekt von einem Funkamateur für Funkamateure, MIT-Lizenz, keine Gewährleistung. Vor der Nutzung die Funkregeln des eigenen Landes prüfen. <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2/blob/main/LICENSE">MIT-Lizenz</a> · <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a> · <a href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a></footer>
+</body></html>

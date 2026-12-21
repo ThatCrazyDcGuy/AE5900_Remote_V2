@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTSMETER – AE5900 Remote</title>
+<meta name="description" content="I was able to find the pinout for the external S-meter. Instead of using a different cable/output/connector I decided to use an ESP32 Wroom and now we have an S-meter over BT.">
+<link rel="canonical" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/btsmeter.html"><link rel="alternate" hreflang="en" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/btsmeter.html"><link rel="alternate" hreflang="de" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/btsmeter.html">
+<meta property="og:type" content="website"><meta property="og:title" content="BTSMETER – AE5900 Remote">
+<meta property="og:description" content="I was able to find the pinout for the external S-meter. Instead of using a different cable/output/connector I decided to use an ESP32 Wroom and now we have an S-meter over BT."><meta property="og:url" content="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/btsmeter.html">
+<meta property="og:image" content="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/webui_last.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121212">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="bar"><a class="brand" href="../index.html">AE5900&nbsp;Remote</a><a class="nav" href="../index.html">Home</a><a class="nav" href="../en/readme.html">Manual</a><a class="nav" href="../en/digimodes-intern.html">Built-in digimodes</a><a class="nav" href="../en/digimodes-extern.html">External digimode programs</a><a class="nav" href="../en/changelog.html">Changelog</a><a class="nav" href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a><a class="nav" href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a><a class="nav lang" hreflang="de" href="../de/btsmeter.html">Deutsch</a></div></header>
+<main><article><h3 id="the-bluetooth-s-meter-part-device-mod-required">The Bluetooth S-Meter part // Device mod required</h3>
+<p>Back to the <a href="readme.html">README</a> · Deutsch: <a href="../de/btsmeter.html">BTSMETER_DE.md</a></p>
+<p>I was able to find the pinout for the external S-meter.
+Instead of using a different cable/output/connector I decided to use an ESP32 Wroom and now we have an S-meter over BT.</p>
+<p>Let's take a look at some photos and screenshots here:</p>
+<p><img loading="lazy" alt="AE5900_Remote_v2" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/bt-smeter.png"></p>
+<p><img loading="lazy" alt="AE5900_Remote_v2" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/bt-arduino.png"></p>
+<p><img loading="lazy" alt="AE5900_Remote_v2" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/bt-esp32device.png"></p>
+<p><img loading="lazy" alt="AE5900_Remote_v2" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/bt-soldering0.png"></p>
+<p><img loading="lazy" alt="AE5900_Remote_v2" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/bt-soldering1.png"></p>
+<p><img loading="lazy" alt="AE5900_Remote_v2" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/bt-soldering2.png"></p>
+<p>The code is available in the <code>ino</code> folder.</p>
+<p>Pair the device with your Raspberry Pi/host using <code>bluetoothctl</code> (pair, trust, connect).</p>
+<p>Run this once (use your own MAC address):</p>
+<pre><code class="language-bash">sudo rfcomm bind rfcomm0 EC:E3:34:46:D8:7E
+</code></pre>
+<pre><code class="language-bash">echo &quot;$USER ALL=(ALL) NOPASSWD: /usr/bin/rfcomm&quot; | sudo tee /etc/sudoers.d/ae5900_rfcomm &amp;&amp; sudo chmod 0440 /etc/sudoers.d/ae5900_rfcomm
+</code></pre>
+<p>Then, in Setup &amp; Sync under <em>S-Meter source</em>, choose "Hardware mod (ESP32)" (the default) and enter the MAC address in <em>Bluetooth S-Meter MAC</em>. More about the sources: <a href="smeter.html">SMETER.md</a>.</p>
+<p>Have fun!</p></article></main>
+<footer>Open project by an amateur for amateurs, MIT licence, no warranty. Check the radio rules of your country before use. <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2/blob/main/LICENSE">MIT licence</a> · <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a> · <a href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a></footer>
+</body></html>

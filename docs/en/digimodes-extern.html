@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>External digimode programs (WSJT-CB, WSJT-X, JS8Call) – AE5900 Remote</title>
+<meta name="description" content="🇩🇪 Deutsch · Back to the README · Built-in modes (FT8, CW, RTTY, PSK31, SSTV, FreeDV): DIGIMODES_INTERN.md">
+<link rel="canonical" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/digimodes-extern.html"><link rel="alternate" hreflang="en" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/digimodes-extern.html"><link rel="alternate" hreflang="de" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/digimodes-extern.html">
+<meta property="og:type" content="website"><meta property="og:title" content="External digimode programs (WSJT-CB, WSJT-X, JS8Call) – AE5900 Remote">
+<meta property="og:description" content="🇩🇪 Deutsch · Back to the README · Built-in modes (FT8, CW, RTTY, PSK31, SSTV, FreeDV): DIGIMODES_INTERN.md"><meta property="og:url" content="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/digimodes-extern.html">
+<meta property="og:image" content="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/webui_last.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121212">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="bar"><a class="brand" href="../index.html">AE5900&nbsp;Remote</a><a class="nav" href="../index.html">Home</a><a class="nav" href="../en/readme.html">Manual</a><a class="nav" href="../en/digimodes-intern.html">Built-in digimodes</a><a class="nav" href="../en/digimodes-extern.html">External digimode programs</a><a class="nav" href="../en/changelog.html">Changelog</a><a class="nav" href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a><a class="nav" href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a><a class="nav lang" hreflang="de" href="../de/digimodes-extern.html">Deutsch</a></div></header>
+<main><article><h1 id="external-digimode-programs-wsjt-cb-wsjt-x-js8call">External digimode programs (WSJT-CB, WSJT-X, JS8Call)</h1>
+<p><a href="../de/digimodes-extern.html">🇩🇪 Deutsch</a> · Back to the <a href="readme.html">README</a> · Built-in modes (FT8, CW, RTTY, PSK31, SSTV, FreeDV): <a href="digimodes-intern.html">DIGIMODES_INTERN.md</a></p>
+<p>Everything that is <strong>not</strong> built into the app runs as a program on the computer you browse with: WSJT-CB, WSJT-X (FT4, FT8, WSPR and more), JS8Call and others. Audio travels through the browser and a virtual audio cable; the radio is controlled through Hamlib. For FT8, CW, RTTY, SSTV and WSPR without any extra program see <a href="digimodes-intern.html">DIGIMODES_INTERN.md</a>. Only one digimode at a time: stop the built-in modes before you use an external program.</p>
+<p>FT4 is available only through these external programs. PSK31 and SSTV are built into the app, WSPR too (hidden by default; see DIGIMODES_INTERN.md). If you prefer WSJT-X or WSJT-CB for WSPR, use them as described here instead.</p>
+<h2 id="option-a-any-program-through-a-virtual-audio-cable">Option A: any program through a virtual audio cable</h2>
+<p>The browser can play the received audio to a chosen device and take the microphone from a chosen device (Setup &amp; Sync -&gt; Audio: "Audio output" and "Microphone"). With a virtual audio cable between the browser and the digimode program no extra bridge program is needed. Tested on Ubuntu (PipeWire) with Brave, Chrome and Firefox together with WSJT-CB and JS8Call. Choosing the output works in Chrome, Edge, Brave and current Firefox on the desktop, not on iPhone/Safari. Transmitting needs the HTTPS address (port 5443), see Troubleshooting.</p>
+<p><strong>1. Create the virtual cable (Linux, PipeWire)</strong></p>
+<p>A small script does it, for example <a href="https://github.com/majoranimal/PipeWire-Audio-Router">PipeWire-Audio-Router by majoranimal</a>:</p>
+<pre><code>./Virtual-Cable.sh -c -i out2in -o in2out
+</code></pre>
+<p>This creates a cable with the playback end <code>out2in</code> and the recording end <code>in2out</code> (the names are free to choose). Everything played to <code>out2in</code> comes out of <code>in2out</code>.</p>
+<p><img loading="lazy" alt="Creating the virtual cable" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/wsjt-cb1.png"></p>
+<p><strong>2. WebUI (Setup &amp; Sync -&gt; Audio)</strong></p>
+<ul>
+<li>Audio output: <code>out2in</code></li>
+<li>Microphone: <code>in2out</code></li>
+</ul>
+<p>Press the speaker button and the microphone button, then both show "Activated".</p>
+<p><strong>3. Digimode program (here WSJT-CB, Settings -&gt; Audio)</strong></p>
+<ul>
+<li>Input: <code>in2out</code></li>
+<li>Output: <code>out2in</code></li>
+<li>Radio: Hamlib NET rigctl, hostname:4532 (see the HAMLIB page)</li>
+</ul>
+<p>One cable is enough because the radio works half-duplex: while receiving, the audio flows from the WebUI to the program; while transmitting, the program's audio flows to the WebUI microphone.</p>
+<p><img loading="lazy" alt="WSJT-CB audio settings and the WebUI" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/wsjt-cb2.png"></p>
+<p>That's it. Received stations appear in the program, and what it transmits goes to the radio.</p>
+<p><img loading="lazy" alt="WSJT-CB in operation" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/wsjt-cb3.png"></p>
+<p>The cable disappears when the computer (or its audio service) is restarted; run the command again, or start it automatically at login. WSJT-CB: <a href="https://github.com/vash909/WSJT-CB">github.com/vash909/WSJT-CB</a></p>
+<h2 id="option-b-js8call-driven-by-the-app-js8-tab">Option B: JS8Call driven by the app (JS8 tab)</h2>
+<p>The JS8 tab controls a JS8Call that runs <strong>on the Raspberry Pi</strong> through its JSON API.</p>
+<ul>
+<li>Install JS8Call on the Pi and start it <strong>once</strong> with a screen (or VNC) to set callsign, grid, audio device and radio (Hamlib NET rigctl, <code>localhost:4532</code>).</li>
+<li>In JS8Call (File &gt; Settings &gt; Reporting) enable the TCP server API and set <strong>TCP Max Connections</strong> to at least 2. The app expects port <code>2241</code>. JS8Call itself proposes <code>2442</code>: either change it to <code>2241</code> in JS8Call, or put <code>"digi_js8_port": 2442</code> into <code>config.json</code> (the app's own UDP port 2442 does not collide with JS8Call's TCP port 2442).</li>
+<li>The app looks for the binary <code>JS8Call</code> or <code>js8call</code>; for an AppImage set <code>digi_js8_path</code> in <code>config.json</code>. The port is <code>digi_js8_port</code> (default 2241).</li>
+<li>The app starts JS8Call without a window (<code>QT_QPA_PLATFORM=offscreen</code>).</li>
+<li>One digimode at a time.</li>
+</ul></article></main>
+<footer>Open project by an amateur for amateurs, MIT licence, no warranty. Check the radio rules of your country before use. <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2/blob/main/LICENSE">MIT licence</a> · <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a> · <a href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a></footer>
+</body></html>

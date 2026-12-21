@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Änderungsübersicht – AE5900 Remote</title>
+<meta name="description" content="Aktualisieren immer mit git pull, danach das Programm neu starten.">
+<link rel="canonical" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/changelog.html"><link rel="alternate" hreflang="en" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/changelog.html"><link rel="alternate" hreflang="de" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/changelog.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Änderungsübersicht – AE5900 Remote">
+<meta property="og:description" content="Aktualisieren immer mit git pull, danach das Programm neu starten."><meta property="og:url" content="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/changelog.html">
+<meta property="og:image" content="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/webui_last.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121212">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="bar"><a class="brand" href="../de/index.html">AE5900&nbsp;Remote</a><a class="nav" href="../de/index.html">Start</a><a class="nav" href="../de/readme.html">Anleitung</a><a class="nav" href="../de/digimodes-intern.html">Eingebaute Digimodes</a><a class="nav" href="../de/digimodes-extern.html">Externe Digimode-Programme</a><a class="nav" href="../de/changelog.html">Changelog</a><a class="nav" href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a><a class="nav" href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a><a class="nav lang" hreflang="en" href="../en/changelog.html">English</a></div></header>
+<main><article><h1 id="anderungsubersicht">Änderungsübersicht</h1>
+<p>English: <a href="../en/changelog.html">CHANGELOG.md</a> · Zurück zur <a href="readme.html">README_DE</a></p>
+<p>Aktualisieren immer mit <code>git pull</code>, danach das Programm neu starten.</p>
+<p>Hinweis: Einige Versionsbezeichnungen in älteren Einträgen wurden korrigiert (der Datumsteil ist TTMMJJ).</p>
+<h3 id="v-141226-dfv-aktuell">V-141226 DFV (aktuell)</h3>
+<p>FreeDV und eine Korrektur für springende Digimode-Anzeigen.</p>
+<ol>
+<li>Neu (Digimodes): <strong>FreeDV</strong>-Tab (neue Datei <code>ae_freedv.py</code>). Digitale Sprache über den SSB-Audiopfad: Deine Stimme vom Browser-Mikrofon wird als FreeDV-Signal gesendet, die Sprache empfangener FreeDV-Stationen wird dekodiert und über den normalen <strong>Listen</strong>-Stream wiedergegeben. Modi <strong>700D</strong> (Vorgabe), <strong>700E</strong>, <strong>700C</strong>, <strong>1600</strong> und <strong>800XA</strong>; im Tab lassen sich der TX-Pegel (Vorgabe 30 %) und eine optionale Stille ohne Signal einstellen. Der Tab zeigt, ob das Funkgerät synchron ist, die Signalqualität und die CPU-Last. Er nutzt die Systembibliothek <code>libcodec2</code> direkt (keine Zusatzprogramme, kein Compiler) und erscheint nur, wenn die Bibliothek installiert ist. Halbduplex mit PTT wie gewohnt; VOX funktioniert. Immer nur ein Digimode gleichzeitig (auch mit FreeDV). 2400A/2400B (FM-Modi mit 48-kHz-Modem) und 2020 (braucht LPCNet) sind nicht enthalten. Getestet mit aufgenommener Sprache durch die ganze Kette (alle fünf Modi) und auf drei Anlagen des Autors; die Feineinstellung des TX-Pegels am eigenen Funkgerät bleibt dir überlassen (erst Dummy Load und Leistungsmesser). Der Tab enthält einen kurzen Hinweis, vor der Nutzung die Regeln des eigenen Landes zu prüfen.</li>
+<li>Änderung (Stille bei FreeDV): Die FSK-Modi 1600 und 800XA melden im Rauschen hin und wieder kurz ein falsches „Sync“. Die Sprache wird deshalb erst nach einer Mindestzeit ununterbrochenen Syncs freigegeben (800XA 1,0 s, 1600 0,4 s). In 240 s reinem Rauschen blieb die Stummschaltung bei beiden Modi geschlossen. Die Folge: Die erste Sekunde einer 800XA-Aussendung fehlt. Die Stille lässt sich im Tab abschalten.</li>
+<li>Korrektur (Digimode-Tabs): Die Anzeigen mit wechselndem Inhalt (Statuszeile, die Zeile mit dem gerade empfangenen Wort bei CW/RTTY/PSK31, die FreeDV-Information) haben jetzt eine feste Höhe. Vorher schoben sie alles darunter um 15 bis 80 Pixel nach unten, sobald etwas empfangen wurde, und die PTT-Taste wanderte mit. Gemessen auf drei Bildschirmbreiten: Die Verschiebung beträgt jetzt in allen für den Test verfügbaren Tabs (CW, RTTY, PSK31, FreeDV, SSTV) 0 px; die Tabs JS8, FT8 und WSPR verwenden dieselbe Regel für ihre Statuszeile.</li>
+<li>Änderung (Installer): <code>install.sh</code> installiert zusätzlich die Bibliothek <code>libcodec2</code> (der Paketname ist je nach Debian-Version verschieden), wenn die Distribution sie hat.</li>
+<li>Änderung (<code>.gitignore</code>): <code>ae_freedv.py</code> gehört zum Repository.</li>
+</ol>
+<h3 id="v-131226-clu">V-131226 CLU</h3>
+<p>Jahresendputz.</p>
+<ol>
+<li>Neu (Digimodes): WSPR-Tab, in die App eingebaut (neue Datei <code>ae_wspr.py</code>). Empfang: 2-Minuten-Slots zu geraden UTC-Minuten, dekodiert mit <code>wsprd</code>; die Liste zeigt Zeit, SNR, DT, Frequenz (mit dem optionalen „Dial“-Wert), Drift, Rufzeichen, Locator und Leistung. Senden: eigener Encoder und 4-FSK-Synthese für alle WSPR-Nachrichtentypen, einmal im nächsten Slot oder als Anteil der Slots (TX share, zufällig); 111 s am Stück, der PTT-Timeout muss also mindestens 117 s betragen. Halt bricht sofort ab und setzt den Anteil auf 0 %. Gesendet werden können nur Standard-Rufzeichen (zum Beispiel DL1ABC); CB-Rufzeichen wie 15GZ62 werden mit Erklärung abgelehnt. Der Encoder liefert für alle Nachrichtentypen dieselben Symbole wie das WSJT-X-Referenzprogramm, und <code>wsprd</code> dekodiert die eigenen Testsignale der App bis etwa -20 dB; Tests über Funk stehen noch aus. Braucht <code>wsprd</code> (Paket wsjtx-improved) und alsa-utils. Kein Upload zu wsprnet.org. Solange WSPR läuft, lässt sich kein anderer Digimode, Testton oder Burst starten, und umgekehrt.</li>
+<li>Aus der Weboberfläche entfernt (nicht gelöscht, im Code ausgeklammert): die Taste SUPER SYNC. Sie stammt aus der Anfangszeit, als das starke Polling die Anzeige verschieben konnte. Der Text ist aus der README und den Handbüchern entfernt.</li>
+<li>Korrektur (Setup &amp; Sync): Der Knopf „⚙ DIGIMODES“ sitzt jetzt auf allen Bildschirmgrößen genau auf einer Linie mit „⚙ SETUP &amp; SYNC“ (vorher auf den meisten Handys ein paar Pixel tiefer).</li>
+<li>Korrektur (Audiotasten): Die Texte der Tasten für RX-Audio und TX-Mikrofon brechen um, statt auf schmalen Displays über die Taste hinauszuragen (zwei Tasten nebeneinander).</li>
+<li>Korrektur (Handbücher DE/EN/FR/PL): Die Tasten P1–P4 kommen nicht mehr vor; die vierte Reihe heißt „Modulation (FM AM USB LSB)“, die Modulations-Schnellwahl. Die Einträge P-Label und Super Sync sind entfernt.</li>
+<li>Änderung (FT8): <code>jt9</code> bekommt jetzt dein Rufzeichen (<code>-c</code>) und das Rufzeichen der Station, mit der du sprichst (<code>-x</code>). Die Hash-Rufzeichen eines QSO (zum Beispiel <code>&lt;15GZ62&gt;</code>) erscheinen im Klartext, wie in WSJT-X. Stationen, mit denen du nicht im Kontakt bist, können weiterhin als <code>&lt;...&gt;</code> erscheinen. Die Stationsliste zeigt außerdem den Locator, wenn die Station einen gesendet hat (CB-Rufzeichen senden in FT8 keinen).</li>
+<li>Neu (Digimodes): PSK31-Tab, in die App eingebaut (neue Datei <code>ae_psk.py</code>), neben RTTY. BPSK31 und BPSK63 mit dem Standard-Varicode (Tabelle aus dem fldigi-Quellcode übernommen und geprüft), Text → PSK31 über die Soundkarte im USB-Modus und PSK31 → Text mit eigenem Decoder: automatische Suche des Signals im Bereich ±35 Hz um den eingestellten Ton, Frequenznachführung (abschaltbar), Symboltakt-Rückgewinnung. Bedienung wie CW/RTTY: Call, Ton mit „Find“, Textbausteine, empfangene Wörter blau, dein Call grün, eigener Text gelb; Log <code>psk.log</code>. Braucht nur <code>alsa-utils</code>. Mit simulierten Signalen getestet (Rauschen bis etwa 5 dB in 2,5 kHz, Abstimmfehler bis 25 Hz, Taktfehler ±300 ppm); Tests auf Sendung stehen noch aus. Immer nur ein Digimode gleichzeitig (auch mit dem neuen Tab).</li>
+<li>Änderung (WSPR): Der WSPR-Tab ist standardmäßig ausgeblendet, weil WSPR für lizenzierte Funkamateure gedacht ist (Standard-Rufzeichen, feste Leistungsstufen, die die AE-5900 nicht einstellen kann). Einschalten mit <code>"digi_wspr_enable": true</code> in der <code>config.json</code>, danach die Seite neu laden. Das Modul selbst ist unverändert.</li>
+<li>Neu (Logbuch): Setup &amp; Sync → <strong>Logbook</strong>. Eine QSO-Liste auf dem Pi (Datei <code>logbook.json</code>, gehört nicht ins Repository): Datum und Zeit (UTC), Rufzeichen, Name, QTH, Locator, CB-Kanal, Frequenz, Modus, RST gegeben/erhalten, Notiz, QSL gesendet/erhalten. Kanal, Frequenz, Modus und Zeit werden vom Funkgerät vorbelegt; <strong>Neu</strong>, <strong>Bearbeiten</strong>, <strong>Löschen</strong>, Suche; ein Hinweis, wenn dasselbe Rufzeichen in den letzten 24 Stunden schon geloggt wurde. In jedem Digimode-Tab öffnet der Knopf <strong>+ Log QSO</strong> das Logbuch mit den Daten des Tabs (FT8/JS8: die gewählte Station mit Locator und SNR; CW/RTTY/PSK31: das DX-Call-Feld mit RST 599). Export als <strong>ADIF</strong> (für Logprogramme der Funkamateure; CB-Kanal im privaten Feld <code>APP_AE5900_CHANNEL</code>, kein BAND, weil ADIF kein 27-MHz-CB-Band kennt) und als <strong>CSV</strong> (öffnet in Excel/LibreOffice). Die Datei wird sicher geschrieben (Sicherung <code>logbook.json.bak</code>).</li>
+</ol>
+<h3 id="v-111226-dtv">V-111226 DTV</h3>
+<ol>
+<li>Neu (Digimodes): SSTV-Tab, in die App eingebaut. Empfang: automatische Modus-Erkennung (Martin M1/M2, Scottie S1/S2, Robot 36, PD90, PD120), das Bild baut sich Zeile für Zeile auf, fertige Bilder werden auf dem Server gespeichert und in einer Galerie gezeigt. Ein Tipp öffnet ein Bild groß; Download speichert es auf dem Gerät, mit dem du im Browser arbeitest, Delete löscht es vom Server, Delete all leert die Galerie (es bleiben höchstens 300 Bilder). Senden: ein Bild auf deinem Gerät wählen, es wird auf den Server hochgeladen, an den Modus angepasst (zuschneiden, schwarze Balken oder verzerren), Helligkeit/Kontrast/Farbe/S-W einstellbar, mit Vorschau, wie der Empfänger es bekommt. Der Server sendet das Bild (Audio + PTT) und löscht es samt Audiodatei, wenn die Sendung endet oder abgebrochen wird. Ein Modus wird abgelehnt, wenn er nicht in den PTT-Timeout passt. Neue Datei: ae_sstv.py; braucht alsa-utils und python3-pil. Encoder und Decoder wurden gegeneinander getestet (Rauschen, Abstimmfehler, Taktunterschied); Tests mit anderen SSTV-Programmen und echten Funksignalen stehen noch aus.</li>
+<li>Neu (Installer): Option <code>--with-datamodes</code> installiert das Debian-Paket <code>hamradio-datamodes</code> (WSJT-X mit jt9/ft8code, JS8Call, fldigi, QSSTV und mehr; groß). <code>alsa-utils</code> und <code>python3-pil</code> werden jetzt immer installiert.</li>
+<li>Änderung (Dokumentation): Abschnitt SSTV in DIGIMODES_INTERN.md / _DE.md; der SSTV-Tab ist kein Platzhalter mehr.</li>
+<li>Neu (Setup &amp; Sync → Tools): Der Testton ist aus dem Digimodes-Panel in den neuen Abschnitt „Tools“ umgezogen. Neu dort: <strong>Burst</strong>-Modus für Reichweitentests (Ton von 1–10 s alle 5–600 s, z. B. bei der Fahrt mit einem zweiten Gerät). Die Höchstdauer ist einstellbar (1–720 min, Standard 30); optional Rufzeichen in CW nach jedem Ton (Haken, standardmäßig aus); jeder Burst ist ein eigener PTT-Zyklus; er läuft auf dem Server bis zum Ablauf der Zeit oder bis Halt und stoppt, wenn Tastensperre oder ein Menü das Senden blockiert. Solange Testton oder Burst läuft, kann kein Digimode gestartet werden.</li>
+</ol>
+<h3 id="v-091226-dgp">V-091226 DGP</h3>
+<ol>
+<li>Änderung (Digimode-PTT): Solange ein Digimode-Programm (JS8Call, WSJT-X über CAT „T 1“ oder den TX-curl-Befehl) PTT hält, gilt der 30-s-Timeout bei Verbindungsverlust nicht mehr, weil einzelne Frames viel länger dauern können (JS8 Slow 30 s, WSPR 110 s). Obergrenze bleibt der PTT-Timeout im Setup. Sicherheit: Bricht die CAT-Verbindung des Programms ab, während es PTT hält, wird PTT sofort gelöst.</li>
+<li>Änderung (CAT, Frequenzbefehl F): Die Frequenz wird nicht mehr ins Funkgerät getippt, solange es sendet, die Tastensperre aktiv ist oder ein Geräte-Menü offen bzw. belegt ist. Das anfragende Programm bekommt eine Fehlerantwort (RPRT -1) statt einer stillen falschen Frequenz.</li>
+<li>Neu (Digimodes, Stufe 2): Button „⚙ DIGIMODES“ rechts von „⚙ SETUP &amp; SYNC“. Er ist ein Schalter: Der Tastenbereich wird ausgeblendet und unter dem Display erscheint ein Digimode-Panel (PTT bleibt sichtbar); „◀ KEYS“ schaltet zurück. Das Panel prüft und bietet Tabs nur für Programme, die auf dem Pi gefunden werden (JS8: js8call; FT8: wsjtx oder jt9; WSPR: wsprd oder wsjtx; SSTV: qsstv oder slowrx). JS8Call wird auch unter dem Namen „JS8Call“ (Großbuchstaben, wie in der GitHub-Version) gefunden; ein AppImage oder anderer Pfad lässt sich in der config.json als „digi_js8_path“ eintragen. Ohne Programm erscheint ein Installationshinweis. Die Tabs haben noch keine Bedienelemente; sie folgen in den nächsten Stufen.</li>
+<li>Neu (Digimodes, Stufe 3): JS8-Tab. Der Tab startet und stoppt JS8Call ohne Fenster (QT_QPA_PLATFORM=offscreen), verbindet sich mit dessen JSON-API und zeigt Frequenz, Offset, Geschwindigkeit, empfangene Nachrichten und die Stationsliste. Du kannst Text senden (Enter oder Send), ein CQ senden, die Sendung abbrechen (Halt), Tune auslösen und die Geschwindigkeit ändern. Ein Tipp auf eine Station trägt deren Rufzeichen ins Textfeld ein. Senden und Tune werden abgelehnt, solange die Tastensperre aktiv ist oder ein Geräte-Menü offen ist. Neue Datei: ae_js8.py (zusammen mit den anderen Dateien kopieren). Nötige JS8Call-Einstellungen (File &gt; Settings &gt; Reporting): „TCP Server“ aktivieren mit Port 2241 (oder „digi_js8_port“ in der config.json setzen) und „TCP Max Connections“ mindestens 2; CAT: Hamlib NET rigctl 127.0.0.1:4532, PTT-Methode CAT mit dem Befehl curl -s http://127.0.0.1:5000/api/cmd/TX?state=%1 . Es läuft immer nur ein Digimode-Programm. Die Konsolenausgabe des Programms landet in js8call.log. Schnellbefehle: Nach dem Antippen einer Station tragen die zwei Dropdowns „Ask the station ...“ (SNR?, GRID?, INFO?, STATUS?, HEARING?, QSL?, AGN?, HW CPY?) und „Reply ...“ (SNR mit gemessenem Wert, GRID mit eigenem Grid, ACK, NACK, RR, QSL, YES, NO, FB, 73, SK) „RUFZEICHEN BEFEHL“ ins Textfeld ein. Gesendet wird erst mit Send. Auf Desktop und im Querformat ist das Panel so breit wie das Display. Farben der Zeitleiste (als gemeinsames Schema für alle Digimode-Tabs gedacht): empfangen = blau, von dir gesendet = gelb (wird beim Drücken von Send in die Liste kopiert, mit „TX“ markiert; das Programm meldet den gesendeten Text nicht zurück), an dich gerichtet = grün. Die Einstellungen der Programme (Rufzeichen, Grid, Audio, CAT) werden in den Programmen selbst vorgenommen: Jedes Programm vor der Nutzung hier einmal für sich starten und einrichten.</li>
+<li>Neu (Digimodes, Stufe 4): FT8-Tab ohne WSJT-X. Die App empfängt mit <code>jt9</code> (jeder 15-s-Slot, Aufnahme per <code>arecord</code>) und sendet mit <code>ft8code</code> plus eigener GFSK-Synthese (<code>aplay</code>), damit gehen auch CB-Rufzeichen. Installation: <code>sudo apt install wsjtx-improved alsa-utils</code>. Im Tab Rufzeichen und Locator eintragen, Start drücken. Empfang in denselben Farben wie die anderen Tabs; Antippen einer Station wählt sie aus, das Dropdown trägt Rapport, R-Rapport, RRR, RR73, 73 oder CQ ins Textfeld ein. Send reiht die Nachricht im nächsten Slot mit passender Gerade/Ungerade ein, Halt bricht ab. Audiogeräte: <code>digi_ft8_in</code>/<code>digi_ft8_out</code> in config.json (Vorgabe <code>default</code>, nötig mit PipeWire). Immer nur ein Digimode-Programm/Tab gleichzeitig. Bisher nur mit simulierten Programmen getestet: erste Sendungen mit dem Antennenschalter auf Dummy. Auto-Antwort (Schalter im Tab, nach dem Start immer aus): antwortet Stationen, die dich rufen, mit Rapport, R-Rapport, RR73 und 73 im richtigen Slot; wiederholt bis zu 3-mal nach 60 s ohne Antwort; immer nur ein QSO; Halt, Stop, ein Fehler oder ein manuelles Senden schalten sie aus. Alles steht in <code>ft8.log</code> (Knopf "Log" im Tab, neben ae_5900_v2.py). Uhr-Prüfung: Der FT8-Tab warnt (gelb/rot), wenn die Systemuhr nicht per NTP synchron ist oder mehr als 200 ms abweicht; der Zustand steht beim Start auch im <code>ft8.log</code>.</li>
+<li>Änderung: Hinweise unter den Listen („Queued ...“, „starting ...“) verschwinden nach einigen Sekunden; „starting ...“ verschwindet, sobald das Programm verbunden ist.</li>
+<li>Neu (Digimodes, Stufe 5): CW-Tab. Text -&gt; CW: Die App erzeugt den Ton selbst (Vorgabe 700 Hz, 5-40 WPM, weiche Flanken, Prosigns wie <AR> <SK> <BT> <KN>) und spielt ihn im USB/SSB-Betrieb über die Soundkarte ab; PTT bleibt für den ganzen Text gehalten. Textvorlagen (CQ, Anruf, 599, QRZ?, TU 73 SK ...) füllen zuerst das Feld, gesendet wird erst mit Send. CW -&gt; Text: eigener Decoder (kein weiteres Programm), Ton von Hand oder mit "Find" (sucht den lautesten Ton der letzten 2 s), das Tempo lernt er selbst. Empfangene Wörter blau, Wörter mit deinem Rufzeichen grün, eigener Text gelb. Braucht nur <code>alsa-utils</code>. Handgegebenes CW mit Rauschen ergibt Fehler; der Decoder ist ein Hilfsmittel zum Mitlesen. Log in <code>cw.log</code> (Knopf "Log"). Immer nur ein Digimode gleichzeitig (CW, FT8, JS8).</li>
+<li>Neu (Digimodes, Stufe 6): RTTY-Tab. Text -&gt; RTTY: Baudot (ITA2), AFSK über die Soundkarte im USB-Betrieb, Vorgabe 45,45 Baud, 170 Hz Shift, tiefer Ton 2125 Hz (50/75 Baud und Shifts 85-850 Hz wählbar, "Reverse" tauscht die Töne); die Umschaltung Buchstaben/Ziffern wird nach jedem Leerzeichen neu gesendet, damit alle Empfänger sie richtig lesen. Dieselben Textvorlagen wie bei CW (auch der AE5900-Remote-Testtext). RTTY -&gt; Text: eigener Decoder mit zwei Korrelatoren und Startbit-Flankenerkennung, "Find" setzt den tiefen Ton aus dem lautesten Ton der letzten 3 s, die Anzeige zeigt gelesene und fehlerhafte Zeichen. Empfangene Wörter blau, dein Rufzeichen grün, eigener Text gelb; Log in <code>rtty.log</code>. Nur <code>alsa-utils</code> nötig. Immer nur ein Digimode gleichzeitig (RTTY, CW, FT8, JS8). Die CW- und RTTY-Engine starten sich selbst neu, wenn ein Thread stirbt oder die Soundkarte keine Daten mehr liefert.</li>
+<li>Änderung (Layout Digimodes): Die Tasten verschwinden nicht mehr. Das Digimode-Panel öffnet sich zwischen Display/Wasserfall und Steuertasten (Handy), am Desktop unter dem Display zwischen Display und Tasten; Zahlenfeld und rechte Spalte bleiben, wo sie sind. Der Knopf „⚙ DIGIMODES“ wird bei geöffnetem Panel zu „✕ DIGIMODES“; Kanal und Frequenz bleiben so auch im Digimode-Betrieb steuerbar.</li>
+<li>Neu (Digimodes): Zeile „Test tone“ im Digimodes-Panel: Einzelton oder Zweiton (700 + 1900 Hz), Pegel in %, Dauer bis 15 s, Halt-Knopf. Zum Einstellen der Pegel, zum Abstimmen eines Antennentuners und zum Prüfen der Leistung. Neue Seite SSBPOWER_DE.md: Dauertöne erreichen an der AE-5900 wegen der SSB-ALC nur einen Teil der Nennleistung; ein Test mit dem Servicemenü-Eintrag SBMOL, mit Warnung, auf eigene Gefahr.</li>
+<li>Änderung (CW-Decoder): robuster gegen Fading und kurze Aussetzer im Ton. Ein kurzer Aussetzer teilt einen Strich nicht mehr in zwei Punkte, und der Signalpegel folgt dem Fading schneller, sodass schwächere Töne nach einem Einbruch noch erkannt werden. In einer Simulation mit 6 dB Fading (0,4 Hz) sank die Fehlerrate von etwa 53 % auf unter 1 %; bei reinem Rauschen wurde das Ergebnis ebenfalls besser. Mit echten Signalen noch nicht bestätigt.</li>
+</ol>
+<h3 id="v-071226-vfk">V-071226 VFK</h3>
+<ol>
+<li>Änderung: Im VFO-Modus zeigt das Kanalfeld „VFO“ (wie die Anzeige des Funkgeräts) statt „- -“. Wird ein CB-Kanal angeklickt oder getroffen, erscheint stattdessen dessen Nummer.</li>
+<li>Änderung: Farben. VFO-Modus: Frequenz und Kanal-/VFO-Feld blau. Kanalmodus: grün.</li>
+<li>Neu: „VFO / CH - Correct status“ in „Status correction override“ (im selben Stil wie MODE und ASQ) korrigiert nur die Weboberfläche, wenn sie nicht zum Funkgerät passt. Es werden keine Tasten ans Funkgerät gesendet. Nach „Check display“ bietet bei Abweichung ein Knopf „Adopt display state“ dieselbe Korrektur an.</li>
+<li>Neu: Einstellbarer Timeout bei Verbindungsverlust (PTT-Abschaltung), 5 bis 45 s, Vorgabe 30 s, gespeichert in config.json. Sendet der Browser beim Senden so lange kein Lebenszeichen, wird der Sender abgeschaltet. Ein zu kurzer Wert kann bei kurzen Mobilfunk-Aussetzern eine Sendung abschneiden.</li>
+</ol>
+<h3 id="v-301126-vfk">V-301126 VFK</h3>
+<ol>
+<li>Neu: VFO-Taste. Im Setup &amp; Sync gibt es eine Taste „CH &gt; VFO“ / „VFO &gt; CH“, die das Funkgerät und die Weboberfläche gemeinsam zwischen Kanalmodus und VFO umschaltet. Sie erzwingt Kanal 01 (beim Wechsel in den Kanalmodus, im zuletzt benutzten Ländercode) oder 27,555 MHz (beim Wechsel zu VFO), damit beide Seiten danach im gleichen, bekannten Zustand sind. Sie bedient die Gerätetaste P4, die auf VFO stehen muss (siehe 3). VFO ist nicht mehr Teil der Liste „Multinorm bands“; die Liste ist gesperrt, solange VFO aktiv ist, und die Taste führt zum gemerkten Ländercode zurück.</li>
+<li>Änderung (Sicherheit): Die Tasten P1-P4 werden in der Weboberfläche nicht mehr angeboten (im Code auskommentiert, nicht gelöscht). Grund: Über eine P-Taste am Gerät ließe sich die VOX des Funkgeräts einschalten, was mit dem T/R-Umschalter nicht tragbar ist. Benutzt wird nur P4, und nur über die VFO-Taste. Die Tastenreihe „AMM-500 default (P1-P4)“ entfällt in der Auswahl; war sie gewählt, erscheint stattdessen REC/PLAY. Die P1-P4-Labels werden nicht mehr gebraucht.</li>
+<li>Neu: Setup &amp; Sync -&gt; „Radio key P4 and firmware“. „Set P4 to VFO“ bedient das Geräte-Menü und stellt P4 auf VFO (braucht Mikrofontyp TYPE 2 und das Funkgerät im HF-Modus). Mit Kamera und „Display read allowed“ fotografiert „Status check (camera)“ die Firmware-Anzeige (V 1.1 oder V 1.12) und die P4-Anzeige. Die Bilder liest du selbst und stellst die beiden Auswahlfelder ein; in diesem Schritt gibt es keine Texterkennung.</li>
+<li>Neu: VFO-Schrittweite am Funkgerät mit der Kamera lesen und setzen: „Read (camera)“ zeigt das Geräte-Display, du wählst den Wert unter „VFO step on the radio“; „Set“ klickt auf die neue Schrittweite (mit Kontrollbild) und gleicht die „VFO freq. step“ der Weboberfläche an. Die Schrittweite wirkt nur auf die Tasten UP/DOWN und das Rad; getippte Frequenzen sind immer exakt.</li>
+<li>Neu: „Check display“ liest mit der Kamera, ob das Funkgerät VFO-Modus, Kanalmodus oder ein Menü anzeigt, und vergleicht das mit der Weboberfläche. Die VFO-Taste richtet sich dann nach dem Display. Das ist der einzige Schritt mit Texterkennung (tesseract).</li>
+<li>Neu: HF-Wasserfall: Der aktuelle Kanal erscheint nur noch als große Zahl; die Nachbarkanäle sind kleine Zahlen und anklickbar (Kanalmodus: wechselt auf diesen Kanal; VFO: setzt genau diese Kanalfrequenz, unabhängig von der VFO-Schrittweite). Im VFO-Modus werden alle 11-m-Kanäle gezeigt (EU 1-40, DE 41-80, UK als U01-U40).</li>
+<li>Änderung: Die neuen Setup-Bereiche sind farbige Abschnitte wie VOX und T/R-Umschalter, und die Bilder sind überall gleich groß.</li>
+<li>Alle Kamerafunktionen brauchen „Display read allowed“ (Setup &amp; Sync -&gt; Camera) und eine eingeschaltete Kamera. Tipps: siehe README, Abschnitt „Kamera: das Geräte-Display lesen“.</li>
+</ol>
+<h3 id="v-271126-whl">V-271126 WHL</h3>
+<ol>
+<li>Neu: VFO-Rad. Im VFO-Band werden die Tasten S-SCAN und MW durch ein waagerechtes Rad ersetzt (nach links/rechts wischen, am Desktop auch mit dem Mausrad; nach rechts wischen = Frequenz hoch). Ein Rastpunkt entspricht der „VFO freq. step“ in Setup &amp; Sync. Wenige Rastpunkte gehen als einzelne UP/DOWN-Tipps ans Funkgerät; wer schneller dreht (6 Rastpunkte oder mehr auf einmal), dem sammelt das Programm die Schritte und schickt die fertige Frequenz wie eine getippte Eingabe. Das gleicht auch Funkgerät und Anzeige wieder ab. Die Frequenz im Display läuft dem Rad sofort nach. Beim Senden, im PA-Modus, bei LOCK und bei offenem Geräte-Menü ist das Rad abgedunkelt. In allen anderen Regionen bleiben S-SCAN und MW wie bisher. Wichtig: Die Schrittweite in „VFO freq. step“ und die am Funkgerät eingestellte müssen gleich sein, siehe README.</li>
+<li>Neu: Auto-Ergänzung beim Tastenfeld im VFO-Modus. 1-2 Ziffern wählen weiter einen Kanal, 7 Ziffern werden sofort gesendet; jetzt werden 3-6 Ziffern nach der kurzen Wartezeit mit Nullen aufgefüllt (27555 ergibt 27,555 MHz, 275 ergibt 27,5 MHz). Liegt das Ergebnis außerhalb von 24,715-30,105 MHz, wird die Eingabe wie bisher verworfen.</li>
+<li>Neu: Der HF-Wasserfall „around the channel“ kann jetzt auch 300 oder 400 kHz breit sein (400 kHz sind etwa 40 CB-Kanäle). Bei OpenWebRX muss das Profil breit genug sein, sonst zeigt das Display die Wartemeldung.</li>
+<li>Fehlerbehebung: Die PTT-Taste leuchtet beim Loslassen nicht mehr kurz orange. Orange („VOX TRANSMITTING“) erscheint nur noch, wenn die Software-VOX selbst sendet; Senden mit der PTT-Taste ist immer rot. Außerdem merkt sich das Programm jetzt jedes Loslassen, damit die „sendet“-Meldung des Funkgeräts während des Rogerbeeps nicht für VOX gehalten wird.</li>
+<li>Sanfteres Aussehen, solange eine Taste verarbeitet wird: Die Tasten behalten bei der kurzen Sperre nach einem Tastendruck ihre Farbe (nur leicht abgedunkelt), die Oberfläche flackert beim schnellen Drücken nicht mehr. Die längeren Sperren (MUTE, ASQ, Squelch-Reset) bleiben grau, blenden aber weich ein und aus.</li>
+<li>Fehlerbehebung: Android: Die Auswahlliste „WebAudio rate“ flackerte etwa im Sekundentakt, solange sie offen war, weil bei jedem Status-Update ein Eintrag neu geschrieben wurde. Es wird jetzt nur noch bei einer Änderung geschrieben.</li>
+</ol>
+<h3 id="v-201126-ctl">V-201126 CTL</h3>
+<ol>
+<li>Neu: Fernbedienung des Funkgerät-Menüs. Unter dem Kamerabild (Setup &amp; Sync -&gt; Camera und auf der reinen Bildseite <code>/cam</code>) gibt es fünf Tasten: BACK, UP, DOWN, ENTER und MENU. MENU wird wie am Gerät 2 Sekunden gehalten und öffnet das Menü. Danach sind BACK/UP/DOWN/ENTER aktiv; jeder Tastendruck hält das Menüfenster weitere 10 Sekunden offen. Solange das Menü offen ist, sind die normalen Gerätetasten gesperrt (in der Weboberfläche und auf dem Server), damit man beim Navigieren nicht versehentlich den Kanal ändert. Das Programm zählt die Menüebenen (Menüliste, Untermenü, Wert ändern; ENTER auf dem Wert übernimmt ihn und geht eine Ebene zurück) und zeigt, wie oft BACK das Menü schließt („Menu open, level 2: BACK 2x closes it“). Ein BACK auf der obersten Ebene schließt das Menü: die Menütasten werden wieder grau und die normalen Tasten sind sofort frei. Verzählt sich das Programm (zum Beispiel bei einem Eintrag ohne Untermenü), beendet das 10-Sekunden-Fenster es. Bitte nicht öfter BACK drücken als angezeigt, am Funkgerät bedient ein BACK im geschlossenen Menü die EMG-Taste. Die Tasten brauchen keine Kamera, ohne sie sieht man aber das Menü nicht.</li>
+<li>Neu: Modulations-Schnellreihe FM / AM / USB / LSB (blau, orange, violett, rosa). Sie lässt sich wie P1-P4 oder REC/CQ als 4. Tastenreihe wählen (Wischen oder Pfeile, bzw. Setup &amp; Sync). Ein Tipp schaltet mit der bewährten Methode (Mode-Tastenklicks, wie bei OpenWebRX/Hamlib) direkt in die gewünschte Modulation und beachtet die Einstellungen Skip PA / Skip CW (FW 1.12), dort sind also weniger Klicks nötig. Modulationen, die mit den aktuellen Einstellungen nicht erreichbar sind, sind grau. Die aktuelle ist hervorgehoben. Der erste Druck nach einer versehentlichen ersten Ziffer („0-“) beendet nur die Eingabe, wie bei den anderen Gerätetasten.</li>
+<li>Getestet mit einem Funkgerät ohne FW 1.12 (Modulationsreihe) und in einer Simulation (Menüebenen). Rückmeldungen mit FW 1.12 und zu den Menüebenen sind willkommen.</li>
+</ol>
+<h3 id="v-181126-cid">V-181126 CID</h3>
+<ol>
+<li>Sicherheit: Der PTT-Kill-Schalter beobachtet jetzt das Gerät, das gerade sendet. Jeder Browser-Tab bekommt eine eigene ID. Verschwindet das Gerät, das PTT in der Weboberfläche hält (Absturz, Verbindungsverlust, Browser geschlossen), wird TX nach 30 Sekunden getrennt, auch wenn andere Browser oder Handys verbunden bleiben, zum Beispiel ein vergessener Rechner zu Hause. Die Weboberfläche kann daher auf mehreren Geräten gleichzeitig offen sein; jedes Gerät kann PTT trotzdem jederzeit loslassen. Programme ohne ID (JS8Call/<code>curl</code>, Hamlib/rigctl, Tastenbox) verhalten sich wie bisher. Die Software-VOX hat ihren eigenen Schutz (TX endet, wenn der Mikrofonstrom abreißt).</li>
+<li>Fehlerbehebung: Kanaleingabe am Tastenfeld. Wurde versehentlich eine erste Ziffer getroffen (Anzeige „0-“) und dann eine Gerätetaste gedrückt (Kanal hoch/runter, Modus, A/SQ +/-, ASQ, LOCK, MUTE, P1-P4 oder PTT), verlässt das Funkgerät nur die Eingabe und führt die Taste nicht aus. Die Weboberfläche führte sie aber aus und zeigte „0-“ bis zum Ende der Wartezeit, sodass Gerät und Weboberfläche danach einen Schritt auseinanderlagen. Jetzt beendet der erste Tastendruck die Eingabe auf beiden Seiten (die Taste geht weiterhin ans Funkgerät); erst der nächste wirkt auf beide. PTT loslassen ist nie betroffen, ebenso wenig Programme wie JS8Call oder Hamlib/rigctl.</li>
+<li>„Status correction override“: Die Checkbox „VOX - Reverse status“ entfällt (die VOX ist jetzt Software und spiegelt keinen Gerätezustand mehr), und der Schraubenschlüssel im Titel ist weg, damit das Menü wie die anderen aussieht.</li>
+</ol>
+<h3 id="v-151126-vox">V-151126 VOX</h3>
+<ol>
+<li>Neu: Die VOX ist jetzt eine Software-Funktion des Programms. Der VOX-Knopf sendet keinen Befehl mehr an das Funkgerät; stattdessen löst das Mikrofon des Browsers PTT aus, wenn der Pegel über eine Schwelle geht. Setup &amp; Sync -&gt; Radio &amp; keys -&gt; „VOX (software)“: Sensitivity (mit Live-Pegelbalken und Auslöse-Linie), Delay after speech (200-5000 ms, Standard 800) und „Do not key while a signal is received“. Das Audio der ersten Silbe wird zurückgehalten, bis PTT wirklich steht, so geht der Wortanfang nicht verloren. Am Ende wird der Rogerbeep gesendet und PTT losgelassen. Beim Ausschalten der VOX wird PTT sofort losgelassen, auch bei Lärm. Weil derselbe PTT-Weg wie sonst benutzt wird, läuft die VOX auch über den T/R-Umschalter. Das Browser-Mikrofon muss laufen („Talk (mic)“).</li>
+<li>Die VOX des Funkgeräts selbst wird nicht mehr benutzt. Nach dem Update startet die VOX ausgeschaltet. Falls sie vorher an war, bitte im Menü des AE-5900 prüfen, dass die VOX des Funkgeräts aus ist (ein von selbst sendendes Funkgerät wird vom Programm weiterhin gestoppt, würde aber jedes Mal kurz senden).</li>
+<li>T/R-Umschalter: Lange Portnamen in der Statuszeile werden jetzt umgebrochen.</li>
+</ol>
+<h3 id="v-141126-trs">V-141126 TRS</h3>
+<ol>
+<li>Neu, optional: T/R-Umschalter. Ein ESP32-C3 mit Relais erdet den SDR-Zweig, solange das AE-5900 sendet, und verbindet ihn zum Empfangen wieder. So ist ein RTL-SDR an der gleichen Antenne geschützt. Setup &amp; Sync -&gt; Radio &amp; keys -&gt; „T/R switch“: Ein/Aus-Schalter, Vor- und Nachlaufzeit (Standard 50 ms), Port (standardmäßig automatisch), Statuszeile mit Verbindungsprüfung und ein Knopf „Test relay“. Einschalten geht nur, solange der ESP32 verbunden ist. Bestätigt der ESP32 die Erdung nicht, wird nicht gesendet (rote Meldung). Das Relais ist in der geerdeten Stellung stromlos, deshalb enden Stromausfall, Absturz oder eine verlorene Verbindung immer sicher; der ESP32 fällt auch von selbst zurück, wenn der Heartbeat des Programms ausbleibt. Sketch, Teileliste und Schaltung: <a href="trswitch.html">TRSWITCH_DE.md</a>. Aufgebaut und getestet mit einem ESP32-C3 Super Mini und einem HK19F-5V-Relais. VOX ausgeschaltet lassen.</li>
+<li>Intern: Das gesamte PTT-Schalten (Weboberfläche, Hamlib/rigctl, Digimode-Gateway, CQ/QSO-Wiedergabe, PTT-Timeout und Kill-Switch) läuft jetzt über eine zentrale Funktion.</li>
+</ol>
+<h3 id="v-111126-adr">V-111126 ADR</h3>
+<p>OpenWebRX-Adresse pro Funktion: HF-Wasserfall und S-Meter haben je eine eigene OpenWebRX-Adresse (Standard 127.0.0.1:8073), in Setup &amp; Sync unter "Display &amp; background" (Wasserfall) und "S-meter &amp; RF waterfall" (S-Meter). So lassen sich zwei verschiedene OpenWebRX-Server gleichzeitig nutzen, zum Beispiel einer pro Antenne, oder das ESP32-S-Meter zusammen mit dem Wasserfall eines beliebigen OpenWebRX im Netz. Bei gleicher Adresse wird nur eine Verbindung geöffnet. Der Eintrag "RF waterfall" im Anzeigemodus nennt die gewählte Quelle und Adresse.
+Die S-Meter-Statuszeile zeigt den Wert jetzt auch in Prozent und weist darauf hin, wenn er unter "Floor" oder über "Full" liegt. Eine noch nicht kalibrierte Quelle wirkt so nicht mehr tot.
+"Status correction override" ist jetzt ein eigener einklappbarer Abschnitt zwischen "Camera" und "Security".
+Dokumentation: neuer Abschnitt "Digimodes (WSJT-CB, WSJT-X, JS8Call)" mit virtuellem Audiokabel und Bildern.</p>
+<h3 id="v-291026-aud">V-291026 AUD</h3>
+<ol>
+<li>Fix: "CQ REC" nahm nur eine leere Datei auf (44 Byte). Die Aufnahme suchte die alte Mumble-Verbindung und fand den Mikrofon-Stream der WebUI nie, also nahm sie Stille auf. Jetzt verbindet sie sich mit dem Mikrofon-Stream (und versucht es während der Aufnahme weiter), und das Log meldet, wenn sie keinen findet. Das Browser-Mikrofon (🎤) muss dafür laufen.</li>
+<li>Neu: Mikrofonauswahl (Setup &amp; Sync -&gt; Audio). "Device microphone" nimmt das eigene Mikrofon von Handy oder Computer, damit ein Bluetooth-Headset beim Start des Mikrofons nicht mehr ins Freisprechprofil (schlechter Ton) gezwungen wird. Alternativ lässt sich jedes einzelne Eingabegerät wählen. Wird pro Gerät gespeichert; ist das gewählte Gerät nicht verfügbar, gilt der Systemstandard. Getestet mit Android und Desktop; Browser ohne Auswahlmöglichkeit (iPhone/Safari) bleiben beim Standard - Rückmeldungen von iPhone-Nutzern stehen noch aus.</li>
+<li>Neu: Auswahl des Audio-Ausgabegeräts (Setup &amp; Sync -&gt; Audio). Der Empfangston kann auf ein gewähltes Gerät des Computers gespielt werden, z. B. den Monitor der Soundkarte oder ein virtuelles Audiokabel, so dass WSJT-X oder JS8Call auf demselben Computer ihn ohne weitere Hilfsprogramme dekodieren. Getestet mit WSJT-X und JS8Call unter Ubuntu mit Brave, Chrome und Firefox. Braucht einen Browser, der die Wahl der Ausgabe unterstützt (Chrome, Edge, Brave, aktuelles Firefox am Desktop).</li>
+</ol>
+<h3 id="v-281026-wfs">V-281026 WFS</h3>
+<ol>
+<li>HF-Wasserfall und S-Meter sind jetzt unabhängig: ESP32-S-Meter zusammen mit dem Wasserfall von OpenWebRX (oder vom SDR-Dongle) ist möglich. Neue Auswahl "RF waterfall source" in Setup &amp; Sync -&gt; Display &amp; background, dort liegen jetzt auch alle Wasserfall-Optionen (ein/aus, Spanne, "beim Senden weiterlaufen"). Das Umschalten der S-Meter-Quelle ändert den Wasserfall nicht mehr, der Anzeigemodus muss nicht ein zweites Mal umgestellt werden. OpenWebRX wird nur kontaktiert, solange der Wasserfall eingeschaltet ist und jemand zuschaut. Bestehende Installationen behalten ihr bisheriges Verhalten (Wasserfall nutzt die S-Meter-Quelle), bis eine Quelle gewählt wird.</li>
+<li>Die Wasserfall-Meldung auf dem Display nennt jetzt die gewählte Quelle und ihren Zustand (z. B. "waiting for OpenWebRX data ... (connected, waiting for config)").</li>
+</ol>
+<h3 id="v-281026-set">V-281026 SET</h3>
+<ol>
+<li>S-Meter, Hardware-Mod (ESP32): neue Kalibrierung. In Setup &amp; Sync -&gt; S-meter &amp; RF waterfall gibt es jetzt Floor (0 %) und Full (100 %) mit der Live-Anzeige des ESP32 und den "= now"-Knöpfen, dazu RESET (60 / 98). Vorher waren die Werte 60 und 98 fest im Programm. Der ESP32 sendet selbst nur 0-100, die Auflösung beträgt also etwa 38 Stufen; die Firmware bleibt unverändert.</li>
+<li>Roger-Beep: eigene Töne lassen sich hochladen (UPLOAD neben der Auswahl). Gängige Audiodateien (WAV, MP3, OGG, M4A, bis 5 Sekunden) werden im Browser in eine kleine Mono-WAV umgewandelt. Mit der Abspieltaste hört man einen Beep auf dem benutzten Gerät; eigene Beeps können wieder gelöscht werden. Sie liegen als <code>beeps/user_NAME.wav</code> (<code>beeps/user_*.wav</code> in die <code>.gitignore</code> eintragen). Die Beep-Einstellung wird jetzt auf dem Server geprüft (nur vorhandene Dateien).</li>
+<li>Setup &amp; Sync ist in einklappbare Abschnitte aufgeräumt: Radio &amp; keys, Audio, Display &amp; background, S-meter &amp; RF waterfall, Camera, Security und die Statuskorrektur. Mehrere Abschnitte können gleichzeitig offen sein, so bleibt z. B. die Kamera-Vorschau beim Einstellen im Blick. Welche Abschnitte offen sind, merkt sich jedes Gerät. Es wurde nichts entfernt.</li>
+<li>
+<ol start="4">
+<li>Tastenreihe: Auf der Reihe nach links/rechts wischen oder die beiden schmalen Pfeile daneben benutzen, um zwischen P1-P4, REC/CQ und den eigenen Tasten umzuschalten. Die Wahl wird auf dem Server gespeichert und gilt für alle Geräte gleichzeitig; ohne Neuladen der Seite. Funktioniert gleich auf Handy, Tablet und Desktop.</li>
+</ol>
+</li>
+</ol>
+<h3 id="v-231026-pwd">V-231026 PWD</h3>
+<ol>
+<li>Sicherheit: Die Weboberfläche ist jetzt mit einem Passwort geschützt. Nach dem Update fordert die Seite beim ersten Besuch dazu auf, eines zu setzen (nur aus dem eigenen Netz möglich: LAN, Tailscale oder der Raspberry Pi selbst). Bis zur Anmeldung liegt ein halbtransparentes Fenster über der Oberfläche. Das Passwort wird nur als Hash in der <code>config.json</code> gespeichert (neue Einträge <code>auth_hash</code>, <code>auth_secret</code>, <code>api_key</code>), die Anmeldung gilt pro Gerät 30 Tage, falsche Passwörter werden gebremst (5 Versuche, dann 30 s, 60 s, 120 s ... bis zu 15 Minuten je Adresse). Setup &amp; Sync hat einen neuen Block „Security": Passwort ändern (meldet alle anderen Geräte ab), Abmelden und der Schlüssel für andere Programme. Der Installer kann ebenfalls danach fragen (<code>bash install.sh --with-password</code>, oder die Frage am Ende beantworten). Vergessen: auf dem Raspberry Pi <code>python3 ae_auth.py --set-password</code> (vorher das Programm stoppen: <code>systemctl --user stop ae5900</code>).</li>
+<li>Was geschützt ist: alles außer der Seite selbst, also alle <code>/api/...</code>-Aufrufe, der WebSocket (Audio, Mikrofon, Wasserfall) und die Kamera. Die Kameraseite <code>/cam</code> und der Pop-out-Link funktionieren, nachdem du dich auf dem jeweiligen Gerät angemeldet hast. Anfragen, die eine Webseite von einer anderen Seite in deinem Browser schickt, werden immer abgewiesen (das schließt den Weg für „Drive-by"-Angriffe aus dem Internet beim Surfen, auch ohne Passwort). Die Terminal-Befehle der Custom-Tasten werden nicht mehr an Unangemeldete ausgeliefert und lassen sich nur nach der Anmeldung ändern.</li>
+<li>Programme auf <strong>anderen</strong> Rechnern: Die PTT-Aufrufe (<code>/api/rig/ptt/0|1</code> und <code>/api/cmd/TX?state=...</code>) brauchen jetzt einen Schlüssel, weil sie sich nicht anmelden können: <code>?key=SCHLÜSSEL</code> (bzw. <code>&amp;key=SCHLÜSSEL</code>) anhängen oder als Header <code>X-API-Key</code> senden. Den Schlüssel findest du in Setup &amp; Sync -&gt; Security (SHOW). Er erlaubt nur PTT, sonst nichts. Programme auf dem Raspberry Pi selbst (127.0.0.1), zum Beispiel <code>curl</code> aus JS8Call auf dem Pi, arbeiten wie bisher ohne Schlüssel. Der OpenWebRX-PTT-Knopf im Hamlib/OpenWebRX-Handbuch hat jetzt eine Zeile <code>ALBRECHT_KEY</code> für den Schlüssel.</li>
+<li>Nicht geschützt, weil diese Protokolle keine Anmeldung kennen: der Hamlib/rigctl-Port 4532 und der Digimode-UDP-Port 2442. Niemals aus dem Internet erreichbar machen. Die README listet jetzt alle Ports und ihren Zweck.</li>
+<li>Das Geheimnis, mit dem die Anmeldung signiert wird (ersetzt das feste Wort im Programm), wird auf jeder Installation einzeln erzeugt. Die <code>config.json</code> ist nur noch für den Besitzer lesbar.</li>
+</ol>
+<h3 id="v-221026-lay">V-221026 LAY</h3>
+<ol>
+<li>Die Drei-Spalten-Ansicht, die den Usern am Handy im Querformat so gut gefällt, ist jetzt auch die Desktop-Ansicht (Zahlenfeld links, Display und Funktionstasten in der Mitte, PTT und Audio-Tasten rechts). Auf großen Bildschirmen steht sie mittig und ist auf 1560 px begrenzt, mit deutlich größerer Schrift und größeren Tasten (rund 20 % größer als am Handy, damit man es auch aus der Entfernung gut lesen kann). Die Vergrößerung gilt nur für echte Desktop-Bildschirme (Maus); Handys und Tablets im Querformat behalten ihre Größe, das Hochformat bleibt unverändert.</li>
+</ol>
+<h3 id="v-221026-tls">V-221026 TLS</h3>
+<ol>
+<li>Fehlerbehebung: HTTPS (Port 5443) stirbt nach einem Netzwechsel, einem Verbindungsabbruch oder einem Tailscale-Neuladen am Handy nicht mehr. Ursache: Der Webserver machte den TLS-Handshake in der Schleife, die Verbindungen annimmt. Eine einzige halbfertige Verbindung blockierte damit jede weitere HTTPS-Verbindung (reines HTTP lief weiter, nur ein Neustart half). Jetzt macht jede Verbindung ihren Handshake im eigenen Thread mit 10 s Zeitlimit, tote Verbindungen räumt TCP-Keepalive auf. Mit einem Testaufbau nachgestellt und geprüft (hängende, kaputte und halb geöffnete Verbindungen). Der echte WebSocket-/Mikrofon-Teil über HTTPS muss noch auf einem echten Gerät geprüft werden.</li>
+<li>Mikrofon-Absicherung: Fällt das Mikrofon bei aktivem „Talk (mic)" weg (eingehender Anruf, anderes Programm belegt das Mikrofon, Berechtigung entzogen), schaltet der Browser das Mikrofon jetzt aus und gibt PTT frei, statt ohne Modulation weiterzusenden. Der Knopf zeigt dann „Mic lost (call?)".</li>
+</ol>
+<h3 id="v-211026-uis">V-211026 UIS</h3>
+<ol>
+<li>Anzeige-Einstellungen werden jetzt in der <code>config.json</code> gespeichert und gelten auf allen Geräten, sobald man sie einmal ändert: der Display-Modus (Bars / Waterfall / Both / RF waterfall), Kontrast und Tempo des Audio-Wasserfalls und der Kontrast des HF-Wasserfalls. Solange das Programm noch keinen Wert gespeichert hat, gilt weiterhin der Wert, den sich der Browser gemerkt hatte, es geht also nichts verloren. Die S-Meter-Quelle und die Schalter des HF-Wasserfalls lagen schon in der <code>config.json</code>. Audio-Einstellungen und Tastenkürzel bleiben bewusst pro Gerät.</li>
+</ol>
+<h3 id="v-211026-owf">V-211026 OWF</h3>
+<ol>
+<li>HF-Wasserfall mit OpenWebRX als S-Meter-Quelle: Das Programm übernimmt die Wasserfall-Zeilen jetzt auch aus deinem OpenWebRX (Spektrum des ganzen Profils, auf das Fenster um den Kanal zugeschnitten). So geht es ohne eigenen Dongle, z. B. wenn OpenWebRX den Dongle schon belegt. Anzeige-Modus „RF waterfall" und Einstellungen (Breite, Kontrast) sind dieselben wie beim Dongle. Eigene Sendungen werden immer angezeigt (rot markiert), weil OpenWebRX nur mithört. Die Auflösung hängt vom OpenWebRX-Profil ab (Abtastrate / FFT-Größe) und kann gröber sein als beim eigenen Dongle. Noch nicht gegen ein echtes OpenWebRX getestet.</li>
+</ol>
+<h3 id="v-211026-rff">V-211026 RFF</h3>
+<ol>
+<li>RF-Wasserfall-Anzeige: Die grüne Linie auf dem aktuellen Kanal entfällt (sie verdeckte das Signal). Das Dreieck oben markiert die Mitte, die Kanalnummer und die grauen Nachbarlinien bleiben.</li>
+</ol>
+<h3 id="v-211026-rfe">V-211026 RFE</h3>
+<ol>
+<li>Fehlerbehebung: Im Display-Modus „RF waterfall" scrollt der Wasserfall jetzt auf dieselbe Weise wie der normale Wasserfall (die neuen Zeilen blieben auf manchen Geräten nicht sichtbar). Das Dreieck oben (Fenstermitte = aktueller Kanal) wird wie bei „Both" wieder angezeigt.</li>
+</ol>
+<h3 id="v-211026-rfd">V-211026 RFD</h3>
+<ol>
+<li>Der HF-Wasserfall ist jetzt ein vierter ANZEIGE-MODUS (SETUP &amp; SYNC -&gt; Display mode -&gt; „RF waterfall (SDR dongle)"). Er füllt das gesamte Display von Rand zu Rand, das Kanalraster ist markiert (aktueller Kanal grün, Nummer über dem S-Meter-Balken). Eigene Sendungen erscheinen bei eingeschaltetem „keep running while transmitting" rot am linken Rand. Die Wahl wird je Browser gemerkt. Das Auswählen schaltet den Wasserfall im Programm ein (gerechnet wird weiterhin nur, solange ein Browser zuschaut). Nötig ist die S-Meter-Quelle „SDR dongle", sonst weist das Display darauf hin. Breite und Kontrast stellst du im SDR-Bereich ein.</li>
+</ol>
+<h3 id="v-211026-wfl">V-211026 WFL</h3>
+<ol>
+<li>HF-Wasserfall (optional, standardmäßig aus) in SETUP &amp; SYNC: Mit der S-Meter-Quelle „SDR dongle" zeigt eine zweite Anzeige das Funkspektrum um den aktuellen Kanal, sodass man QSOs auf den Nachbarkanälen sieht. Das Fenster (40 / 60 / 100 / 200 kHz breit) liegt mittig auf dem Kanal. Das Kanalraster ist markiert, der aktuelle Kanal grün. Die Farben folgen dem Rauschteppich automatisch, „Contrast" stellt den Bereich ein. Genutzt werden die IQ-Daten, die das S-Meter ohnehin vom Dongle liest. Bei ausgeschaltetem oder nicht geöffnetem Wasserfall wird nichts gerechnet und nichts gesendet. Während er offen ist, braucht er grob 10-15 % eines Raspberry-Pi-3-Kerns (Schätzung, nicht gemessen).</li>
+<li>Optional „keep running while transmitting": Der Dongle wird beim Senden nicht freigegeben, dein eigenes Signal erscheint im Wasserfall (rot am linken Rand markiert). Nur mit einer eigenen Empfangsantenne in einigem Abstand. Den Dongle niemals an die Sendeantenne oder den Antennenanschluss des Funkgeräts hängen. Der S-Meter-Wert wird beim Senden nicht aktualisiert.</li>
+</ol>
+<h3 id="v-201026-cam">V-201026 CAM</h3>
+<ol>
+<li>Kamera in SETUP &amp; SYNC (optional, standardmäßig aus): Das AE5900 lässt sich mit einer USB-Webcam beobachten. Ein Dropdown listet die gefundenen Kameras, dazu Auflösung (320x240 / 640x480 / 1280x720), horizontal spiegeln und vertikal spiegeln. VORSCHAU zeigt das Bild an Ort und Stelle, <code>/cam</code> zeigt nur das Bild (für einen zweiten Bildschirm oder als Lesezeichen). Es braucht kein OpenCV, nur das Paket <code>ffmpeg</code> (<code>sudo apt install ffmpeg</code> oder <code>bash install.sh --with-cam</code>). ffmpeg läuft nur, solange jemand zuschaut. Eine ausgeschaltete Kamera verursacht daher weder Last noch Netzwerkverkehr. Die Kamera muss MJPEG liefern (praktisch jede USB-Webcam tut das).</li>
+<li>Startprüfung: Fehlt ein benötigtes Python-Paket, zeigt das Programm jetzt die genaue Zeile <code>sudo apt install ...</code> statt eines Tracebacks. Optionale Programme (ffmpeg, rigctld, rtl_sdr) werden beim Start nur gemeldet, wenn die zugehörige Funktion eingeschaltet ist.</li>
+</ol>
+<h3 id="v-181026-lsc">V-181026 LSC</h3>
+<ol>
+<li>Smartphone-Querformat: Im Querformat gibt es drei Spalten. Links das Zahlenfeld mit CLAR +/STEP/CLAR - über MIC +/RB/MIC -, in der Mitte Display und Funktionstasten, rechts PTT und die beiden Audio-Tasten. SETUP &amp; SYNC bleibt darunter. Hochformat und Desktop-Ansicht bleiben unverändert.</li>
+</ol>
+<h3 id="v-151026-ins">V-151026 INS</h3>
+<ol>
+<li>Installer: neue Option <code>--with-sdr</code> für einen RTL-SDR-Dongle als S-Meter (installiert <code>rtl-sdr</code>, sperrt den DVB-Treiber, prüft den Dongle und ob ihn ein anderes Programm wie OpenWebRX benutzt). Der Log-Hinweis am Ende zeigt jetzt einen Befehl, der funktioniert. Der Installer wird mit <code>bash install.sh</code> gestartet (kein <code>chmod +x</code> nötig) und setzt <code>core.fileMode false</code>, damit <code>git pull</code> nicht mehr an Dateirechten scheitert.</li>
+<li>README: Installer-Optionen, Fehlersuche, Kontakt/Feedback (Telegram). Handbücher: Hinweise zu Mikrofonverstärkung, Log und Kontakt.</li>
+</ol>
+<h3 id="v-151026-svc">V-151026 SVC</h3>
+<ol>
+<li>Fehlerbehebung: Das Programm startet jetzt auch als Systemdienst (<code>ae5900.service</code>, z. B. nach dem Installer). Ohne Terminal brach es mit „The Werkzeug web server is not designed to run in production“ ab und startete in einer Schleife neu (weder HTTP noch HTTPS erreichbar). Nur von Hand im Terminal lief es.</li>
+</ol>
+<h3 id="v-141026-bgd">V-141026 BGD</h3>
+<ol>
+<li>Hintergrundbild: Das Repository enthält <code>static/bgr_default.jpg</code>. Dein eigenes Bild (CHANGE im Setup &amp; Sync) wird als <code>static/bgr.jpg</code> gespeichert. Diese Datei wird von Git ignoriert, ein <code>git pull</code> kollidiert also nie damit. RESET stellt das Standardbild wieder her.</li>
+</ol>
+<h3 id="v-141026-mod">V-141026 MOD</h3>
+<ol>
+<li>Korrektur des Hamlib/Rigctl Code bei Verwendung von Openwebrx als Client und S-SMETER</li>
+<li>Moduswechsel über Hamlib/Rigctl beachten die Einstellungen Skip PA / Skip CW und springen nicht mehr in einen falschen Modus</li>
+</ol>
+<h3 id="v-131026-smt-bgr">V-131026 SMT / BGR</h3>
+<ol>
+<li>Zusätzliche Implementierung: Verwendung eines RTL-SDR-Dongles mit dedizierter Antenne als S-Meter (nur das Paket <code>rtl-sdr</code> ist erforderlich)</li>
+<li>Zusätzliche Implementierung: Verwendung eines OpenWebRX-Servers als S-Meter (ein dedizierter, privater, nicht öffentlicher OpenWebRX-Server ist erforderlich)</li>
+<li>Upload-Funktion für Hintergrundbilder hinzugefügt (just for fun)</li>
+</ol>
+<h3 id="v-121026-bar">V-121026 BAR</h3>
+<ol>
+<li>Bugfix - Firefox Mobile stocken beim Laden der Seite &amp; IOS Freeze - Bitte testen</li>
+<li>Anpassung der Audio-Tasten</li>
+</ol>
+<h3 id="v-061026-cls">V-061026 CLS</h3>
+<ol>
+<li>Fehlerbehebung beim Clarifier</li>
+</ol>
+<h3 id="v-051026-ndg-webaudio-update-bitte-testen">V-051026 NDG – WebAudio-Update – BITTE TESTEN</h3>
+<ol>
+<li>WebAudio für weniger Verzögerungen (Lags) in mobilen Browsern neu konfiguriert</li>
+<li>Kleine Fehlerbehebungen bei Puffer und Timing</li>
+<li>Versuch, ein AudioWorklet/Ringpuffer-System zu implementieren (ähnlich wie bei OpenWebRX)</li>
+</ol>
+<p>Bitte gib bei Rückmeldungen folgende Informationen an:
+1. Soundkarte (oder die Ausgabe von: <code>pactl list short sources</code>)
+2. Die Zeile „[AUDIO-ROUTING] Karte: ...“ aus dem Log
+3. Browser und Version sowie die Info, ob der Ton in den ersten Sekunden ruckelt
+4. Die Zeilen „Live:“ und „net:“ aus „Setup &amp; Sync“ (Screenshot ist auch in Ordnung)
+5. Hintergrundbetrieb / ausgeschalteter Bildschirm: Läuft der Ton weiter?</p>
+<h3 id="v-041026-rmf-meilenstein-update">V-041026 RMF <em>MEILENSTEIN UPDATE</em></h3>
+<ol>
+<li>Neue Audio-Engine: ruhiger, weniger Verzögerung, korrigiert sich selbst. Rate und Puffer sind im Setup &amp; Sync einstellbar.</li>
+<li>Neue Soundkarten-Erkennung: funktioniert jetzt mit den meisten USB-Soundkarten, nicht nur mit C-Media.</li>
+<li>S-SCAN / MW wartet nach Signalende 3 Sekunden, bevor es weitersucht. Das Tempo von SCROLL ist einstellbar.</li>
+<li>Tasten- und Boxsteuerung (optional, standardmäßig aus): U/D = Kanal, M = Mode, A = ASQ, S = Scan (lang = Scroll), F7/F8 = Senden an/aus.</li>
+<li>Weniger Datenverkehr beim Wasserfall.</li>
+<li>Neuer Installer (install.sh): startet automatisch beim Booten, Mumble ist jetzt optional.</li>
+</ol>
+<p>Zusatz: Bitte ae_5900_v2.py, index.html und install.sh aktualisieren und das Programm neu starten. Neue Stellschrauben findet ihr im Setup &amp; Sync.</p>
+<h3 id="v-300926-swx">V-300926 SWX</h3>
+<ol>
+<li>RX Audio - rebuild. Läuft auch im Hintergrund weiter.</li>
+<li>S-SCAN / MW um SCROLL-Funktion erweitert. (Kanaldurchlauf bei offenem Squelch) Dazu lange auf die S-SCAN oder MW Taste drücken.</li>
+</ol>
+<p>Zusatz: Bitte schaut euch im Setup &amp; Sync um. Da sind neue Stellschrauben auch für den Wasserfall.</p>
+<h3 id="v-290926-afx">V-290926 AFX</h3>
+<ol>
+<li>Audio Lautstärke Fix
+Laute Peaks beim Verbinden wurden entfernt </li>
+</ol>
+<p>Zusatz: Bitte schaut euch im Setup &amp; Sync um. Da sind neue Stellschrauben auch für den Wasserfall.</p>
+<h3 id="v-270926-wba">V-270926 WBA</h3>
+<ol>
+<li>Wasserfall angepasst</li>
+<li>Fehler beseitigt</li>
+<li>WebAudio integriert über https/port 5443. Die Schalter für das Webaudio befinden sich im Setup &amp; Sync Bereeich.</li>
+</ol>
+<p>Zusatz: Bitte schaut euch im Setup &amp; Sync um. Da sind neue Stellschrauben auch für den Wasserfall.</p>
+<h3 id="v-250926-wfb">V-250926 WFB</h3>
+<p>TESTING! Ich muss selber erst sehen, ob mir das gefällt.</p>
+<ol>
+<li>Schüttel-Fehler in der Desktopansicht korrigiert.</li>
+<li>Die Audio-Balken sind jetzt feiner dargestellt.</li>
+<li>Im Setup &amp; Sync kann man zwischen Audiobalken, so etwas ähnlichem wie einem Wasserfall oder beidem wählen.</li>
+</ol>
+<h3 id="v-240926-bgf">V-240926 BGF</h3>
+<p>Nach längerer, notwendiger Pause, hier zumindest einige Bugfixes.</p>
+<ol>
+<li>S-Scan optimiert</li>
+<li>Fehler in den CLAR +/- UP/DOWN behoben</li>
+<li>A/SQ Res. gibt jetzt wieder ein visuelles Feedback.</li>
+<li>Im PA stehen nun UP/DOWN zur Verfügung. Damit lässt sich blind die Lautstärke der physichen Gerätes korrigieren, falls zu leise oder zu laut.</li>
+</ol>
+<h3 id="v-200726-btvo">V-200726 BTVO</h3>
+<ol>
+<li>S-Meter über BT-Option</li>
+<li>Stabilerer VFO</li>
+<li>CH50-Bugfix</li>
+</ol>
+<h3 id="v-090726-i3a6-b-vfo">V-090726 i3/a6 B-VFO</h3>
+<ol>
+<li>VFO-Modus hinzugefügt.</li>
+<li>Video-Tutorials hinzugefügt.</li>
+<li>Diverse Fehlerbehebungen in der Benutzeroberfläche.</li>
+</ol>
+<h3 id="v-050726-i1a9-rigc">V-050726 i1/a9 RIGC</h3>
+<ol>
+<li>
+<p>hamlib/rigctl-Funktionen hinzugefügt.
+Abhängigkeiten installieren (sudo apt install libhamlib-utils)</p>
+</li>
+<li>
+<p>Openwebrx TX-Button ist in openwebrx_ptt_code.txt verfügbar // zum Kopieren/Einfügen bereit.</p>
+</li>
+<li>install.sh angepasst.</li>
+</ol>
+<h3 id="v-300626-i4a1-dspx">V-300626 i4/a1 DSPx</h3>
+<ol>
+<li>Automatische Anpassung der Anzeigegröße zwischen Smartphone und Computer.</li>
+</ol>
+<h3 id="v-280626-i1a1-bf">V-280626 i1/a1 BF</h3>
+<ol>
+<li>Fehlerbehebungen der V-240626</li>
+</ol>
+<h3 id="v-240626-i1a4-js8">V-240626 i1/a4 JS8</h3>
+<ol>
+<li>Neuimplementierung der JS8call-Steuerung.</li>
+</ol>
+<p>Als Trigger in JS8call in Radio/Rigoptions (schaltet automatisch ein/aus) verwende:</p>
+<pre><code class="language-bash">curl -s http://127.0.0.1:5000/api/cmd/TX?state=%1
+</code></pre>
+<p>In anderen Digitalmodi verwende für TX:</p>
+<pre><code class="language-bash">curl -s http://127.0.0.1:5000/api/cmd/TX?state=%1
+</code></pre>
+<p>Für RX:</p>
+<pre><code class="language-bash">curl -s http://127.0.0.1:5000/api/cmd/TX?state=%0
+
+</code></pre>
+<ol start="2">
+<li>VOX Bugfixes</li>
+</ol>
+<h3 id="v-210626-i6a9-bplc">V-210626 i6/a9 BPLC</h3>
+<ol>
+<li>Alle Ländercodes hinzugefügt. Grüße an meine Tester in Polen und Großbritannien.</li>
+<li>Erneut einige Fehlerbehebungen für FW 1.12-Nutzer.</li>
+</ol>
+<h3 id="v-190626-i2a5-cqrp">V-190626 i2/a5 CQRP</h3>
+<ol>
+<li>Neue Terminaltasten können unter „Einstellungen &amp; Synchronisierung“ ausgewählt und bearbeitet werden.</li>
+<li>Mit den Tasten können QSOs aufgezeichnet und wiedergegeben sowie CQ-Rufzeichen aufgezeichnet und wiederholt werden. Diese Funktion kann unter „Einstellungen &amp; Synchronisierung“ aktiviert werden.</li>
+<li>Fehlerbehbungen</li>
+</ol>
+<h3 id="v-170626-i4a1-flk">V-170626 i4/a1 FLK</h3>
+<ol>
+<li>Einige Bugfixes in der Benutzeroberfläche</li>
+<li>A/SQ-Ebene zur Anzeige hinzugefügt. Bitte verwende zunächst A/SQ Res. (dauert etwa 25 Sekunden) und verwende dann die Tasten A/SQ +/-.</li>
+<li>Unschöne Tastenbewegung behoben.</li>
+</ol>
+<h3 id="v-150626-i4a5-btn">V-150626 i4/a5 BTN</h3>
+<ol>
+<li>Fehlerbehebungen für Schaltflächen.</li>
+</ol>
+<h3 id="v-120626-i1a1-ln-rb">V-120626 i1/a1 LN-RB</h3>
+<ol>
+<li>Roger-Piepton-Schalter hinzugefügt</li>
+</ol>
+<h3 id="v-110626-i9a9-lng">V-110626 i9/a9 LNG</h3>
+<ol>
+<li>Die Sprache des Handbuchs unter „Einrichtung &amp; Synchronisierung“ ändert sich entsprechend der Browsersprache.</li>
+</ol>
+<h3 id="v-110626-i8a9-vx-rb-sm-mw">V-110626 i8/a9 VX-RB-SM-MW</h3>
+<ol>
+<li>VOX-Funktion korrigiert</li>
+<li>Rogebeep-Funktion implementiert</li>
+<li>Simulationsmodus für Tests ohne Box hinzugefügt</li>
+<li>MultiWatch-Fehler behoben</li>
+</ol></article></main>
+<footer>Offenes Projekt von einem Funkamateur für Funkamateure, MIT-Lizenz, keine Gewährleistung. Vor der Nutzung die Funkregeln des eigenen Landes prüfen. <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2/blob/main/LICENSE">MIT-Lizenz</a> · <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a> · <a href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a></footer>
+</body></html>

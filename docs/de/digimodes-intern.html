@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eingebaute Digimodes (FT8, CW, RTTY, PSK31, SSTV, FreeDV, WSPR) – AE5900 Remote</title>
+<meta name="description" content="Switch language to EN: 🇬🇧 English · Zurück zur README · Externe Programme: DIGIMODES_EXTERN_DE.md">
+<link rel="canonical" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/digimodes-intern.html"><link rel="alternate" hreflang="en" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/digimodes-intern.html"><link rel="alternate" hreflang="de" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/digimodes-intern.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Eingebaute Digimodes (FT8, CW, RTTY, PSK31, SSTV, FreeDV, WSPR) – AE5900 Remote">
+<meta property="og:description" content="Switch language to EN: 🇬🇧 English · Zurück zur README · Externe Programme: DIGIMODES_EXTERN_DE.md"><meta property="og:url" content="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/digimodes-intern.html">
+<meta property="og:image" content="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/webui_last.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121212">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="bar"><a class="brand" href="../de/index.html">AE5900&nbsp;Remote</a><a class="nav" href="../de/index.html">Start</a><a class="nav" href="../de/readme.html">Anleitung</a><a class="nav" href="../de/digimodes-intern.html">Eingebaute Digimodes</a><a class="nav" href="../de/digimodes-extern.html">Externe Digimode-Programme</a><a class="nav" href="../de/changelog.html">Changelog</a><a class="nav" href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a><a class="nav" href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a><a class="nav lang" hreflang="en" href="../en/digimodes-intern.html">English</a></div></header>
+<main><article><h1 id="eingebaute-digimodes-ft8-cw-rtty-psk31-sstv-freedv-wspr">Eingebaute Digimodes (FT8, CW, RTTY, PSK31, SSTV, FreeDV, WSPR)</h1>
+<p>Switch language to EN: <a href="../en/digimodes-intern.html">🇬🇧 English</a> · Zurück zur <a href="readme.html">README</a> · Externe Programme: <a href="digimodes-extern.html">DIGIMODES_EXTERN_DE.md</a></p>
+<p>FT8, CW, RTTY, PSK31, SSTV, FreeDV und WSPR laufen <strong>direkt in der AE5900 Remote</strong>, auf dem Raspberry Pi. Kein zweites Programm mit Fenster, kein virtuelles Audiokabel, kein Browser-Audio. Die App hört auf die Soundkarte des Pi, dekodiert, und sendet, indem sie Audio zum Funkgerät abspielt und selbst die PTT schaltet.</p>
+<p>Geöffnet wird mit dem Knopf <strong>⚙ DIGIMODES</strong> unten rechts (neben ⚙ SETUP &amp; SYNC). Das Panel öffnet sich zwischen Display und Tasten; <strong>die Tasten bleiben bedienbar</strong>, Kanal und Frequenz lassen sich also weiter ändern. Der Knopf heißt dann <strong>✕ DIGIMODES</strong>; damit schließt du das Panel.</p>
+<blockquote>
+<p><strong>Stand:</strong> vom Autor entwickelt und mit einem zweiten Empfänger (OpenWebRX) und Testsignalen geprüft. CW und RTTY wurden bisher mit simulierten Signalen getestet, die Erfahrung auf dem Band ist noch dünn. Rückmeldungen sind willkommen. Prüfe die Gesetze deines Landes, bevor du auf deinem Band digitale Betriebsarten sendest; die App wählt keine Frequenz für dich.</p>
+</blockquote>
+<h2 id="was-du-brauchst">Was du brauchst</h2>
+<table>
+<thead>
+<tr>
+<th>Modus</th>
+<th>Programme auf dem Pi</th>
+<th>Installation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FT8</td>
+<td><code>jt9</code>, <code>ft8code</code>, <code>arecord</code>, <code>aplay</code></td>
+<td><code>sudo apt install wsjtx-improved alsa-utils</code> (der Paketname unterscheidet sich je nach Distribution; auch <code>wsjtx</code> enthält <code>jt9</code> und <code>ft8code</code>)</td>
+</tr>
+<tr>
+<td>CW</td>
+<td><code>arecord</code>, <code>aplay</code></td>
+<td><code>sudo apt install alsa-utils</code></td>
+</tr>
+<tr>
+<td>RTTY</td>
+<td><code>arecord</code>, <code>aplay</code></td>
+<td><code>sudo apt install alsa-utils</code></td>
+</tr>
+<tr>
+<td>PSK31</td>
+<td><code>arecord</code>, <code>aplay</code></td>
+<td><code>sudo apt install alsa-utils</code></td>
+</tr>
+<tr>
+<td>FreeDV</td>
+<td>Bibliothek <code>libcodec2</code> (kein Programm)</td>
+<td><code>sudo apt install libcodec2-1.2</code> (der Paketname ist je nach Version verschieden)</td>
+</tr>
+<tr>
+<td>SSTV</td>
+<td><code>arecord</code>, <code>aplay</code>, Python-Modul PIL</td>
+<td><code>sudo apt install alsa-utils python3-pil</code></td>
+</tr>
+<tr>
+<td>WSPR (standardmäßig ausgeblendet, siehe unten)</td>
+<td><code>wsprd</code>, <code>arecord</code>, <code>aplay</code></td>
+<td><code>sudo apt install wsjtx-improved alsa-utils</code> (<code>wsprd</code> gehört zum WSJT-X-Paket)</td>
+</tr>
+</tbody>
+</table>
+<p>Alles zusammen, dazu WSJT-X und JS8Call, installiert <code>bash install.sh --with-datamodes</code> (Debian-Paket <code>hamradio-datamodes</code>; groß). Der Installer fügt <code>alsa-utils</code> und <code>python3-pil</code> immer hinzu.</p>
+<p>Prüfen: <code>which jt9 ft8code arecord aplay</code>. Ein Tab erscheint nur, wenn seine Programme gefunden werden. Nach der Installation die Seite neu laden.</p>
+<h2 id="audio-und-funkgerat">Audio und Funkgerät</h2>
+<ul>
+<li>Die App nutzt das <strong>Standard-Audiogerät des Pi</strong> (<code>default</code>). Das muss die Soundkarte sein, die am Funkgerät hängt (dieselbe wie bei WebAudio). Mit PipeWire <code>default</code> verwenden; ein direktes <code>plughw:</code>-Gerät ist meist belegt.</li>
+<li>Anderes Gerät: in der <code>config.json</code> eintragen (App neu starten), zum Beispiel <code>"digi_ft8_in": "plughw:1,0"</code>. Die Schlüssel heißen <code>digi_ft8_in/out</code>, <code>digi_cw_in/out</code>, <code>digi_rtty_in/out</code>, <code>digi_wspr_in/out</code>. <code>arecord -l</code>, <code>aplay -L</code> und <code>pactl list short sources</code> zeigen, was es gibt.</li>
+<li>Das Funkgerät auf <strong>USB (SSB)</strong> stellen. Alle drei Modi senden einen Audioton über den Mikrofonweg; das ist <strong>nicht</strong> der CW-Modus des Funkgeräts.</li>
+<li>Die Wiedergabelautstärke (<code>alsamixer</code> oder <code>wpctl</code>) so einstellen, dass das Signal sauber ist: keine ALC-Regelung, keine Spritzer. Weniger ist mehr.</li>
+<li><strong>Den ersten Test mit dem Antennenschalter auf Dummy</strong> (oder an einer Dummy-Load) und einem zweiten Empfänger machen, zum Beispiel deinem OpenWebRX. Lass ihn dein eigenes Signal dekodieren, bevor du auf Sendung gehst.</li>
+<li>Die PTT schaltet die App. Der 30-s-Timeout bei Verbindungsverlust gilt nicht für Digimode-Sendungen (die können lang sein); der PTT-Timeout (Setup &amp; Sync) begrenzt sie weiterhin. <strong>Halt</strong> beendet das Senden sofort.</li>
+<li>Immer nur <strong>ein Digimode gleichzeitig</strong> (FT8, CW, RTTY, PSK31, FreeDV, JS8). Zuerst im laufenden Tab Stop drücken.</li>
+<li><strong>Frequenz und Kanal wählst du selbst</strong>, mit den Tasten der WebUI. Die App stellt sie nicht ein.</li>
+</ul>
+<h2 id="ft8">FT8</h2>
+<ol>
+<li><strong>Rufzeichen</strong> und <strong>Locator</strong> (4 oder 6 Zeichen) eintragen, <strong>Save</strong> drücken, dann <strong>Start</strong>. Der Tab hört jetzt in 15-s-Slots.</li>
+<li>Die Zeitleiste: <strong>blau</strong> = empfangen, <strong>grün</strong> = an dich gerichtet, <strong>gelb</strong> = von dir gesendet. Die Liste „Stations“ zeigt, wer gehört wurde. Station antippen wählt sie aus.</li>
+<li>Das Dropdown „Message to the selected station“ füllt das Textfeld mit CQ, Call, Report, Report + R, RRR, RR73 oder 73. Text prüfen, <strong>Send</strong> drücken. Die Nachricht wartet auf den nächsten Slot mit der richtigen Parität (gerade :00/:30 oder ungerade :15/:45) und steht als „Queued“ da.</li>
+<li><strong>Halt</strong> bricht eine eingereihte oder laufende Sendung ab.</li>
+<li><strong>Auto reply</strong> (Schalter unter den Knöpfen; nach jedem Start aus): antwortet einer Station, die dich ruft, mit Rapport, R-Rapport, RR73 und 73 im richtigen Slot. Nach 60 s ohne Antwort wiederholt sie bis zu 3-mal, sie führt immer nur ein QSO, und Halt, Stop, Fehler oder ein manuelles Senden schalten sie aus. Auf fremde CQ antwortet sie nicht von selbst.</li>
+<li>Die <strong>Uhr</strong> muss stimmen (NTP). Der Tab warnt gelb/rot, wenn sie nicht synchron ist oder mehr als 200 ms abweicht.</li>
+</ol>
+<p><strong>CB-Rufzeichen.</strong> FT8 ist für Amateurrufzeichen gebaut. Bei anderen Rufzeichen (CB) geht die Nachricht als „Nonstandard Call“ hinaus. Zwei Grenzen stammen vom FT8-Protokoll, nicht von der App:
+- das Rufzeichen darf höchstens 11 Zeichen haben;
+- zwischen zwei Nonstandard-Rufzeichen kann FT8 keinen Rapport übertragen. Die App sendet dann einen kurzen Freitext wie <code>CALL +28</code> (höchstens 13 Zeichen, dein eigenes Rufzeichen gehört nicht dazu).
+Lässt sich eine Nachricht nicht genau wie getippt kodieren, sendet die App sie nicht und sagt, warum.</p>
+<p>Das Dekodieren dauert auf dem Pi einige Sekunden, bei starken Signalen bis zu 10 s. Die Antwort an eine Station kann deshalb einen Slot später hinausgehen als mit einem PC-Programm. Stationen wiederholen ihre Nachricht, daher klappt das normalerweise.</p>
+<p>Einstellungen in der <code>config.json</code> (alle optional): <code>ft8_call</code>, <code>ft8_grid</code> (im Tab gesetzt), <code>digi_ft8_txfreq</code> (Audiofrequenz deiner Sendung, Vorgabe 1500), <code>digi_ft8_txadv</code> (Audio so viele Sekunden früher starten, Vorgabe 0; nützlich, wenn andere dir ein gleichbleibendes DT um +0,3 melden), <code>digi_ft8_jt9</code>, <code>digi_ft8_code</code> (Pfade der Programme).</p>
+<p>FT4 gehört nicht zum eingebauten Tab; dafür ein externes Programm nutzen (siehe <a href="digimodes-extern.html">DIGIMODES_EXTERN_DE.md</a>).</p>
+<h2 id="cw">CW</h2>
+<ol>
+<li>Rufzeichen, <strong>WPM</strong> (5 bis 40) und die Töne eintragen, <strong>Save</strong> drücken, dann <strong>Start</strong>.</li>
+<li><strong>Senden:</strong> Text tippen, <strong>Send</strong> drücken. Prosigns in spitzen Klammern: <code>&lt;AR&gt; &lt;SK&gt; &lt;BT&gt; &lt;KN&gt; &lt;AS&gt; &lt;BK&gt; &lt;CT&gt;</code>. Das Dropdown „Text template“ bietet CQ, Anruf, Rapport, QRZ?, TU 73 SK und mehr (es füllt das Feld, du drückst Send). Das Feld „DX call“ nutzen die Vorlagen. Die PTT bleibt für den ganzen Text an. Ein Sendeauftrag ist auf 2 Minuten begrenzt.</li>
+<li><strong>TX tone</strong> ist die Tonhöhe, mit der du sendest (Vorgabe 700 Hz). <strong>RX tone</strong> ist die Tonhöhe, auf die der Decoder hört. Mit „Find“ sucht die App den lautesten Ton der letzten 2 s und setzt den RX-Ton.</li>
+<li><strong>Empfangen:</strong> Der Decoder zeigt die Wörter, wie sie kommen, mit geschätztem Tempo und Signalabstand. Das Tempo lernt er selbst; die ersten Zeichen nach einer Pause können falsch sein. Wörter mit deinem Rufzeichen sind grün.</li>
+<li>Der Decoder ist ein Hilfsmittel zum Mitlesen. Saubere, gleichmäßige Signale liest er gut; handgegebenes CW mit unregelmäßigem Rhythmus oder im Rauschen ergibt Fehler, wie bei jedem CW-Decoder.</li>
+</ol>
+<p>Einen echten Tasteneingang (Paddle, Tastung des CW-Modus des Funkgeräts) gibt es nicht; der Ton geht als SSB hinaus.</p>
+<h2 id="rtty">RTTY</h2>
+<ol>
+<li>Rufzeichen, <strong>Baud</strong> (45,45, 50 oder 75), <strong>Low tone</strong>, <strong>Shift</strong> (85, 170, 200, 425, 850) eintragen, <strong>Save</strong> drücken, dann <strong>Start</strong>. Übliche Amateureinstellung: 45,45 Baud, 170 Hz, tiefer Ton 2125 Hz.</li>
+<li><strong>Reverse</strong> tauscht die beiden Töne (manche Stationen senden andersherum). Bekommst du nur Müll, probiere zuerst Reverse.</li>
+<li><strong>Find</strong> setzt den tiefen Ton aus dem lautesten Ton der letzten 3 s (der Ruheton einer Station).</li>
+<li><strong>Senden:</strong> Buchstaben, Ziffern und die Zeichen <code>- ? : $ ! &amp; # ( ) ' " , . / ;</code>. Andere Zeichen werden entfernt. Die Umschaltung Buchstaben/Ziffern wird nach jedem Leerzeichen wiederholt, damit alle Empfänger sie richtig lesen. Zeilenende und ein kurzer Mark-Ton folgen dem Text.</li>
+<li><strong>Empfangen:</strong> Wörter erscheinen, sobald sie dekodiert sind; die Anzeige zeigt Tempo, Signalabstand und die Zahl guter und fehlerhafter Zeichen. Schwache Signale und Fading ergeben Fehler.</li>
+</ol>
+<h2 id="psk31">PSK31</h2>
+<p>PSK31 ist ein langsamer Tastatur-Modus (31 Baud, rund 60 Hz breit), der auf Kurzwelle beliebt ist; <strong>PSK63</strong> ist doppelt so schnell. Die App sendet und dekodiert <strong>BPSK31 und BPSK63</strong> selbst.</p>
+<ol>
+<li>Rufzeichen eintragen, <strong>PSK31</strong> oder <strong>PSK63</strong> wählen, den <strong>Ton</strong> (Audiofrequenz, Vorgabe 1000 Hz) einstellen und <strong>Save</strong> drücken, dann <strong>Start</strong>.</li>
+<li><strong>Find</strong> setzt den Ton aus dem stärksten Signal der letzten 3 s. Der Decoder sucht das Signal auch selbst im Bereich ±35 Hz um den eingestellten Ton und folgt kleinen Abweichungen (<strong>Follow frequency</strong>; bei einem sehr vollen Band ausschalten). Die Anzeige zeigt die tatsächliche Frequenz, die Signalstärke und die Zahl guter und fehlerhafter Zeichen.</li>
+<li><strong>Senden:</strong> Groß- und Kleinbuchstaben, Ziffern und die üblichen Satzzeichen (ASCII). Andere Zeichen werden entfernt. Das Signal beginnt mit etwa einer Sekunde Leerlauf und endet mit einem kurzen Träger. Textbausteine füllen zuerst das Feld; gesendet wird erst mit <strong>Send</strong>.</li>
+<li><strong>Empfangen:</strong> Wörter erscheinen, sobald sie dekodiert sind (blau), Wörter mit deinem Rufzeichen grün, dein eigener Text gelb. Am Ende einer Aussendung kann Rauschen ein paar Zufallszeichen erzeugen, wie bei jedem PSK31-Programm.</li>
+<li>Nimm einen niedrigen Audiopegel: PSK31 ist ein linearer Modus, ein verzerrtes Signal ist breit und stört die Nachbarn. Zuerst an einer Dummy Load prüfen.</li>
+</ol>
+<p>Log: <code>psk.log</code> (Knopf <strong>Log</strong>). Einstellungen in der <code>config.json</code>: <code>psk_call</code>, <code>psk_tone</code>, <code>psk_baud</code> (<code>31</code> oder <code>63</code>), <code>psk_afc</code>, <code>digi_psk_in</code>, <code>digi_psk_out</code>.</p>
+<blockquote>
+<p><strong>Getestet:</strong> Encoder und Decoder gegeneinander mit Rauschen (bis etwa 5 dB in 2,5 kHz), einem Abstimmfehler bis 25 Hz und einem Taktfehler von ±300 ppm. Tests gegen andere PSK31-Programme und auf Sendung stehen noch aus.</p>
+</blockquote>
+<h2 id="sstv">SSTV</h2>
+<p>Slow-Scan-TV: Bilder über Funk. Der Tab hat einen <strong>Empfangsteil</strong> (Galerie der empfangenen Bilder) und einen <strong>Sendeteil</strong>. Modi: Martin M1 (115 s), Martin M2 (59 s), Scottie S1 (111 s), Scottie S2 (72 s), Robot 36 (37 s), PD90 (91 s), PD120 (127 s). Der Modus eines empfangenen Bildes wird automatisch erkannt.</p>
+<p><strong>Empfangen</strong>
+1. <strong>Start</strong> drücken. Der Tab hört zu; beginnt eine Sendung, baut sich das Bild Zeile für Zeile mit Fortschrittsbalken auf.
+2. Fertige Bilder werden als PNG-Dateien auf dem Raspberry Pi gespeichert (Ordner <code>sstv/rx</code> neben <code>ae_5900_v2.py</code>) und erscheinen in der Galerie. Ein abgebrochenes Bild bleibt erhalten und ist als „incomplete“ markiert.
+3. Ein Bild antippen zeigt es groß. <strong>Download</strong> speichert es auf dem Gerät, mit dem du im Browser arbeitest, <strong>Delete</strong> löscht es vom Server. <strong>Delete all</strong> leert die Galerie. Der Server behält höchstens 300 Bilder (die ältesten werden zuerst entfernt).
+4. Der Decoder gleicht den Abstimmfehler (etwa ±100 Hz) und einen kleinen Taktunterschied zwischen den Stationen selbst aus.</p>
+<p><strong>Senden</strong>
+1. <strong>Datei wählen</strong>: Das Bild wird auf den Server hochgeladen (bis 12 MB; die Metadaten werden entfernt und das Bild auf höchstens 1280 Pixel verkleinert). Es bleibt dort nur, bis es gesendet oder entfernt wurde, dann wird es gelöscht. Der Server sendet das Bild, nicht das Endgerät.
+2. <strong>Modus</strong> wählen. Das Bild wird an die Größe des Modus angepasst: <strong>Crop to fill</strong> (zuschneiden), <strong>Fit (black bars)</strong> (mit schwarzen Balken) oder <strong>Stretch</strong> (verzerren). <strong>Brightness</strong>, <strong>Contrast</strong>, <strong>Colour</strong> und <strong>B/W</strong> verändern das Bild; <strong>Reset</strong> setzt sie zurück.
+3. Die Vorschau zeigt das Bild so, wie der Empfänger es bekommt: Größe und Farbauflösung des Modus (Robot 36 und PD teilen die Farbe zwischen Zeilen, feine bunte Details werden weicher). Rauschen und Schwund auf der Funkstrecke zeigt sie nicht.
+4. <strong>Level</strong> einstellen (Prozent der Vollaussteuerung, Vorgabe 80), <strong>Send</strong> drücken. <strong>Halt</strong> bricht sofort ab. Die PTT schaltet die App. Bild und Audiodatei werden gelöscht, wenn die Sendung endet oder abgebrochen wird.
+5. Ein Modus wird abgelehnt, wenn seine Sendezeit nicht in den PTT-Timeout (Setup &amp; Sync) passt.</p>
+<p>Immer nur ein Digimode zugleich: die anderen vorher stoppen. Beim Senden pausiert der Empfang.</p>
+<blockquote>
+<p><strong>Stand:</strong> Encoder und Decoder wurden gegeneinander und mit simuliertem Rauschen, Abstimmfehlern und Taktunterschieden geprüft, die Modus-Zeiten mit den veröffentlichten Spezifikationen verglichen. Tests mit anderen SSTV-Programmen und echten Funksignalen stehen noch aus. Bilder, die falsch aussehen, bitte mit Modus und <code>sstv.log</code> melden.</p>
+</blockquote>
+<p><strong>Leistung:</strong> Eine SSTV-Sendung ist ein gleichbleibender Ton wie FT8; siehe <a href="ssbpower.html">SSBPOWER_DE.md</a>, falls das Funkgerät die Leistung nach kurzer Zeit zurückregelt.</p>
+<p>Einstellungen in der <code>config.json</code> (optional): <code>digi_sstv_in</code>, <code>digi_sstv_out</code> (Audiogeräte, Vorgabe <code>default</code>), <code>sstv_level</code> (Prozent).</p>
+<p>Voraussetzungen: <code>arecord</code>, <code>aplay</code> (<code>sudo apt install alsa-utils</code>) und die Python-Bildbibliothek (<code>sudo apt install python3-pil</code>).</p>
+<h2 id="freedv">FreeDV</h2>
+<p>FreeDV ist ein digitaler <strong>Sprach</strong>-Modus: Deine Sprache wird komprimiert, als schmales digitales Signal durch den SSB-Audiopfad gesendet und von der Gegenstation wieder dekodiert. Es klingt anders als analoges SSB (etwas „roboterhaft“), bleibt aber bei deutlich schwächeren Signalen verständlich. Die App nutzt die Systembibliothek <code>libcodec2</code> direkt. Der Tab erscheint, wenn die Bibliothek gefunden wird (<code>sudo apt install libcodec2-1.2</code>; der Paketname ist je nach Version verschieden, der Installer kümmert sich darum).</p>
+<ol>
+<li><strong>Modus</strong> wählen (beide Stationen müssen denselben benutzen) und <strong>TX level</strong> einstellen, <strong>Save</strong> drücken, dann <strong>Start</strong>.
+   - <strong>700D</strong> ist die übliche Wahl, <strong>700E</strong> ist robuster gegen Fading, <strong>700C</strong>, <strong>1600</strong> und <strong>800XA</strong> sind ältere oder spezielle Modi.</li>
+<li><strong>Senden:</strong> Mikrofon auf der Webseite wie gewohnt starten und PTT drücken (oder VOX nutzen). Deine Stimme geht als FreeDV-Signal hinaus statt als analoge Sprache. Die Anzeige zeigt <strong>active</strong>, solange das Mikrofon läuft, und <strong>sending</strong>, solange das Funkgerät sendet.</li>
+<li><strong>Empfangen:</strong> <strong>Listen</strong> drücken. Die Sprache empfangener FreeDV-Stationen wird dekodiert und abgespielt; die Anzeige zeigt <strong>in sync</strong> und die Signalqualität. „Listen“ muss in den Einstellungen eingeschaltet sein; der Tab weist darauf hin, wenn es aus ist.</li>
+<li><strong>TX-Pegel:</strong> Die Vorgabe von 30 % ist ein Startwert. An der Dummy Load mit Leistungsmesser prüfen: Das Funkgerät darf keine ALC-Wirkung zeigen und muss in seiner Leistungsgrenze bleiben (das Signal ist ein gleichmäßiges Tongemisch, keine Sprachspitze).</li>
+<li><strong>Silence when there is no signal</strong> schaltet die Ausgabe stumm, bis ein Signal synchron ist. Bei 800XA fehlt dadurch die erste Sekunde einer Aussendung (1600: 0,4 s), weil diese Modi im Rauschen kurz falschen Sync melden.</li>
+</ol>
+<p>Halbduplex: Senden und Empfangen wechseln sich ab. Nicht enthalten: 2400A/2400B (FM-Modi mit 48-kHz-Modem) und 2020 (braucht LPCNet).</p>
+<blockquote>
+<p><strong>Regeln:</strong> Bitte prüfe die aktuellen Regeln deines Landes. Oft sind nur wenige Kanäle für Digimodes vorgesehen. Auf jedem anderen Kanal zuerst fragen, ob die Frequenz frei ist, dein Rufzeichen nennen und den folgenden Test ankündigen.</p>
+</blockquote>
+<p>Einstellungen in der <code>config.json</code>: <code>freedv_mode</code>, <code>freedv_level</code>, <code>freedv_squelch</code>.</p>
+<h2 id="wspr">WSPR</h2>
+<blockquote>
+<p><strong>WSPR ist standardmäßig ausgeblendet.</strong> WSPR ist für lizenzierte Funkamateure gedacht (Standard-Rufzeichen, feste Leistungsstufen). Um den Tab anzuzeigen, setze <code>"digi_wspr_enable": true</code> in der <code>config.json</code> und lade die Seite neu.</p>
+</blockquote>
+<p>WSPR (Weak Signal Propagation Reporter) sendet ein sehr schmales Signal (6 Hz) in <strong>2-Minuten-Slots</strong>, die bei jeder <strong>geraden UTC-Minute</strong> beginnen. Es ist für langsame Ausbreitungstests mit kleiner Leistung gedacht.</p>
+<p><strong>Empfang:</strong> Nach <strong>Start</strong> nimmt die App von jedem Slot die ersten 114 s auf und dekodiert sie mit <code>wsprd</code>; das Ergebnis erscheint etwa 2 Minuten nach dem Beginn des Slots. Jede Zeile zeigt Zeit (UTC), SNR, DT, Frequenz, Drift, Rufzeichen, Locator und Leistung in dBm. Trägst du <strong>Dial (MHz)</strong> ein, zeigt die Liste die volle Frequenz, sonst die Tonfrequenz in Hz. Der Dial-Wert dient nur dieser Anzeige, die App stellt das Funkgerät nicht ein.</p>
+<p><strong>Senden:</strong> Die Nachricht entsteht aus <strong>Rufzeichen, Locator und Leistung</strong> (sind die WSPR-Felder leer, werden Rufzeichen und Locator vom FT8-Tab genommen). Zwei Möglichkeiten:
+- <strong>Transmit in next slot (once)</strong> sendet einmal im nächsten 2-Minuten-Slot.
+- <strong>TX share</strong> sendet in diesem Prozentsatz aller Slots, zufällig gewählt (0 % = nur hören). <strong>Halt</strong> bricht eine Sendung sofort ab und setzt den Anteil wieder auf 0 %.</p>
+<p>Eine Sendung beginnt 1 s nach der geraden Minute und dauert etwa 111 s <strong>ohne Pause</strong>. Der PTT-Timeout in Setup &amp; Sync muss deshalb mindestens 117 s betragen (Vorgabe 300 s), sonst verweigert die App das Senden. Nimm eine Dummy-Load oder einen niedrigen <strong>Audio level</strong> (Vorgabe 60 %) und beobachte die Temperatur des Funkgeräts: Das ist eine lange, durchgehende Sendung. WSPR braucht eine auf etwa 1 s genaue Uhr (NTP, siehe FT8).</p>
+<p><strong>Rufzeichen:</strong> WSPR kann nur Standard-Rufzeichen senden: höchstens 6 Zeichen mit einer Ziffer als 2. oder 3. Zeichen, zum Beispiel <code>DL1ABC</code>, <code>K1ABC</code>, <code>OE3XYZ</code>, außerdem zusammengesetzte wie <code>DL1ABC/P</code> oder <code>PJ4/K1ABC</code> (die werden ohne Locator gesendet). <strong>CB-Rufzeichen wie <code>15GZ62</code> lassen sich nicht senden</strong>, WSPR hat dafür kein Format. Der Tab zeigt dann „Not transmitting: ...“. Der Empfang ist nicht betroffen: Alles, was <code>wsprd</code> dekodiert, wird angezeigt.</p>
+<p>Die Spots bleiben auf deinem Pi; es wird nichts zu wsprnet.org hochgeladen. Das Log ist <code>wspr.log</code> (Knopf <strong>Log</strong>). Einstellungen in <code>config.json</code>: <code>digi_wspr_in</code>, <code>digi_wspr_out</code> (Soundgeräte, wie bei den anderen Modi), <code>digi_wspr_txfreq</code> (Tonfrequenz des Signals, Vorgabe 1500 Hz), <code>wspr_wide</code> (<code>1</code> = ±150 Hz um die Mitte dekodieren statt ±100 Hz), <code>wspr_deep</code> (<code>1</code> = tiefere Suche, Vorgabe).</p>
+<blockquote>
+<p><strong>Getestet:</strong> Der Encoder erzeugt für alle Nachrichtentypen genau dieselben Symbole wie das Referenzprogramm von WSJT-X (<code>wsprsim</code>), und <code>wsprd</code> dekodiert die eigenen Testsignale der App bis etwa -20 dB. Tests über Funk und mit dem Funkgerät stehen noch aus.</p>
+</blockquote>
+<h2 id="tools-testton-und-burst">Tools: Testton und Burst</h2>
+<p>Beides steht unter <strong>Setup &amp; Sync → Tools</strong>. Es nutzt denselben Audioweg wie die Digimodes und startet nur, wenn kein Digimode läuft.</p>
+<p><strong>Testton:</strong> ein gleichbleibender Ton, <strong>Single tone</strong> (Frequenz in Hz) oder <strong>Two-tone</strong> (700 und 1900 Hz), Pegel in % der Vollaussteuerung, Dauer in Sekunden (höchstens 15). <strong>Test tone</strong> startet, <strong>Halt</strong> bricht sofort ab. Nützlich zum Einstellen der Audiopegel, zum Abstimmen eines Antennentuners und zum Prüfen der Sendeleistung: siehe <a href="ssbpower.html">SSBPOWER_DE.md</a>.</p>
+<p><strong>Burst (Reichweitentests):</strong> sendet den gewählten Ton immer wieder, z. B. 2 s Ton alle 20 s, während du mit einem zweiten Gerät herumfährst und prüfst, wo du ihn noch empfängst. Einstellungen: Tonlänge (1–10 s), Abstand (5–600 s, länger als Ton plus Rufzeichen), <strong>Höchstdauer in Minuten</strong> (1–720, Standard 30; danach endet der Burst von selbst) und ein optionaler Haken <strong>Rufzeichen in CW nach jedem Ton</strong> („DE <Call>“, aus dem Rufzeichen im CW- bzw. FT8-Tab; standardmäßig aus). Jeder Burst ist ein eigener PTT-Zyklus, dazwischen ist PTT aus. Die Statuszeile zeigt Anzahl, Zeit bis zum nächsten Burst und Restzeit.</p>
+<p>Wichtig: Während eines Bursts sendet das Funkgerät <strong>von selbst, ohne dass du etwas drückst</strong>. Er läuft auf dem Server und geht weiter, wenn der Browser geschlossen wird; mit <strong>Halt</strong> von jedem Gerät stoppen. Nicht während der Fahrt bedienen: vor der Abfahrt starten und von einer Beifahrerin/einem Beifahrer beobachten lassen oder eine Höchstdauer passend zur Fahrt wählen. Ein Burst stoppt auch, wenn Tastensperre oder ein Funkgeräte-Menü das Senden blockiert oder ein Digimode gestartet wird. Die Rufzeichen-Option nutzen, wo Lizenz oder Vorschriften eine Kennung verlangen.</p>
+<h2 id="logs-und-fehlersuche">Logs und Fehlersuche</h2>
+<p>Jeder Modus schreibt ein Log neben <code>ae_5900_v2.py</code>: <code>ft8.log</code>, <code>cw.log</code>, <code>rtty.log</code>, <code>sstv.log</code>. Der Knopf <strong>Log</strong> im Tab zeigt die letzten Zeilen. Bei Fehlern bitte diese Zeilen mitschicken.</p>
+<table>
+<thead>
+<tr>
+<th>Meldung / Verhalten</th>
+<th>Ursache und Abhilfe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tab fehlt</td>
+<td>Programm nicht gefunden: <code>which jt9 ft8code arecord aplay</code>, installieren, Seite neu laden</td>
+</tr>
+<tr>
+<td>„Recording failed“ / „no audio“</td>
+<td>falsches oder belegtes Gerät: <code>default</code> nutzen, <code>arecord -l</code> prüfen; ins Log schauen</td>
+</tr>
+<tr>
+<td>„Another digimode is running“</td>
+<td>zuerst im anderen Tab Stop drücken</td>
+</tr>
+<tr>
+<td>„Message cannot be sent as typed“</td>
+<td>FT8 würde den Text ändern (Rufzeichen zu lang, Rapport zwischen Nonstandard-Rufzeichen nicht erlaubt); siehe CB-Rufzeichen oben</td>
+</tr>
+<tr>
+<td>nichts dekodiert</td>
+<td>Funkgerät nicht auf USB, falscher Ton, Audiopegel zu niedrig oder zu hoch; FT8: Uhr prüfen</td>
+</tr>
+<tr>
+<td>andere lesen dein FT8-Signal mit großem DT</td>
+<td>Uhr falsch, oder eine gleichbleibende Verzögerung: <code>digi_ft8_txadv</code> probieren</td>
+</tr>
+<tr>
+<td>„Engine stalled - restarted“ / „restarted“</td>
+<td>die App hat einen hängenden Teil bemerkt und neu gestartet; bei Wiederholung das Log schicken</td>
+</tr>
+</tbody>
+</table>
+<p>Terminal der App: <code>journalctl --user -u ae5900.service -f</code> (der Name deines Dienstes kann abweichen).</p></article></main>
+<footer>Offenes Projekt von einem Funkamateur für Funkamateure, MIT-Lizenz, keine Gewährleistung. Vor der Nutzung die Funkregeln des eigenen Landes prüfen. <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2/blob/main/LICENSE">MIT-Lizenz</a> · <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a> · <a href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a></footer>
+</body></html>

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>T/R switch (optional): protect an SDR on the same antenna – AE5900 Remote</title>
+<meta name="description" content="If an RTL-SDR dongle (S-meter / RF waterfall) listens on the same antenna as the AE-5900, the transmitter&#x27;s power must not reach the SDR input. This small add-on does that automatically: an ESP32-C3 w">
+<link rel="canonical" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/trswitch.html"><link rel="alternate" hreflang="en" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/trswitch.html"><link rel="alternate" hreflang="de" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/trswitch.html">
+<meta property="og:type" content="website"><meta property="og:title" content="T/R switch (optional): protect an SDR on the same antenna – AE5900 Remote">
+<meta property="og:description" content="If an RTL-SDR dongle (S-meter / RF waterfall) listens on the same antenna as the AE-5900, the transmitter&#x27;s power must not reach the SDR input. This small add-on does that automatically: an ESP32-C3 w"><meta property="og:url" content="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/trswitch.html">
+<meta property="og:image" content="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/webui_last.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121212">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="bar"><a class="brand" href="../index.html">AE5900&nbsp;Remote</a><a class="nav" href="../index.html">Home</a><a class="nav" href="../en/readme.html">Manual</a><a class="nav" href="../en/digimodes-intern.html">Built-in digimodes</a><a class="nav" href="../en/digimodes-extern.html">External digimode programs</a><a class="nav" href="../en/changelog.html">Changelog</a><a class="nav" href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a><a class="nav" href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a><a class="nav lang" hreflang="de" href="../de/trswitch.html">Deutsch</a></div></header>
+<main><article><h1 id="tr-switch-optional-protect-an-sdr-on-the-same-antenna">T/R switch (optional): protect an SDR on the same antenna</h1>
+<p>Deutsch: <a href="../de/trswitch.html">TRSWITCH_DE.md</a> · Back to the <a href="readme.html">README</a></p>
+<p>If an RTL-SDR dongle (S-meter / RF waterfall) listens on the same antenna as the AE-5900, the transmitter's power must not reach the SDR input. This small add-on does that automatically: an ESP32-C3 with a relay <strong>grounds the SDR branch while the radio transmits</strong> and connects it again for receiving. It is controlled by the web interface and needs no extra software.</p>
+<p>This is optional. Without it nothing changes.</p>
+<p><img loading="lazy" alt="T/R switch parts" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/trswitch_parts.jpg"></p>
+<h2 id="how-it-works">How it works</h2>
+<ol>
+<li>You press PTT (browser, Hamlib/rigctl, digimode software, CQ/QSO playback, everything goes through the same path).</li>
+<li>The program tells the ESP32 "TX". The ESP32 releases the relay, the SDR input is grounded, and the ESP32 confirms.</li>
+<li>The program waits for the <strong>lead time</strong>, then sets PTT on the radio.</li>
+<li>After the transmission PTT is released first. After the <strong>hold time</strong> the ESP32 connects the SDR again.</li>
+</ol>
+<p><strong>Fail-safe:</strong> the relay is de-energised in the grounded position. A power failure, a crash, a pulled USB cable or a lost connection therefore always ends with the SDR grounded. The ESP32 also goes there by itself if it gets no heartbeat from the Raspberry Pi for 3 seconds.</p>
+<p><strong>If the ESP32 does not confirm, the radio does not transmit.</strong> A red message appears and the PTT button jumps back.</p>
+<blockquote>
+<p>Note: the protection covers every transmission that the program triggers, including the VOX of the web interface (it is a software VOX in the program, see the changelog). The VOX of the radio itself is not used any more; if it is still switched on in the AE-5900 menu, the radio would start to transmit without the ESP32 knowing, so keep it off in the radio menu.</p>
+</blockquote>
+<h2 id="parts">Parts</h2>
+<p>Adapt the list to your own build (connector types depend on your SDR and cabling).</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ESP32-C3 Super Mini</td>
+<td>USB-C, appears as a serial device on the Raspberry Pi</td>
+</tr>
+<tr>
+<td>Relay HK19F-DC5V (5 V coil, 1 changeover contact)</td>
+<td>the one used in the prototype; switching times 6 ms / 4 ms</td>
+</tr>
+<tr>
+<td>Transistor BC337 (or 2N2222)</td>
+<td>drives the relay coil</td>
+</tr>
+<tr>
+<td>Diode 1N4148 or 1N4007</td>
+<td>across the coil (protects the transistor)</td>
+</tr>
+<tr>
+<td>Resistor 1 kOhm</td>
+<td>GPIO4 to the transistor base</td>
+</tr>
+<tr>
+<td>Resistor 10 kOhm</td>
+<td>base to GND (relay stays off while the ESP32 boots)</td>
+</tr>
+<tr>
+<td>USB cable USB-C</td>
+<td>ESP32 to a USB port of the Raspberry Pi</td>
+</tr>
+<tr>
+<td>PL (PL259 / SO-239) T-piece or tap</td>
+<td>into the antenna line</td>
+</tr>
+<tr>
+<td>SMA connector</td>
+<td>to the SDR dongle</td>
+</tr>
+<tr>
+<td>Short coax piece (e.g. RG174)</td>
+<td>SDR branch, keep it as short as possible</td>
+</tr>
+<tr>
+<td>Small enclosure</td>
+<td>optional</td>
+</tr>
+</tbody>
+</table>
+<h2 id="schematic">Schematic</h2>
+<pre><code> ESP 5V ─────────┬───────────────┐
+                 │               │
+              ┌──┴──┐          ──┴──   diode 1N4148 / 1N4007
+              │coil │          ▲       stripe (cathode) to 5 V
+              │HK19F│          │
+              └──┬──┘          │
+                 ├─────────────┘       anode to the collector
+                 │
+              C (collector)
+ GPIO4 ─[1k]─ B   BC337
+              E (emitter)
+                 │
+ ESP GND ────────┴──────── 10k ── to the base (B)
+</code></pre>
+<p>Relay contacts (coax):</p>
+<table>
+<thead>
+<tr>
+<th>Relay contact</th>
+<th>Connected to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>COM</td>
+<td>SDR input (centre conductor)</td>
+</tr>
+<tr>
+<td>NC (closed when the relay is de-energised)</td>
+<td>ground / shield</td>
+</tr>
+<tr>
+<td>NO</td>
+<td>antenna line (centre conductor)</td>
+</tr>
+</tbody>
+</table>
+<p>De-energised: COM-NC, the SDR input sits on ground (safe). Energised: COM-NO, the SDR is connected to the antenna (receive).</p>
+<p><img loading="lazy" alt="Schematic and prototype" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/trswitch_schema.jpg"></p>
+<p>Build notes from the prototype:</p>
+<ul>
+<li>Keep all HF wires <strong>extremely short</strong>. In the prototype the NO contact is fed from the antenna line through a small opening in the cable.</li>
+<li>With this build no additional 100 nF capacitor was necessary.</li>
+<li>The 6 ms / 4 ms switching times of the relay are far below the default lead and hold time of 50 ms.</li>
+<li>Before connecting the SDR check with a multimeter (continuity): de-energised COM-NC conducts, energised (press "Test relay") COM-NO conducts.</li>
+<li>Test the first transmissions with low power or a dummy load and check the level at the SDR. A normal relay is not a real RF relay; the short to ground on the SDR side helps a lot, but check your own build.</li>
+</ul>
+<p><img loading="lazy" alt="Prototype" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/trswitch_proto.jpg"></p>
+<h2 id="flash-the-esp32-c3">Flash the ESP32-C3</h2>
+<p>The sketch is in the folder <code>ino</code> of this repository (<code>AE5900_TR_Switch.ino</code>).</p>
+<ol>
+<li>Arduino IDE with the ESP32 board package installed.</li>
+<li>Board: <strong>ESP32C3 Dev Module</strong>.</li>
+<li><strong>USB CDC On Boot: Enabled</strong> (important, otherwise no serial device appears).</li>
+<li>Everything else default, upload.</li>
+</ol>
+<p>The onboard LED shows the state: on = RX (SDR connected), off = TX / safe.</p>
+<h2 id="setup">Setup</h2>
+<ol>
+<li>Connect the ESP32 with the USB cable to the Raspberry Pi.</li>
+<li>Open Setup &amp; Sync -&gt; <strong>Radio &amp; keys</strong> -&gt; "T/R switch".</li>
+<li>The status line shows whether the ESP32 was found (port, firmware, relay position). The port is found automatically (USB devices from Espressif only). You can enter a port like <code>/dev/ttyACM0</code> by hand.</li>
+<li>Press <strong>Test relay</strong>: the relay clicks RX, TX, RX and shows the times.</li>
+<li>Tick <strong>Use T/R switch</strong>. This only works while the ESP32 is connected.</li>
+<li><strong>Lead time</strong> and <strong>Hold time</strong> (default 50 ms each). Longer times are safer, shorter ones lose less of the beginning of your speech.</li>
+</ol>
+<p>Switch off: the ESP32 is not used any more and stays in the grounded position.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><strong>"ESP32 not connected":</strong> check the USB cable (a charge-only cable does not work) and whether <code>ls /dev/serial/by-id/</code> shows an <code>Espressif</code> device. If the sketch was flashed without "USB CDC On Boot: Enabled", nothing answers.</li>
+<li><strong>"no answer (wrong firmware?)":</strong> the device answers but not with the T/R protocol, flash the sketch again.</li>
+<li><strong>"ESP32 did not confirm":</strong> the program refuses to transmit. Check the log: <code>sudo journalctl _SYSTEMD_USER_UNIT=ae5900.service -f</code> (lines with <code>[T/R]</code>).</li>
+<li><strong>Relay does not click:</strong> check the transistor orientation (collector to the coil) and the 5 V supply of the coil.</li>
+<li><strong>First part of the speech missing:</strong> reduce the lead time.</li>
+</ul></article></main>
+<footer>Open project by an amateur for amateurs, MIT licence, no warranty. Check the radio rules of your country before use. <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2/blob/main/LICENSE">MIT licence</a> · <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a> · <a href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a></footer>
+</body></html>

@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AE5900 Remote Control V2 – AE5900 Remote</title>
+<meta name="description" content="Ein LAN/Web Remote Rig Control System für das Albrecht AE-5900 Funkgerät, das das AMM-500 Mikrofon simuliert. Das AE5900 wird so per Webbrowser in einem Webinterface bedienbar.">
+<link rel="canonical" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/readme.html"><link rel="alternate" hreflang="en" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/readme.html"><link rel="alternate" hreflang="de" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/readme.html">
+<meta property="og:type" content="website"><meta property="og:title" content="AE5900 Remote Control V2 – AE5900 Remote">
+<meta property="og:description" content="Ein LAN/Web Remote Rig Control System für das Albrecht AE-5900 Funkgerät, das das AMM-500 Mikrofon simuliert. Das AE5900 wird so per Webbrowser in einem Webinterface bedienbar."><meta property="og:url" content="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/readme.html">
+<meta property="og:image" content="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/webui_last.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121212">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="bar"><a class="brand" href="../de/index.html">AE5900&nbsp;Remote</a><a class="nav" href="../de/index.html">Start</a><a class="nav" href="../de/readme.html">Anleitung</a><a class="nav" href="../de/digimodes-intern.html">Eingebaute Digimodes</a><a class="nav" href="../de/digimodes-extern.html">Externe Digimode-Programme</a><a class="nav" href="../de/changelog.html">Changelog</a><a class="nav" href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a><a class="nav" href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a><a class="nav lang" hreflang="en" href="../en/readme.html">English</a></div></header>
+<main><article><h1 id="ae5900-remote-control-v2">AE5900 Remote Control V2</h1>
+<p>Switch lang. to EN: <a href="../en/readme.html">🇬🇧 English</a></p>
+<h2 id="deutsche-version-der-readme">DEUTSCHE VERSION DER README:</h2>
+<p>Ein LAN/Web Remote Rig Control System für das Albrecht AE-5900 Funkgerät, das das AMM-500 Mikrofon simuliert. Das AE5900 wird so per Webbrowser in einem Webinterface bedienbar.</p>
+<h3 id="das-vorwort">Das Vorwort:</h3>
+<p><strong>WARNUNG!!!</strong> Es besteht die Gefahr, dass die Nutzung je nach Landesbestimmung strafbar ist.
+Klärt das mit eurem Gewissen. Ich bin nicht eure Mutti! Aber hier trotzdem einige Details:</p>
+<h4 id="sicherheit">Sicherheit</h4>
+<p>Eine solche Oberfläche darf unter keinen Umständen direkt aus dem Internet erreichbar sein. Nutze sie im eigenen Netzwerk oder über ein VPN, zum Beispiel Tailscale.</p>
+<p>Die Weboberfläche ist mit einem Passwort geschützt. Nach dem Update (oder einer Neuinstallation) fordert die Seite beim ersten Besuch dazu auf, eines zu setzen. Auch der Installer kann danach fragen (<code>bash install.sh --with-password</code>). Vergessen? Auf dem Raspberry Pi: <code>python3 ae_auth.py --set-password</code>. Das Passwort schützt die Weboberfläche (Ports 5000 und 5443), <strong>nicht</strong> die übrigen Ports in der Tabelle.</p>
+<p>Diese Ports dürfen niemals nach außen erreichbar sein:</p>
+<table>
+<thead>
+<tr>
+<th>Port</th>
+<th>Was es ist</th>
+<th>Schutz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5000/TCP</td>
+<td>Weboberfläche (HTTP)</td>
+<td>Passwort</td>
+</tr>
+<tr>
+<td>5443/TCP</td>
+<td>Weboberfläche (HTTPS, Handy-Mikrofon), nur mit Tailscale</td>
+<td>Passwort</td>
+</tr>
+<tr>
+<td>4532/TCP</td>
+<td>Hamlib/rigctl-Proxy für fldigi, OpenWebRX, JS8Call, WSJT-X, ... Wer ihn erreicht, kann Kanal und Modus ändern und den Sender tasten.</td>
+<td><strong>nicht möglich</strong> (das rigctl-Protokoll kennt keine Anmeldung)</td>
+</tr>
+<tr>
+<td>2442/UDP</td>
+<td>Digimode-Gateway: Statuspakete von JS8Call/WSJT-X schalten PTT. Ein gefälschtes Paket tastet den Sender.</td>
+<td><strong>nicht möglich</strong></td>
+</tr>
+<tr>
+<td>4533/TCP</td>
+<td>internes rigctld, lauscht nur auf 127.0.0.1</td>
+<td>von außen nicht erreichbar</td>
+</tr>
+<tr>
+<td>64738/TCP+UDP</td>
+<td>Mumble-Server, nur wenn installiert (<code>--with-mumble</code>)</td>
+<td>eigene Mumble-Einstellungen</td>
+</tr>
+<tr>
+<td>22/TCP</td>
+<td>SSH (der Installer installiert <code>openssh-server</code>; gehört nicht zu diesem Projekt)</td>
+<td>dein SSH-Setup, am besten nur mit Schlüsseln</td>
+</tr>
+</tbody>
+</table>
+<p>Gib keinen dieser Ports im Router frei und nutze für den Raspberry Pi weder Portweiterleitung noch DMZ oder UPnP.</p>
+<p>Programme auf <strong>anderen</strong> Rechnern, die PTT über die Weboberfläche schalten (der PTT-Knopf in OpenWebRX, JS8Call mit <code>curl</code>), brauchen den Schlüssel, den du in Setup &amp; Sync unter „Security" findest. Er erlaubt nur PTT, sonst nichts. Programme auf dem Raspberry Pi selbst (127.0.0.1) brauchen keinen Schlüssel.</p>
+<h4 id="rechtliches">Rechtliches</h4>
+<p>Als lizenzierter Funkamateur darfst du je nach regionalen Vorschriften möglicherweise eine Fernsteuerung nutzen.</p>
+<p>Für nicht lizenzierte Funker, etwa im CB-Funk, ist eine „unbeaufsichtigte" (unbemannte) Funkstelle in der Regel nicht erlaubt. Betreibst du das System jedoch in deinem eigenen privaten Netzwerk, in unmittelbarer Nähe des Funkgeräts, sodass du es bei einer Störung jederzeit von Strom oder Netzwerk trennen könntest, und bleibst du auf deinem eigenen Grundstück, wird das normalerweise nicht als rechtliches Problem angesehen.</p>
+<p>Die Regeln unterscheiden sich von Land zu Land. Das ist keine Rechtsberatung; informiere dich über die für dich geltenden Vorschriften.</p>
+<h3 id="schnellstart-in-funf-schritten">Schnellstart in fünf Schritten</h3>
+<ol>
+<li>Das Zusatzgerät bauen (Teileliste und Bilder weiter unten) und zwischen Raspberry Pi und Mikrofonbuchse des AE5900 hängen.</li>
+<li>Auf dem Raspberry Pi diese Zeilen in die Konsole kopieren:</li>
+</ol>
+<pre><code class="language-bash">git clone https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2
+cd ~/AE5900_Remote_V2/
+bash install.sh
+reboot
+</code></pre>
+<p>Der Installer hat einige Optionen, siehe <code>bash install.sh --help</code>:</p>
+<ul>
+<li><code>--with-sdr</code>: richtet zusätzlich einen RTL-SDR-Dongle als S-Meter ein</li>
+<li><code>--with-datamodes</code>: installiert zusätzlich die Digimode-Programme (Debian-Paket <code>hamradio-datamodes</code>: WSJT-X, JS8Call, fldigi, QSSTV, ...; groß). Die eingebauten Modi CW, RTTY, PSK31 und SSTV brauchen nur <code>alsa-utils</code> und <code>python3-pil</code> (FreeDV braucht die Bibliothek <code>libcodec2</code>, die der Installer mitbringt), die immer installiert werden.</li>
+<li><code>--with-password</code>: fragt schon bei der Installation nach dem Web-Passwort (sonst fragt die Seite beim ersten Besuch)</li>
+<li><code>--with-mumble</code>: installiert zusätzlich Mumble (optional, WebAudio braucht es nicht)</li>
+<li><code>--no-tailscale</code>: ohne Tailscale (dann nur HTTP auf Port 5000, kein HTTPS)</li>
+<li><code>--no-service</code>: ohne Autostart-Dienst</li>
+</ul>
+<p>Während der Installation zeigt Tailscale einen Anmelde-Link. Diesen im Browser öffnen und der Anleitung folgen. Der Installer lässt sich jederzeit erneut starten und ergänzt nur, was fehlt. Sein Log liegt unter <code>~/ae5900-install.log</code>.</p>
+<ol start="3">
+<li>Im Browser <code>http://IP-DES-RASPBERRY:5000</code> öffnen (oder <code>https://IP-DES-RASPBERRY:5443</code>, wenn auch gesendet werden soll). Beim ersten Besuch fordert die Seite dazu auf, ein Passwort zu setzen (einmal pro Gerät, mit dem du dich anmeldest).</li>
+<li>Ganz unten auf "SETUP &amp; SYNC" tippen (dort liegen alle Einstellungen).</li>
+<li>Im Setup unter „Radio key P4 and firmware“ „Set P4 to VFO“ drücken (Mic Type 2, Funkgerät im HF-Modus), siehe Abschnitt „So funktioniert es“.</li>
+</ol>
+<p>Aktualisieren später immer mit <code>git pull</code> und das Programm neu starten. Eigene Einstellungen und das eigene Hintergrundbild bleiben dabei erhalten.</p>
+<blockquote>
+<p><strong>Hinweis:</strong> Die Weboberfläche kann auf mehreren Geräten gleichzeitig offen sein (zum Beispiel ein zweiter Bildschirm). Gesendet wird immer von einem Gerät. Verschwindet das Gerät, das PTT in der Weboberfläche hält (Absturz, Verbindungsverlust), trennt der PTT-Kill-Schalter TX nach 30 Sekunden (Vorgabe, im Setup 5-45 s einstellbar), auch wenn andere Geräte noch verbunden sind. Hamlib/Rigctl-Programme (z. B. OpenWebRX, fldigi) neben einem Browser sind in Ordnung.</p>
+</blockquote>
+<h3 id="hauptziel-des-projekts">Hauptziel des Projekts:</h3>
+<p>Entwicklung einer LAN/Web-Fernsteuerung für das Albrecht AE-5900.
+Sinn und Zweck ist schlussendlich auch, das Thema Funk wieder zu beleben und attraktiver zu machen.
+Flexible Lösungen verschaffen besseren Zugang. Und genau das soll dieses Projekt ermöglichen.</p>
+<h3 id="ein-bild-erzahlt-dir-mehr-als-deine-ehefrau">Ein Bild erzählt dir mehr als deine Ehefrau:</h3>
+<ul>
+<li>Ein Screenshot vom aktuellen UI, im Browser, auf dem Smartphone</li>
+</ul>
+<p><img loading="lazy" alt="AE5900_Remote_v2" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/webui_last.jpg"></p>
+<ol>
+<li>Visuelles Audiofeedback (Balken, Wasserfall oder beides)</li>
+<li>Lautstärke des Mikrofons regelbar</li>
+<li>Optimierte Scan-Funktion mit regelbarer Geschwindigkeit</li>
+<li>Clarifier</li>
+<li>Lock</li>
+<li>Mute</li>
+<li>VOX (Software: Empfindlichkeit und Nachlauf einstellbar)</li>
+<li>MW (Multi-Channel-Scan)</li>
+<li>Squelch // Autosquelch</li>
+<li>PTT-Kill-Schalter: TX wird 30 Sekunden (einstellbar 5-45 s) nach dem Verlust des sendenden Geräts getrennt, auch wenn andere Geräte verbunden bleiben.</li>
+<li>Eigene Rogerbeeps erstellen. Einfach zu den Bestätigungstönen im Ordner beeps hinzufügen.</li>
+<li>Physische PTT-Taste/Sondertaste am Telefon oder an der Tastatur verwenden.</li>
+<li>Ländercodes müssen im WebUI und am Gerät eingestellt werden.</li>
+<li>Hamlib/Rigctl kompatibel (flrig, fldigi, rigctl, grig, openwebrx, js8call &amp; wsjt-cb).</li>
+<li>S-Meter aus einem RTL-SDR-Dongle oder vom eigenen OpenWebRX-Server</li>
+<li>Wer sich traut, das Gerät zu öffnen und zu löten: externes S-METER per Bluetooth (ESP32).</li>
+<li>Web-Audio HTTP nur RX / HTTPS RX und TX</li>
+<li>Hintergrundbild für einen individuellen Stil ändern (einfach nur zum Spaß)</li>
+<li>Menütasten des Funkgeräts (BACK/UP/DOWN/ENTER/MENU) unter dem Kamerabild und eine Modulations-Schnellreihe FM/AM/USB/LSB</li>
+<li>VFO-Modus mit Tuning-Rad und Auto-Ergänzung getippter Frequenzen</li>
+<li>Eine VFO-Taste, die Funkgerät und Weboberfläche zwischen Kanalmodus und VFO umschaltet, optionale Kamera-Unterstützung für das Geräte-Menü (P4-Taste, VFO-Schrittweite, Display-Prüfung) und anklickbare Kanalnummern im HF-Wasserfall</li>
+</ol>
+<p>Hier werden verschiedene Funktionen demonstriert. Rigctl und Hamlib sowie ein Bluetooth-S-Meter sind implementiert.</p>
+<p><a href="https://www.youtube.com/watch?v=0-UP0ARVENU"><img loading="lazy" alt="AE5900 Webinterface V2 " src="https://img.youtube.com/vi/0-UP0ARVENU/0.jpg"></a></p>
+<ul>
+<li>Ein Foto vom neusten Prototyp ohne Klinkenstecker. Audio und Steuerung über RJ45.</li>
+</ul>
+<p><img loading="lazy" alt="AE5900_Remote_v2" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/v218mar2.jpeg"></p>
+<h3 id="mindestanforderung-fur-dieses-projekt">Mindestanforderung für dieses Projekt:</h3>
+<ol>
+<li>Die Fähigkeit zu lesen</li>
+<li>Die Fähigkeit zu verstehen</li>
+<li>Die Fähigkeit umzusetzen</li>
+<li>Lötkolbenerfahrung</li>
+<li>Raspberry Pi 3</li>
+<li>Etwas Kleingeld für die Teile</li>
+</ol>
+<h3 id="die-hardware-bastelei">Die Hardware-Bastelei</h3>
+<p>Mit Bildern und allem, was man wissen muss.</p>
+<ul>
+<li>Vorab die Komponenten für den Audiofilter und was man so zum Basteln nutzen kann. Das meiste davon hatte ich in meiner Bastelkiste.</li>
+</ul>
+<p>Für die Audiofilter nutzen wir hier nun:</p>
+<ol>
+<li>1x 600:600 Ohm Transformator</li>
+<li>1x 100 Ohm Widerstand</li>
+<li>1x 10 kOhm Widerstand</li>
+<li>1x Keramikkondensator 10nF (103) (mindestens einer, um die HF zu filtern)</li>
+<li>1x Elko 10µF (ca. 16 - 50 V)</li>
+</ol>
+<p>Restliche Komponenten:</p>
+<ol>
+<li>USB-Breakoutboard oder einen Hub</li>
+<li>FT232RL FT232 FTDI USB 3,3 V / 5,5 V zu TTL Seriell Adapter</li>
+<li>USB-Soundkarte</li>
+<li>RJ45-Terminal</li>
+<li>Ein Gehäuse aus Metall</li>
+</ol>
+<p><img loading="lazy" alt="AE5900_Remote_v2" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/allpartsv2.jpg"></p>
+<ul>
+<li>Ich habe euch ein schönes Bild gemalt. Sieht zwar aus wie von einem Dreijährigen, aber so versteht's vielleicht jeder Hobbybastler und Lötkolbenbesitzer.</li>
+</ul>
+<p><img loading="lazy" alt="AE5900_Remote_v2" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/overview_v3.png"></p>
+<p>Man kann die USB-Geräte natürlich auch einfach in einen USB-Hub stecken, aber wo bleibt da der Spaß am "so klein wie möglich" bauen?
+Die beiden Filter muss man aber dennoch löten.</p>
+<h4 id="wie-ist-das-eigentlich-moglich">Wie ist das eigentlich möglich?</h4>
+<p>Das AMM-500 sendet seriell HEX-Codes an das AE-5900 und das AE-5900 antwortet entsprechend. Damit ist so einiges möglich.
+Um die Bastelei zu verwirklichen, musste ich zwischen den beiden Geräten mitlesen.
+Prinzip: Man in the middle.</p>
+<p>Da das AE-5900 selbst erst nach einem Handshake mit dem AMM-500 seine Codes freigibt, musste dieses erst gekauft und sehnlichst erwartet werden.</p>
+<h4 id="benotigte-software-installation">Benötigte Software // Installation</h4>
+<p>Mit dem Block im Schnellstart wird der Raspberry Pi zuerst mit dem Script und den System-Updates gefüttert.
+Danach wird alles Notwendige wie Python, Audio, Tailscale (und auf Wunsch Mumble) installiert.</p>
+<p>Wer Tailscale nutzen möchte: Den erzeugten Tailscale-Link in den Browser kopieren und der Anleitung folgen, dann neu starten.</p>
+<h3 id="so-funktioniert-es">So funktioniert es:</h3>
+<ol>
+<li>Schließe das gebastelte Gerät an einen Raspberry Pi oder einen anderen Host-Rechner an, auf dem das Python-Skript ausgeführt werden kann. Dieses Gerät dient dann als Server.</li>
+<li>Adapter mit dem Mikrofonport verbinden.</li>
+<li>Um den Lautsprecher stummzuschalten, muss ein Klinkenstecker als Blindstecker in den PA/EXT-Ausgang eingesteckt werden.</li>
+<li>Stelle die Ausgabelautstärke des AE5900 von 0 auf etwa 75 % am Lautstärkeregler hoch.</li>
+<li>Sorge für eine ordnungsgemäße Erdung, um HF-Störungen zu vermeiden.</li>
+<li>Bestenfalls ist das AE5900 bereits auf FM und den Kanal 1 gesetzt.</li>
+<li>Stelle an deinem AE5900 Mikrofon TYPE 2 ein. Die Taste P4 des Funkgeräts dient als VFO-Taste (für den VFO-Modus); das Programm kann sie für dich setzen, siehe Schritt 11. Die Tasten P1 - P4 werden in der Weboberfläche nicht mehr angeboten: Alles andere wurde durch Software ersetzt (VOX, Suchlauf, ...), und eine VOX des Funkgeräts auf einer P-Taste könnte senden, ohne dass der T/R-Umschalter es merkt.</li>
+<li>Führe <code>python3 ae_5900_v2.py</code> auf dem Hostrechner/Server aus (der Installer startet es beim Booten bereits automatisch).</li>
+<li>Öffne auf dem Endgerät <code>http://HOSTNAMEIP:5000</code> oder <code>https://HOSTNAMEIP:5443</code> in deinem Browser. Beim ersten Besuch setzt du ein Passwort. Danach solltest du bereits Kontrolle über dein AE5900 haben.</li>
+<li>Öffne ganz unten im WebUI das Setup (SETUP &amp; SYNC), dort liegen alle Einstellungen.</li>
+<li>Wähle im Setup &amp; Sync unter „Radio key P4 and firmware“, was P4 gerade tut (Werkseinstellung: OFF), und drücke „Set P4 to VFO“. Das Programm bedient das Geräte-Menü (etwa 8 s, das Funkgerät nicht anfassen; das Funkgerät muss im HF-Modus sein: einschalten und dabei FUNC halten, dann HF-Modus wählen).</li>
+<li>Auf dem Hostrechner solltest du im Lautstärkeregler (pavucontrol) gegebenenfalls Anpassungen machen. Typische Anpassung: Menüpunkt "Konfiguration", Standard-Soundkarte deine im Netzwerk angebundene Soundkarte.</li>
+</ol>
+<p>Das Script ist für alle Regionen inkl. VFO-Mode ausgelegt.</p>
+<p>Das ist eigentlich alles, und wer nicht komplett ahnungslos ist, bekommt das schon hin.</p>
+<h3 id="vfo-modus-optional">VFO-Modus (optional):</h3>
+<p>Im Setup &amp; Sync die <strong>VFO-Taste</strong> drücken („CH &gt; VFO“). Sie schaltet das Funkgerät (über seine P4-Taste) und die Weboberfläche auf VFO und setzt 27,555 MHz; „VFO &gt; CH“ geht zurück auf Kanal 01 im vorher benutzten Ländercode. Die Taste erzwingt diese beiden Werte mit Absicht, damit beide Seiten danach im gleichen Zustand sind. Der Bereich geht von 24,715 bis 30,105 MHz. Zeigen Funkgerät und Weboberfläche etwas Verschiedenes (zum Beispiel nach Bedienung von Hand), zuerst „Check display“ ausführen (Kamera); die Taste richtet sich dann nach dem Display.</p>
+<ul>
+<li><strong>Schrittweite:</strong> „VFO freq. step“ im Setup &amp; Sync und die am Funkgerät eingestellte Schrittweite <strong>müssen gleich sein</strong> (zum Beispiel beide 1 kHz). Sonst laufen Anzeige und Funkgerät beim Drehen des Rads oder bei UP/DOWN auseinander. Mit Kamera liest und setzt das Programm die Schrittweite am Funkgerät für dich („VFO step“ im Setup &amp; Sync). Getippte Frequenzen und Klicks auf Kanalnummern sind immer exakt, egal welche Schrittweite eingestellt ist. Screenshot der Einstellung am Funkgerät: <img loading="lazy" alt="VFO-Einstellungen" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/vfosettings.png"></li>
+<li><strong>Tastenfeld:</strong> 1-2 Ziffern wählen einen CB-Kanal, 7 Ziffern setzen sofort eine Frequenz (Eingabe in 10-Hz-Einheiten: 2755500 = 27,555 MHz). Nach der kurzen Wartezeit werden 3-6 Ziffern mit Nullen aufgefüllt: 27555 ergibt 27,555 MHz, 275 ergibt 27,5 MHz.</li>
+<li><strong>Wasserfall:</strong> In der HF-Wasserfall-Anzeige erscheint der aktuelle Kanal nur als große Zahl. Die kleinen Nachbarkanäle lassen sich anklicken: Im Kanalmodus wechselt das auf den Kanal, im VFO setzt es genau diese Frequenz. Im VFO werden alle 11-m-Kanäle gezeigt (EU 1-40, DE 41-80, UK als U01-U40).</li>
+<li><strong>VFO-Rad:</strong> Es ersetzt in diesem Band S-SCAN und MW (alle anderen Regionen behalten sie). Nach rechts wischen = hoch, nach links = runter; mit der Maus das Mausrad benutzen. Ein Rastpunkt ist ein VFO-Schritt. Bis zu 5 Rastpunkte gehen als einzelne UP/DOWN-Tipps ans Funkgerät; wer schneller dreht, dem sammelt das Programm die Rastpunkte und schickt die fertige Frequenz (dauert etwa 1,4 s, egal wie weit man dreht). Beim Senden, im PA-Modus, bei LOCK und bei offenem Geräte-Menü ist das Rad abgedunkelt.</li>
+</ul>
+<h3 id="kamera-das-gerate-display-lesen-optional">Kamera: das Geräte-Display lesen (optional):</h3>
+<p>Das Funkgerät meldet über die serielle Verbindung nichts zurück, deshalb kann das Programm mit der Kamera aufs Display schauen (Setup &amp; Sync -&gt; Camera). Das funktioniert nur bei eingeschalteter Kamera und angehaktem Feld <strong>„Display read allowed“</strong>; ohne das erscheinen die Tasten dieses Abschnitts nicht.</p>
+<ul>
+<li><strong>Status check (camera):</strong> Bilder der Firmware-Anzeige (V 1.1 / V 1.12) und der P4-Anzeige, damit du die Auswahlfelder richtig setzt.</li>
+<li><strong>VFO step:</strong> am Display lesen, über das Geräte-Menü setzen.</li>
+<li><strong>Check display:</strong> VFO-Modus, Kanalmodus oder Menü?</li>
+</ul>
+<p>Auf dem Host nötig: <code>sudo apt install ffmpeg tesseract-ocr</code> (<code>bash install.sh --with-cam</code> installiert beides; <code>tesseract</code> dreht die Bilder richtig herum und liest das Display bei „Check display“).</p>
+<p><strong>Kamera einrichten (wichtiger als man denkt):</strong></p>
+<ol>
+<li>Kamera auf 1280x720 stellen.</li>
+<li>Das Display sollte etwa ein Drittel bis die Hälfte der Bildbreite füllen, und die Tasten drumherum sollten gerade so lesbar sein.</li>
+<li>Scharf, kein sichtbares Pixelraster des Displays. Näher ist nicht besser: Ganz nah stören Raster und Fokus, und das Lesen wird schlechter.</li>
+<li>Das Display des Funkgeräts dimmen, wenn das Lesen unruhig ist.</li>
+<li>Eine auf dem Kopf montierte Kamera wird automatisch gedreht.</li>
+</ol>
+<p>Bei einem Menülauf (etwa 5 bis 45 s) das Funkgerät nicht anfassen. Das Funkgerät muss im <strong>HF-Modus</strong> sein (einschalten und dabei FUNC halten, dann HF-Modus wählen), und der Mikrofontyp muss <strong>TYPE 2</strong> sein.</p>
+<h3 id="audio-setup-besonders-fur-jene-die-mumble-anstatt-webaudio-nutzen-mochten">Audio Setup, besonders für jene, die Mumble anstatt WebAudio nutzen möchten:</h3>
+<p><a href="audiosetup.html">Audio-Setup (AUDIOSETUP_DE.md)</a></p>
+<h3 id="hamlib-openwebrx-steuerungs-setup">HAMLIB / OpenWebRX Steuerungs-Setup:</h3>
+<p><a href="hamlibowrx.html">Hamlib / Rigctl / OpenWebRX (HAMLIBOWRX_DE.md)</a></p>
+<h3 id="optional-tr-umschalter-zum-schutz-eines-sdr-an-der-gleichen-antenne">Optional: T/R-Umschalter zum Schutz eines SDR an der gleichen Antenne:</h3>
+<p>Ein ESP32-C3 mit Relais erdet den SDR-Zweig, solange das Funkgerät sendet. Teile, Schaltung, Flashen und Einrichtung: <a href="trswitch.html">T/R-Umschalter (TRSWITCH_DE.md)</a></p>
+<h3 id="digimodes">Digimodes:</h3>
+<p>FT8, CW, RTTY, PSK31, SSTV und FreeDV (digitale Sprache) sind in die App eingebaut (WSPR ebenfalls, für lizenzierte Funkamateure: Schalter <code>digi_wspr_enable</code> in der <code>config.json</code>) und brauchen kein Zusatzprogramm auf deinem Computer (Raspberry Pi: <code>sudo apt install wsjtx-improved alsa-utils</code>). Geöffnet werden sie mit dem Knopf <strong>⚙ DIGIMODES</strong>. Details: <a href="digimodes-intern.html">DIGIMODES_INTERN_DE.md</a> (🇬🇧 <a href="../en/digimodes-intern.html">EN</a>).</p>
+<p>Andere Programme (WSJT-CB, WSJT-X, FT4, JS8Call) laufen auf dem Computer, mit dem du im Browser arbeitest, über ein virtuelles Audiokabel und Hamlib. Details: <a href="digimodes-extern.html">DIGIMODES_EXTERN_DE.md</a> (🇬🇧 <a href="../en/digimodes-extern.html">EN</a>).</p>
+<p>Unter Setup &amp; Sync → <strong>Tools</strong> gibt es einen <strong>Testton</strong> (Einzelton oder Zweiton) und einen <strong>Burst</strong>-Modus (getakteter Ton für Reichweitentests, optional mit Rufzeichen, Höchstdauer einstellbar). Wenn Dauertöne nur einen Teil der Nennleistung erreichen: <a href="ssbpower.html">SSBPOWER_DE.md</a> (🇬🇧 <a href="../en/ssbpower.html">EN</a>).</p>
+<p>Setup &amp; Sync → <strong>Logbook</strong> führt deine QSOs auf dem Pi (Datum/Zeit UTC, Call, Name, QTH, Locator, Kanal, Frequenz, Modus, RST, Notiz, QSL), belegt Kanal, Frequenz, Modus und Zeit vom Funkgerät vor und exportiert <strong>ADIF</strong> und <strong>CSV</strong>. Der Knopf <strong>+ Log QSO</strong> in jedem Digimode-Tab übernimmt die Daten der gewählten Station.</p>
+<h3 id="s-meter-drei-quellen">S-Meter (drei Quellen):</h3>
+<p>Die Quelle wird im "Setup &amp; Sync" unter "S-Meter source" gewählt: ESP32-Hardware-Mod, RTL-SDR-Dongle oder der eigene OpenWebRX-Server.</p>
+<p><a href="smeter.html">S-Meter einrichten (SMETER_DE.md)</a></p>
+<h3 id="bluetooth-s-meter-lotanleitung-und-setup">Bluetooth-S-Meter Lötanleitung und Setup:</h3>
+<p><a href="btsmeter.html">Bluetooth-S-Meter (BTSMETER_DE.md)</a></p>
+<h3 id="es-empfiehlt-sich-zu-hause-einen-websdr-zu-betreiben-um-die-installation-ggf-zu-uberprufen-kanalmodulation">Es empfiehlt sich, zu Hause einen WebSDR zu betreiben, um die Installation ggf. zu überprüfen (Kanal/Modulation).</h3>
+<p>Ein guter WebSDR lässt sich einfach mit OpenWebRX, einem Raspberry Pi, einem RTL-SDR-Dongle (z. B. RTL-SDR Blog V3 oder V4 / Nooelec NESDR V5) und einer Antenne aufbauen.</p>
+<h3 id="fehlersuche">Fehlersuche</h3>
+<ul>
+<li><strong>Kein Sendeton?</strong> Prüfe die Mikrofonverstärkung am AE5900 selbst. "MIC +/-" im Webinterface regelt nur die Soundkarte. Die Mikrofonverstärkung am Gerät darf nicht auf 0 stehen. Zum Senden mit dem Handy-Mikrofon wird HTTPS (Port 5443) benötigt.</li>
+<li><strong>Läuft das Programm?</strong> <code>systemctl --user status ae5900</code></li>
+<li><strong>Log lesen:</strong> <code>sudo journalctl _SYSTEMD_USER_UNIT=ae5900.service -f</code> (ohne <code>sudo</code> bleibt <code>journalctl --user</code> auf dem Raspberry Pi OS leer)</li>
+<li><strong>Neu starten:</strong> <code>systemctl --user restart ae5900</code></li>
+<li><strong><code>git pull</code> verweigert das Update ("lokale Änderungen" an <code>install.sh</code>)?</strong> Einmal <code>git config core.fileMode false</code> ausführen (ein früheres <code>chmod +x</code> hat die Dateirechte geändert), dann <code>git pull</code> erneut. Wenn es weiter meckert: <code>git checkout -- install.sh</code>. Eigene Einstellungen (<code>config.json</code>) und Hintergrundbild bleiben unberührt.</li>
+<li><strong>Probleme bei der Installation:</strong> Das Log liegt unter <code>~/ae5900-install.log</code>.</li>
+<li><strong>Hilfe holen:</strong> Bitte im Telegram-Kanal schreiben (siehe Kontakt / Feedback unten): was du gemacht hast, die passenden Logzeilen (z. B. <code>[AUDIO-ROUTING] Karte: ...</code>), deine Soundkarte (<code>pactl list short sources</code>) sowie Browser und Version.</li>
+</ul>
+<h3 id="was-noch-fehlt-was-noch-nicht-funktioniert">Was noch fehlt // Was noch nicht funktioniert</h3>
+<ol>
+<li>Es fehlt immer irgendetwas. Was nicht da ist, das kommt noch.</li>
+</ol>
+<h3 id="versionsinformationen-anderungsubersicht">Versionsinformationen &amp; Änderungsübersicht</h3>
+<p>Aktuell: <strong>V-141226 DFV</strong>. Aktualisieren immer mit <code>git pull</code>.</p>
+<ol>
+<li>Neu: die VFO-Taste im Setup &amp; Sync (schaltet Funkgerät und Weboberfläche zwischen Kanalmodus und VFO um, erzwingt Kanal 01 oder 27,555 MHz), die P4-Zuweisung über das Geräte-Menü, VFO-Schrittweite und Display-Prüfung mit der Kamera („Display read allowed“), anklickbare Kanalnummern im HF-Wasserfall und alle 11-m-Kanäle im VFO. Zur Sicherheit geändert: Die Tasten P1-P4 werden in der Weboberfläche nicht mehr angeboten. Siehe Abschnitt „Kamera: das Geräte-Display lesen“.</li>
+<li>Neu: VFO-Rad statt S-SCAN/MW im VFO-Band (Wischen oder Mausrad; ein Rastpunkt = „VFO freq. step“; schnelles Drehen sendet die fertige Frequenz). Außerdem im VFO: 3-6 getippte Ziffern werden mit Nullen aufgefüllt (27555 ergibt 27,555 MHz). Siehe Abschnitt „VFO-Modus“. Die „VFO freq. step“ und die Schrittweite am Funkgerät müssen gleich sein.</li>
+<li>Neu: HF-Wasserfall „around the channel“ bis 400 kHz (etwa 40 Kanäle).</li>
+<li>Fehlerbehebung: Die PTT-Taste leuchtet beim Loslassen nicht mehr orange (Orange = Software-VOX sendet). Ruhigeres Aussehen, solange Tasten verarbeitet werden, und kein Flackern der Liste „WebAudio rate“ unter Android mehr.</li>
+<li>Außerdem neu seit V-201126 CTL: Fernbedienung des Funkgerät-Menüs (BACK, UP, DOWN, ENTER, MENU) unter dem Kamerabild und auf <code>/cam</code>. MENU wird 2 Sekunden gehalten; solange das Menü offen ist, sind die normalen Tasten gesperrt, und das Programm zeigt, wie oft BACK das Menü schließt. Nicht öfter BACK drücken als angezeigt (im geschlossenen Menü bedient es die EMG-Taste des Funkgeräts).</li>
+<li>Außerdem seit V-201126 CTL: Modulations-Schnellreihe FM / AM / USB / LSB als 4. Tastenreihe (beachtet Skip PA / Skip CW). Getestet ohne FW 1.12; Rückmeldungen mit FW 1.12 sind willkommen.</li>
+<li>Außerdem neu seit V-181126 CID: Sicherheit: Der PTT-Kill-Schalter beobachtet jetzt das Gerät, das gerade sendet. Verschwindet das Gerät, das PTT in der Weboberfläche hält, wird TX nach 30 Sekunden getrennt, auch wenn andere Browser oder Handys verbunden bleiben (zum Beispiel ein vergessener Rechner zu Hause). Die Weboberfläche kann auf mehreren Geräten gleichzeitig offen sein.</li>
+<li>Außerdem seit V-181126 CID: Fehlerbehebung: Kanaleingabe am Tastenfeld. Nach einer versehentlichen ersten Ziffer („0-“ im Display) beendet der erste Druck auf eine Gerätetaste (Kanal hoch/runter, Modus, A/SQ, ASQ, LOCK, MUTE, P1-P4, PTT) jetzt nur die Eingabe, am Funkgerät und in der Weboberfläche gleichermaßen; erst der nächste wirkt auf beide. Vorher lagen Weboberfläche und Funkgerät danach einen Schritt auseinander.</li>
+<li>Außerdem seit V-181126 CID: „Status correction override“: Die Checkbox „VOX - Reverse status“ entfällt (die VOX ist jetzt Software).</li>
+<li>Außerdem neu seit V-111126 ADR: Die VOX ist jetzt eine Software-Funktion (V-151126 VOX, Setup &amp; Sync -&gt; Radio &amp; keys -&gt; „VOX (software)“). Die VOX des Funkgeräts selbst wird nicht mehr benutzt. Nach dem Update startet die VOX ausgeschaltet; falls sie vorher an war, bitte im Menü des AE-5900 prüfen, dass die VOX des Funkgeräts aus ist.</li>
+<li>Außerdem neu seit V-111126 ADR (V-141126 TRS): der optionale T/R-Umschalter, der einen SDR an der gleichen Antenne beim Senden erdet, siehe <a href="trswitch.html">TRSWITCH_DE.md</a>.</li>
+</ol>
+<p>Die vollständige Historie steht in der <a href="changelog.html">Änderungsübersicht</a>.</p>
+<h3 id="extras-und-testlaufe">Extras und Testläufe</h3>
+<ol>
+<li>WSJT-CB funktioniert damit recht gut. Die Einrichtung (virtuelles Audiokabel, Audio-Einstellungen, Hamlib) steht in <a href="digimodes-extern.html">DIGIMODES_EXTERN_DE.md</a>.</li>
+</ol>
+<p><img loading="lazy" alt="AE5900_Remote_v2" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/wsjt-cb.jpg"></p>
+<p>Link zu <a href="https://github.com/vash909/WSJT-CB">WSJT-CB</a></p>
+<ol start="2">
+<li>User-Feedback vom 30. April 2026: Linux Mint um die Version 21.3 und darunter versteht die Python-Vol- und Vol+ nicht.
+Nur falls jemand auf so einem System testet. Ein Mint-Upgrade hilft, das Problem zu lösen.</li>
+</ol>
+<h3 id="was-du-sonst-noch-erwarten-kannst">Was du sonst noch erwarten kannst:</h3>
+<p>Nichts weiter als meine Erfahrung.
+Ich werde keinen persönlichen Support anbieten.
+Aber ich werde einige Skripte, Bilder und Ideen hochladen, um sie mit anderen zu teilen.</p>
+<p>Ich bin kein Programmierer, aber ich kann Texte lesen, verstehen, umsetzen und in meine Projekte einbauen.</p>
+<p>Ich übernehme keine Verantwortung für eure Basteleien. Bei meinem lieben Betatester und bei mir funktionieren Software wie Hardware einwandfrei.
+Das Audio bekam in QSOs durchweg gutes Feedback.</p>
+<h3 id="danke-leute">Danke, Leute:</h3>
+<p>Ein besonderer Dank geht an alle verweisenden Seiten, die ich in letzter Zeit entdeckt habe:</p>
+<ul>
+<li><a href="https://blog.adafruit.com/2026/06/28/a-remote-web-rig-control-system-for-the-albrecht-ae-5900-radio-hamsunday/">blog.adafruit.com</a></li>
+<li><a href="https://korben.info/il-a-transforme-sa-radio-cb-en-station-pilotable-depuis-un-navigateur-web.html">korben.info</a></li>
+<li><a href="https://hackaday.com/2026/06/03/web-based-control-for-a-cb-radio/">hackaday.com</a></li>
+<li><a href="https://daily.dev/posts/web-based-control-for-a-cb-radio-hvgarjfyn">daily.dev</a></li>
+<li><a href="https://www.radiowalkietalkie.com/news/cb-radio-web-remote-control-solution-85555228.html">radiowalkietalkie.com</a></li>
+<li><a href="https://bingo01.de/">bingo01</a></li>
+<li><a href="https://simonthewizard.com/">simonthewizard.com</a></li>
+</ul>
+<p>Wo die Leute darüber sprechen:</p>
+<ul>
+<li><a href="https://forum.cb-lounge.de/">cb-lounge.de</a></li>
+<li><a href="https://www.funkbasis.de/">funkbasis.de</a></li>
+<li><a href="https://cbfunk.ch/">cbfunk.ch</a></li>
+<li><a href="https://cbfunker.online/">cbfunker.online</a></li>
+<li><a href="https://www.worldwidedx.com/threads/web-control-of-cb-radio.271268/#post-872377">worldwidedx.com</a></li>
+</ul>
+<h3 id="das-projekt-unterstutzen">Das Projekt unterstützen</h3>
+<p>Wenn dir das Projekt nützt, kannst du mir einen Kaffee spendieren. Völlig freiwillig, die Software bleibt kostenlos.</p>
+<p><a href="https://buymeacoffee.com/thatcrazydcguy"><img loading="lazy" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/qr-code_bmac.png" width="200" alt="Buy me a coffee"></a></p>
+<p><a href="https://buymeacoffee.com/thatcrazydcguy">buymeacoffee.com/thatcrazydcguy</a></p>
+<h3 id="kontakt-feedback">Kontakt / Feedback</h3>
+<p>Neuigkeiten, Updates und dein Feedback: <a href="https://t.me/gz62cb">t.me/gz62cb</a></p></article></main>
+<footer>Offenes Projekt von einem Funkamateur für Funkamateure, MIT-Lizenz, keine Gewährleistung. Vor der Nutzung die Funkregeln des eigenen Landes prüfen. <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2/blob/main/LICENSE">MIT-Lizenz</a> · <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a> · <a href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a></footer>
+</body></html>

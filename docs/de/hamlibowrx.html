@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HAMLIBOWRX – AE5900 Remote</title>
+<meta name="description" content="Das Programm bietet einen rigctl-kompatiblen Server auf Port 4532 des Raspberry Pi an (rigctl -m 2 -r IP-DES-RASPBERRY:4532). Damit sprechen flrig, fldigi, grig, JS8Call, WSJT-CB und OpenWebRX. Modusw">
+<link rel="canonical" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/hamlibowrx.html"><link rel="alternate" hreflang="en" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/hamlibowrx.html"><link rel="alternate" hreflang="de" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/hamlibowrx.html">
+<meta property="og:type" content="website"><meta property="og:title" content="HAMLIBOWRX – AE5900 Remote">
+<meta property="og:description" content="Das Programm bietet einen rigctl-kompatiblen Server auf Port 4532 des Raspberry Pi an (rigctl -m 2 -r IP-DES-RASPBERRY:4532). Damit sprechen flrig, fldigi, grig, JS8Call, WSJT-CB und OpenWebRX. Modusw"><meta property="og:url" content="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/hamlibowrx.html">
+<meta property="og:image" content="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/webui_last.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121212">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="bar"><a class="brand" href="../de/index.html">AE5900&nbsp;Remote</a><a class="nav" href="../de/index.html">Start</a><a class="nav" href="../de/readme.html">Anleitung</a><a class="nav" href="../de/digimodes-intern.html">Eingebaute Digimodes</a><a class="nav" href="../de/digimodes-extern.html">Externe Digimode-Programme</a><a class="nav" href="../de/changelog.html">Changelog</a><a class="nav" href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a><a class="nav" href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a><a class="nav lang" hreflang="en" href="../en/hamlibowrx.html">English</a></div></header>
+<main><article><h4 id="hamlib-rigctl-openwebrx-setup">Hamlib / Rigctl / OpenWebRX Setup</h4>
+<p>Zurück zur <a href="readme.html">README_DE</a> · English: <a href="../en/hamlibowrx.html">HAMLIBOWRX.md</a></p>
+<p>Das Programm bietet einen rigctl-kompatiblen Server auf <strong>Port 4532</strong> des Raspberry Pi an (<code>rigctl -m 2 -r IP-DES-RASPBERRY:4532</code>). Damit sprechen flrig, fldigi, grig, JS8Call, WSJT-CB und OpenWebRX. Moduswechsel von dort beachten die Einstellungen Skip PA / Skip CW im Setup &amp; Sync.</p>
+<ul>
+<li>Tutorial AE5900_REMOTE_V2: VFO am Gerät und in der WebUI aktivieren.</li>
+</ul>
+<p><a href="https://www.youtube.com/watch?v=Qk8EmSfFJvY"><img loading="lazy" alt="AE5900 Webinterface V2 " src="https://img.youtube.com/vi/Qk8EmSfFJvY/0.jpg"></a></p>
+<ul>
+<li>Tutorial AE5900_REMOTE_V2: OpenWebRX zur Steuerung des AE5900 einrichten und verwenden</li>
+</ul>
+<p><a href="https://www.youtube.com/watch?v=0zt2-Wdh3UA"><img loading="lazy" alt="AE5900 Webinterface V2 " src="https://img.youtube.com/vi/0zt2-Wdh3UA/0.jpg"></a></p>
+<p><strong>1. PTT-Taste in OpenWebRX</strong></p>
+<p>In den OpenWebRX-Einstellungen unter <em>settings/general</em> das Feld <em>Photo description</em> bearbeiten und den folgenden Code einfügen. Trage bei <code>ALBRECHT_HOST</code> den Hostnamen oder die IP-Adresse deines Raspberry Pi ein und bei <code>ALBRECHT_KEY</code> den Schlüssel aus der Webseite (Setup &amp; Sync -&gt; Security -&gt; SHOW). Der Schlüssel erlaubt nur PTT. Ohne ihn wird der Knopf abgewiesen, weil die Weboberfläche passwortgeschützt ist:</p>
+<pre><code class="language-html">&lt;script type=&quot;text/javascript&quot;&gt;
+// === CONFIGURATION ===
+// Enter the hostname or IP address of your Albrecht Pi below, after ALBRECHT_HOST = (e.g. 'ae5900ctrl' or '192.168.122.50')
+var ALBRECHT_HOST = '127.0.0.1';
+// Schlüssel aus der Albrecht-Webseite: Setup &amp; Sync -&gt; Security -&gt; SHOW (erlaubt nur PTT)
+var ALBRECHT_KEY = 'SCHLUESSEL-HIER-EINFUEGEN';
+// =====================
+
+if (document.getElementsByTagName('a')[0]) {
+    document.getElementsByTagName('a')[0].innerHTML = '';
+}
+
+if (typeof window.owrxPttState === 'undefined') {
+    window.owrxPttState = false;
+}
+
+if (!document.getElementById('owrx-cat-ptt')) {
+    var pttBtn = document.createElement('button');
+    pttBtn.id = 'owrx-cat-ptt';
+    pttBtn.innerHTML = 'RX/TX';
+
+    pttBtn.style.background = '#ADD8E6';
+    pttBtn.style.color = '#fff';
+    pttBtn.style.border = '1px solid #ff3333';
+    pttBtn.style.padding = '5px 15px';
+    pttBtn.style.marginLeft = '15px';
+    pttBtn.style.cursor = 'pointer';
+    pttBtn.style.fontWeight = 'bold';
+    pttBtn.style.borderRadius = '4px';
+    pttBtn.style.fontFamily = 'monospace';
+
+    pttBtn.onclick = function() {
+        window.owrxPttState = !window.owrxPttState;
+        var pttVal = window.owrxPttState ? '1' : '0';
+
+        fetch('http://' + ALBRECHT_HOST + ':5000/api/rig/ptt/' + pttVal + '?key=' + encodeURIComponent(ALBRECHT_KEY), { mode: 'cors' })
+            .then(function(r) { return r.text(); })
+            .then(function(text) {
+                if (window.owrxPttState) {
+                    pttBtn.style.background = '#ff0000';
+                    pttBtn.style.boxShadow = '0 0 10px red';
+                    pttBtn.innerHTML = ' T X ';
+                } else {
+                    pttBtn.style.background = '#008000';
+                    pttBtn.style.boxShadow = 'none';
+                    pttBtn.innerHTML = ' R X ';
+                }
+            })
+            .catch(function(err) {
+                console.error('Albrecht API not reachable:', err);
+                window.owrxPttState = !window.owrxPttState; // Reset on err
+                pttBtn.innerHTML = 'API ERR';
+            });
+    };
+
+    var firstLink = document.getElementsByTagName('a')[0];
+    if (firstLink &amp;&amp; firstLink.parentNode) {
+        firstLink.parentNode.appendChild(pttBtn);
+    }
+}
+&lt;/script&gt;
+</code></pre>
+<p><img loading="lazy" alt="AE5900_Remote_v2" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/owrx1.png"></p>
+<p><strong>2. Rig-Steuerung in OpenWebRX</strong></p>
+<p>In <em>settings/reporting</em> die RigControl-Einstellungen eintragen:</p>
+<p><img loading="lazy" alt="AE5900_Remote_v2" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/owrx2.png"></p>
+<p><strong>3. Profil</strong></p>
+<p>In <em>settings/sdr</em> die Profil-Einstellungen eintragen:</p>
+<p><img loading="lazy" alt="AE5900_Remote_v2" src="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/owrx3.png"></p>
+<p><strong>4. Optional: OpenWebRX als S-Meter</strong></p>
+<p>Dein OpenWebRX kann dem AE5900 auch als S-Meter dienen. Siehe <a href="smeter.html">SMETER_DE.md</a>.</p></article></main>
+<footer>Offenes Projekt von einem Funkamateur für Funkamateure, MIT-Lizenz, keine Gewährleistung. Vor der Nutzung die Funkregeln des eigenen Landes prüfen. <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2/blob/main/LICENSE">MIT-Lizenz</a> · <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a> · <a href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a></footer>
+</body></html>

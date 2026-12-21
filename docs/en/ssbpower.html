@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SSB power of the AE-5900 with digimodes (FT8, JS8, RTTY, CW tone) – AE5900 Remote</title>
+<meta name="description" content="🇩🇪 Deutsch · Back to the README · Digimodes: DIGIMODES_INTERN.md">
+<link rel="canonical" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/ssbpower.html"><link rel="alternate" hreflang="en" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/ssbpower.html"><link rel="alternate" hreflang="de" href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/de/ssbpower.html">
+<meta property="og:type" content="website"><meta property="og:title" content="SSB power of the AE-5900 with digimodes (FT8, JS8, RTTY, CW tone) – AE5900 Remote">
+<meta property="og:description" content="🇩🇪 Deutsch · Back to the README · Digimodes: DIGIMODES_INTERN.md"><meta property="og:url" content="https://thatcrazydcguy.github.io/AE5900_Remote_V2/en/ssbpower.html">
+<meta property="og:image" content="https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/pictures/webui_last.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121212">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="bar"><a class="brand" href="../index.html">AE5900&nbsp;Remote</a><a class="nav" href="../index.html">Home</a><a class="nav" href="../en/readme.html">Manual</a><a class="nav" href="../en/digimodes-intern.html">Built-in digimodes</a><a class="nav" href="../en/digimodes-extern.html">External digimode programs</a><a class="nav" href="../en/changelog.html">Changelog</a><a class="nav" href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a><a class="nav" href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a><a class="nav lang" hreflang="de" href="../de/ssbpower.html">Deutsch</a></div></header>
+<main><article><h1 id="ssb-power-of-the-ae-5900-with-digimodes-ft8-js8-rtty-cw-tone">SSB power of the AE-5900 with digimodes (FT8, JS8, RTTY, CW tone)</h1>
+<p><a href="../de/ssbpower.html">🇩🇪 Deutsch</a> · Back to the <a href="readme.html">README</a> · Digimodes: <a href="digimodes-intern.html">DIGIMODES_INTERN.md</a></p>
+<blockquote>
+<p><strong>Warning, at your own risk.</strong> This page describes a change inside the radio's service menu. It is an observation from tests, not a recommendation, and not a guarantee for your device. Wrong values can overheat the final stage, distort the signal and make you exceed the legal power limit. Change values in small steps, note the original value, transmit only briefly, and measure with an <strong>external wattmeter</strong>: the radio's own power display is not a measuring instrument. Use a dummy load for the settings.</p>
+</blockquote>
+<h2 id="the-observation">The observation</h2>
+<p>With digimodes that send one steady tone (FT8, JS8, RTTY, the CW tone via USB) the radio shows about 12 W for roughly half a second and then regulates down. On the test device (factory reset, display reading):</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Factory value</th>
+<th>After raising SBMOL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Single tone, 100 %</td>
+<td>12 W, then about <strong>4 W</strong></td>
+<td>12 W, then about <strong>8 W</strong></td>
+</tr>
+<tr>
+<td>Two-tone, 100 %</td>
+<td>12 W, then about <strong>6 W</strong></td>
+<td>12 W, then about <strong>11 W</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The level of the audio is not the cause: single tones at 30, 60 and 90 % behaved the same, and more audio gain did not help. The limit sits in the radio's SSB ALC.</p>
+<h2 id="what-was-changed-on-the-test-device">What was changed on the test device</h2>
+<p>Menu entry SBMOL (item 29 in the test mode), RF power setting "Low": <strong>114 → 138</strong>. SBMOM and SBMOH presumably belong to the other power steps; they were not tested. Find out for yourself what they do, carefully and with a wattmeter.</p>
+<h2 id="getting-into-the-test-mode">Getting into the test mode</h2>
+<ol>
+<li>Switch the radio off. Press and hold the rotary knob <strong>and</strong> MODE, switch the radio on, and keep holding until "Test Mode" appears in the display.</li>
+<li>Use the channel buttons to go to item <strong>29 (SBMOL)</strong>.</li>
+<li>Press <strong>PTT</strong> and change the value up or down with the channel buttons. <strong>The radio transmits while you do this.</strong></li>
+<li>Do it into a dummy load. At the very least switch to a sideband mode first, so that no carrier is sent.</li>
+<li>Leave the test mode (switch the radio off and on) and check the result with the test tone.</li>
+</ol>
+<h2 id="checking-the-result-the-test-tone">Checking the result: the test tone</h2>
+<p>Setup &amp; Sync → <strong>Tools</strong> has a <strong>Test tone</strong> (single tone or two-tone, level in %, duration up to 15 s, Halt button). The same tool helps with level settings and with tuning an antenna tuner. Watch the wattmeter during the first second and again after one second. Also look at your own signal with a second receiver: a higher limit is only an improvement if the signal stays clean.</p></article></main>
+<footer>Open project by an amateur for amateurs, MIT licence, no warranty. Check the radio rules of your country before use. <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2/blob/main/LICENSE">MIT licence</a> · <a href="https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2">GitHub</a> · <a href="https://www.youtube.com/@MarioThatCrazyDcGuy">YouTube</a></footer>
+</body></html>

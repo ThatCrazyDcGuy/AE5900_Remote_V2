@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://thatcrazydcguy.github.io/AE5900_Remote_V2/sitemap.xml
