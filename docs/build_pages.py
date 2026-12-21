@@ -21,6 +21,7 @@ YT_CHANNEL = "https://www.youtube.com/@MarioThatCrazyDcGuy"
 YT_VIDEO = "https://www.youtube.com/watch?v=0-UP0ARVENU"
 YT_THUMB = "https://img.youtube.com/vi/0-UP0ARVENU/0.jpg"
 OGIMG = RAW + "pictures/webui_last.jpg"
+GOOGLE_VERIFY = "e5HdA0WSbvDCtP8jus-OEWLftUku1wOvwFT7ouOSsWY"   # Search Console; leer lassen = kein Tag
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -158,7 +159,7 @@ def page(lang, title, desc, body, rel, canon_path, alt_path, depth, jsonld="", n
 <meta property="og:description" content="%(desc)s"><meta property="og:url" content="%(canon)s">
 <meta property="og:image" content="%(og)s"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#121212">
-<link rel="stylesheet" href="%(rel)sstyle.css">
+%(gverify)s<link rel="stylesheet" href="%(rel)sstyle.css">
 %(jsonld)s</head><body>
 <header class="top"><div class="bar"><a class="brand" href="%(rel)s%(home)s">AE5900&nbsp;Remote</a>%(nav)s</div></header>
 <main>%(body)s</main>
@@ -166,7 +167,7 @@ def page(lang, title, desc, body, rel, canon_path, alt_path, depth, jsonld="", n
 </body></html>
 """ % dict(lang=lang, title=html.escape(title), desc=html.escape(desc, quote=True), canon=canon, alts=alts, og=OGIMG, rel=rel,
            home=("index.html" if lang == "en" else "de/index.html"), nav="".join(nav), body=body, foot=t["foot"], lic=t["lic"],
-           gh=GITHUB, yt=YT_CHANNEL, jsonld=jsonld, robots=('<meta name="robots" content="noindex">' if noindex else ""))
+           gh=GITHUB, yt=YT_CHANNEL, jsonld=jsonld, gverify=('<meta name="google-site-verification" content="%s">\n' % GOOGLE_VERIFY if GOOGLE_VERIFY else ""), robots=('<meta name="robots" content="noindex">' if noindex else ""))
 
 def alt_path_abs(alt_path, rel, canon_path):
     return bool(alt_path) and not alt_path.endswith("index.html#") 
