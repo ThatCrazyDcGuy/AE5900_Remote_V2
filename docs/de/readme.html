@@ -264,9 +264,11 @@ Danach wird alles Notwendige wie Python, Audio, Tailscale (und auf Wunsch Mumble
 <li>Es fehlt immer irgendetwas. Was nicht da ist, das kommt noch.</li>
 </ol>
 <h3 id="versionsinformationen-anderungsubersicht">Versionsinformationen &amp; Änderungsübersicht</h3>
-<p>Aktuell: <strong>V-211226 OPT</strong>. Aktualisieren immer mit <code>git pull</code>.</p>
+<p>Aktuell: <strong>V-251226 RDF</strong>. Aktualisieren immer mit <code>git pull</code>.</p>
 <ol>
-<li>Neu: Tastenfeedback (Vibration) auf Touchgeräten, pro Gerät im Setup &amp; Sync einstellbar (off / short / strong; Android). Ein laufender Digimode wird mit grünem Rahmen und Punkt am Tab und einer grünen Taste „● DIGIMODES“ markiert.</li>
+<li>Neu (optional): FreeDV-Modus <strong>RADE V1</strong> (neuronale digitale Sprache). Er braucht <a href="https://github.com/freedv/rade_c">rade_c</a>, selbst gebaut, und einen Raspberry Pi 4 oder neuer: <a href="digimodes-intern.html#rade-v1-optional">Bauanleitung</a>.</li>
+<li>Änderung: Wartendes Sende-Audio wird nach jedem Loslassen der PTT verworfen, damit sich keine Verzögerung aufbaut.</li>
+<li>Außerdem neu seit V-211226 OPT: Tastenfeedback (Vibration) auf Touchgeräten, pro Gerät im Setup &amp; Sync einstellbar (off / short / strong; Android). Ein laufender Digimode wird mit grünem Rahmen und Punkt am Tab und einer grünen Taste „● DIGIMODES“ markiert.</li>
 <li>Korrektur: Die Tasten Start/Stop der Digimode-Tabs flackern nicht mehr, und der Passwortmanager des Browsers bietet in den Textfeldern der Digimodes keine gespeicherten Zugangsdaten mehr an. Neu: eine Webseite mit der Anleitung und allen Dokumenten.</li>
 <li>Außerdem neu seit V-141226 DFV: FreeDV (digitale Sprache) als eingebauter Digimode (700D, 700E, 700C, 1600, 800XA; braucht die Bibliothek <code>libcodec2</code>), und die Digimode-Anzeigen springen nicht mehr, wenn etwas empfangen wird.</li>
 <li>Außerdem neu seit V-131226 CLU: PSK31-Tab, das Logbuch (ADIF/CSV-Export), WSPR hinter einem Konfigurationsschalter, FT8-Hash-Rufzeichen im Klartext.</li>

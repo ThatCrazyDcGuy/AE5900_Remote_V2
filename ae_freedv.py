@@ -1,4 +1,4 @@
-"""FreeDV (Digital Voice) fuer AE-5900 Remote - Versuchsstand (nur lokal, nicht fuer Git).
+"""FreeDV (Digital Voice) fuer AE-5900 Remote. RADE V1 optional ueber ae_rade.py.
 
 Nutzt die FreeDV-Schnittstelle der Systembibliothek libcodec2 direkt per ctypes (kein Compiler, keine Entwicklungsdateien,
 keine Kommandozeilenprogramme noetig). Die Modus-Nummern wurden nicht aus einer Header-Datei uebernommen, sondern an
@@ -11,6 +11,11 @@ import time
 
 import numpy as np
 
+try:
+    import ae_rade                                  # optional: ohne die Datei gibt es nur die codec2-Modi
+except ImportError:
+    ae_rade = None
+
 # Name -> Nummer in der Bibliothek (siehe Pruefung oben)
 MODES = {"1600": 0, "800XA": 5, "700C": 6, "700D": 7, "700E": 13}
 VOICE_MODES = ("700D", "700E", "700C", "1600", "800XA")   # im Tab angeboten (alle 8-kHz-Sprachmodi)
@@ -19,6 +24,18 @@ VOICE_MODES = ("700D", "700E", "700C", "1600", "800XA")   # im Tab angeboten (al
 
 class FreedvError(RuntimeError):
     pass
+
+
+RADE = "RADEV1"
+
+
+def rade_dir(path=""):
+    return ae_rade.find(path) if ae_rade else None
+
+
+def modes(path=""):
+    """Angebotene Modi; RADE nur, wenn ae_rade.py und die rade_c-Programme vorhanden sind."""
+    return VOICE_MODES + ((RADE,) if rade_dir(path) else ())
 
 
 _lib = None
@@ -200,6 +217,7 @@ class FreedvEngine:
     def __init__(self, get, rx_rate_fn=None):
         self.get = get                                              # get(key, default) -> Konfiguration
         self.tx = self.rx = None
+        self.rade = None
         self.running = False
         self.mode = "700D"
         self.rx_sync = False
@@ -217,7 +235,7 @@ class FreedvEngine:
     # ---- Einstellungen ----
     def cfg_mode(self):
         m = str(self.get("freedv_mode", "700D"))
-        return m if m in VOICE_MODES else "700D"
+        return m if m in modes(str(self.get("rade_path", ""))) else "700D"
 
     def cfg_level(self):
         try:
@@ -232,6 +250,15 @@ class FreedvEngine:
     def start(self):
         self.stop()
         self.mode = self.cfg_mode()
+        if self.mode == RADE:
+            try:
+                self.rade = ae_rade.Rade(rade_dir(str(self.get("rade_path", ""))), Resampler)
+            except OSError as e:
+                raise FreedvError("RADE could not be started: %s" % e)
+            self.rx_sync, self.rx_snr, self.rx_frames, self.sq_open = False, 0.0, 0, False
+            self.running = True
+            self.note = "Running (RADE V1)."
+            return
         self.tx, self.rx = Freedv(self.mode), Freedv(self.mode)
         self._rs = {}
         self._tx_in = np.zeros(0, dtype=np.int16)
@@ -251,6 +278,9 @@ class FreedvEngine:
 
     def stop(self):
         self.running = False
+        if self.rade:
+            self.rade.close()
+            self.rade = None
         for f in (self.tx, self.rx):
             if f:
                 f.close()
@@ -266,6 +296,10 @@ class FreedvEngine:
     def tx_feed(self, samples, mic_rate=48000, out_rate=48000):
         if not self.running:
             return np.zeros(0, dtype=np.int16)
+        if self.rade:
+            out = self.rade.tx_feed(samples, mic_rate, out_rate, self.cfg_level())
+            self.tx_active_t = time.time()
+            return out
         s8 = np.round(self._r("mic", mic_rate, 8000).process(samples)).astype(np.int16)
         self._tx_in = np.concatenate([self._tx_in, s8])
         n = self.tx.n_speech
@@ -281,10 +315,20 @@ class FreedvEngine:
         self.tx_active_t = time.time()
         return np.clip(np.round(y), -32768, 32767).astype(np.int16)
 
+    def end_over(self, out_rate=48000):
+        """Nur RADE: Abschluss einer Durchsage (vor dem Loslassen der PTT senden)."""
+        if self.running and self.rade:
+            return self.rade.end_over(out_rate, self.cfg_level())
+        return np.zeros(0, dtype=np.int16)
+
     # ---- Empfangen: Soundkarten-Audio (int16, rate) -> Sprache (int16, rate) oder None bei Ruhe ----
     def rx_feed(self, data, rate):
         if not self.running:
             return None
+        if self.rade:                               # ohne Sync liefert RADE von selbst Stille
+            out = self.rade.rx_feed(data, rate)
+            self.sq_open, self.rx_snr = self.rade.sync, self.rade.snr
+            return out
         m8 = np.round(self._r("rxin", rate, 8000).process(data)).astype(np.int16)
         sp = self.rx.rx(m8)
         self.rx_sync, self.rx_snr = self.rx.sync, self.rx.snr
@@ -312,6 +356,9 @@ class FreedvEngine:
 
     def status(self):
         lt, lr = (self.tx.load()[0], self.rx.load()[1]) if self.running and self.tx else (0.0, 0.0)
+        if self.rade and not self.rade.alive():
+            self.note = "RADE program stopped unexpectedly."
+            self.stop()
         return {"running": self.running, "mode": self.mode if self.running else self.cfg_mode(), "sync": bool(self.sq_open and self.running),
                 "snr": round(self.rx_snr, 1), "level": self.cfg_level(), "squelch": self.cfg_squelch(),
                 "tx_recent": (time.time() - self.tx_active_t) < 1.0, "cpu_tx": round(100 * lt, 1), "cpu_rx": round(100 * lr, 1), "note": self.note}

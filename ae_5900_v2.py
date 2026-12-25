@@ -210,6 +210,14 @@ svox_gate_closed = False   # Software-VOX: Mikrofon-Audio zurueckhalten, bis PTT
 
 _mic_tx_leftover = bytearray()
 
+def flush_mic_tx():
+    """Aufgestautes Sende-Audio verwerfen (nach jedem Loslassen der PTT, beim Starten und Stoppen von FreeDV).
+    Was nach dem Loslassen noch wartet, wuerde ohnehin nicht mehr gesendet, sondern nur Verzoegerung erzeugen."""
+    while not mic_tx_queue.empty():
+        try: mic_tx_queue.get_nowait()
+        except queue.Empty: break
+    _mic_tx_leftover.clear()
+
 def _mic_tx_callback(in_data, frame_count, time_info, status):
     # NEU: echter Zwischenpuffer statt Abschneiden. Die Browser-Pakete (8192 Samples, wegen der
     # Paket-Rate-Drosselung gegen "Too many packets") sind 4x groesser als ein einzelner
@@ -1093,6 +1101,7 @@ class RadioInterface:
             # Jede Freigabe merken: das Funkgeraet meldet kurz noch "sendet", das darf nicht als VOX gelten
             self.last_ptt_release_time = time.time()
             self.is_device_sending = False
+            flush_mic_tx()            # zentral: gilt fuer jeden Weg, die PTT loszulassen
         if not self.ser:
             return True
         tr = globals().get('TR')
@@ -1828,6 +1837,7 @@ def rig_ptt_control(state):
             if radio.ser:
                 with radio.lock: radio.ptt_wire(True)
         elif state == 0 and radio.is_tx:
+            rade_tail()
             radio.is_tx = False
             if radio.ser:
                 with radio.lock: radio.ptt_wire(False)
@@ -3046,6 +3056,7 @@ def api_cmd(cmd):
                     # Ab jetzt gilt "Loslassen": das Funkgeraet meldet waehrend des Rogerbeeps noch "sendet" (zaehlt nicht als VOX)
                     radio.last_ptt_release_time = time.time()
                     radio.is_device_sending = False
+                    rade_tail()
                     print("PTT-RELEASE: Sende Rogerbeep aktiv ueber den Aether...")
                     chosen_beep = radio.config.get("current_beep", "None")
                     if chosen_beep != "None" and radio.config.get("roger_beep_enabled", True):
@@ -5401,6 +5412,27 @@ def freedv_engine():
         FREEDV["engine"] = ae_freedv.FreedvEngine(lambda k, d=None: radio.config.get(k, d))
     return FREEDV["engine"]
 
+_rade_tail_lock = threading.Lock()
+
+def rade_tail():
+    """Vor dem Loslassen der PTT: RADE-Ende-Signal senden und warten, bis es abgespielt ist (hoechstens 1,5 s).
+    Nur bei normalem Loslassen; Timeout und Not-Abschaltung schalten weiterhin sofort ab."""
+    e = FREEDV["engine"]
+    if not (e and e.running and e.rade and mic_tx_stream is not None):
+        return
+    with _rade_tail_lock:
+        try:
+            tail = e.end_over(48000)
+            if not len(tail):
+                return
+            if mic_tx_queue.full():
+                mic_tx_queue.get_nowait()
+            mic_tx_queue.put_nowait(tail.tobytes())
+            queued = sum(len(c) for c in list(mic_tx_queue.queue)) + len(_mic_tx_leftover)
+            time.sleep(min(1.5, queued / 96000.0 + 0.3))
+        except Exception as ex:
+            print(f"[RADE] Ende-Signal fehlgeschlagen: {ex}")
+
 @app.route('/api/digi/freedv/status')
 def api_freedv_status():
     e = freedv_engine()
@@ -5408,6 +5440,7 @@ def api_freedv_status():
         return jsonify({"available": False})
     st = e.status()
     st["available"] = True
+    st["rade"] = bool(ae_freedv.rade_dir(radio.config.get("rade_path", "")))
     st["mic_ready"] = mic_tx_stream is not None
     st["webaudio"] = bool(radio.config.get("webaudio_enabled", False))
     st["ptt"] = bool(radio.is_tx)
@@ -5422,6 +5455,7 @@ def api_freedv_start():
         return jsonify({"ok": False, "note": "Another digimode is running. Only one at a time: stop it first."})
     try:
         e.start()
+        flush_mic_tx()
     except ae_freedv.FreedvError as ex:
         return jsonify({"ok": False, "note": str(ex)})
     print("[FREEDV] gestartet, Modus %s, Pegel %d %%" % (e.mode, e.cfg_level()))
@@ -5432,6 +5466,7 @@ def api_freedv_stop():
     e = freedv_engine()
     if e:
         e.stop()
+        flush_mic_tx()
         print("[FREEDV] gestoppt")
     return jsonify({"ok": True, "note": "Stopped."})
 
@@ -5441,7 +5476,7 @@ def api_freedv_setcfg():
     if e is None:
         return jsonify({"ok": False, "note": "FreeDV module missing."})
     mode = request.args.get("mode", "700D")
-    radio.config["freedv_mode"] = mode if mode in ae_freedv.VOICE_MODES else "700D"
+    radio.config["freedv_mode"] = mode if mode in ae_freedv.modes(radio.config.get("rade_path", "")) else "700D"
     try:
         radio.config["freedv_level"] = max(1, min(100, int(float(request.args.get("level", 30)))))
     except ValueError:
@@ -7018,6 +7053,7 @@ def _svox_do_release():
         return
     print("[VOX] <--- TX Ende (Nachlauf abgelaufen)")
     try:
+        rade_tail()
         chosen_beep = radio.config.get("current_beep", "None")
         if chosen_beep != "None" and radio.config.get("roger_beep_enabled", True):
             beep_path = os.path.join(SCRIPT_DIR, "beeps", chosen_beep)

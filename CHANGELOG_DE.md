@@ -6,7 +6,17 @@ Aktualisieren immer mit `git pull`, danach das Programm neu starten.
 
 Hinweis: Einige Versionsbezeichnungen in älteren Einträgen wurden korrigiert (der Datumsteil ist TTMMJJ).
 
-### V-211226 OPT (aktuell)
+### V-251226 RDF (aktuell)
+
+RADE V1 in FreeDV und weniger Verzögerung im Sendeweg.
+
+1. Neu (optional): FreeDV-Modus **RADE V1**, der neuronale Sprachmodus des FreeDV-Projekts (neue Datei `ae_rade.py`). Er braucht die selbst gebauten Programme von [rade_c](https://github.com/freedv/rade_c) und einen **Raspberry Pi 4 oder neuer**: siehe [DIGIMODES_INTERN_DE.md](DIGIMODES_INTERN_DE.md#rade-v1-optional). Ohne rade_c ändert sich nichts.
+2. Neu (RADE): Beim Loslassen der PTT wird zuerst das Ende-Signal gesendet, die PTT fällt deshalb etwa 0,5 bis 1,5 s später. PTT-Timeout und Not-Abschaltung schalten weiterhin sofort ab.
+3. Änderung: Noch wartendes Sende-Audio wird nach jedem Loslassen der PTT und beim Start und Stopp von FreeDV verworfen, damit sich keine Verzögerung aufbaut.
+
+Getestet auf zwei Anlagen des Autors (Raspberry Pi 4, im Keller, auch mit schwachem Signal): etwa 2 s Verzögerung. Noch nicht über eine echte HF-Strecke getestet und nicht auf einem Pi 3.
+
+### V-211226 OPT
 
 Feinschliff: Tastenfeedback, deutlichere Anzeige des laufenden Digimodes, zwei Korrekturen und eine Webseite.
 

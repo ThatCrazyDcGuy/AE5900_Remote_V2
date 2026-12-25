@@ -16,7 +16,15 @@
 <p>Deutsch: <a href="../de/changelog.html">CHANGELOG_DE.md</a> · Back to the <a href="readme.html">README</a></p>
 <p>Always update with <code>git pull</code>, then restart the program.</p>
 <p>Note: some version labels in older entries were corrected (the date part is DDMMYY).</p>
-<h3 id="v-211226-opt-current">V-211226 OPT (current)</h3>
+<h3 id="v-251226-rdf-current">V-251226 RDF (current)</h3>
+<p>RADE V1 in FreeDV, and less delay in the transmit path.</p>
+<ol>
+<li>New (optional): FreeDV mode <strong>RADE V1</strong>, the neural voice mode of the FreeDV project (new file <code>ae_rade.py</code>). It needs the programs of <a href="https://github.com/freedv/rade_c">rade_c</a>, which you build yourself, and a <strong>Raspberry Pi 4 or newer</strong>: see <a href="digimodes-intern.html#rade-v1-optional">DIGIMODES_INTERN.md</a>. Without rade_c nothing changes.</li>
+<li>New (RADE): when PTT is released, the end-of-over signal is sent first, so PTT drops about 0.5 to 1.5 s later. A PTT timeout or emergency cut-off still switches off at once.</li>
+<li>Change: audio still waiting to be sent is discarded after every PTT release and when FreeDV starts or stops, so that no delay builds up.</li>
+</ol>
+<p>Tested on two installations of the author (Raspberry Pi 4, in the cellar, also with a weak signal): about 2 s delay. Not yet tested over a real HF path, and not on a Pi 3.</p>
+<h3 id="v-211226-opt">V-211226 OPT</h3>
 <p>Fine tuning: key feedback, a clearer display of the running digimode, two fixes and a website.</p>
 <ol>
 <li>New (key feedback): Setup &amp; Sync → "Key feedback on this device" with <strong>off / short / strong</strong>. The phone vibrates briefly when a button is pressed (15 ms or 40 ms). The setting is stored per device and browser, off by default, and only reacts to touch (not to the mouse). It works on Android (Chrome, Firefox); Apple browsers (iPhone/iPad) do not allow web pages to vibrate, and the setting says so there.</li>

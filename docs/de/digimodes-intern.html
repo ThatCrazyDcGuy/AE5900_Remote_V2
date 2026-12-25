@@ -160,6 +160,28 @@ Lässt sich eine Nachricht nicht genau wie getippt kodieren, sendet die App sie 
 <p><strong>Regeln:</strong> Bitte prüfe die aktuellen Regeln deines Landes. Oft sind nur wenige Kanäle für Digimodes vorgesehen. Auf jedem anderen Kanal zuerst fragen, ob die Frequenz frei ist, dein Rufzeichen nennen und den folgenden Test ankündigen.</p>
 </blockquote>
 <p>Einstellungen in der <code>config.json</code>: <code>freedv_mode</code>, <code>freedv_level</code>, <code>freedv_squelch</code>.</p>
+<h3 id="rade-v1-optional">RADE V1 (optional)</h3>
+<p><strong>RADE V1</strong> (Radio Autoencoder) ist der neuronale Sprachmodus des FreeDV-Projekts. In den Tests des Autors war die Sprache für einen HF-Digivoice-Modus ausgesprochen deutlich. RADE steckt <strong>nicht</strong> in <code>libcodec2</code>: Die Programme von <a href="https://github.com/freedv/rade_c">rade_c</a> (BSD-2-Clause) baust du einmal selbst. Ohne sie ändert sich nichts, der Modus wird dann einfach nicht angeboten.</p>
+<p><strong>Voraussetzung:</strong> Raspberry Pi 4 oder neuer (ein Pi 3 wurde nicht getestet und ist vermutlich zu langsam). Auch für FreeDV allgemein dürfte ein Pi 4 die bessere Wahl sein. Der Bau braucht Internet (er lädt die Opus-Bibliothek) und dauert eine Weile.</p>
+<pre><code class="language-bash">sudo apt install git cmake build-essential autoconf automake libtool
+cd ~
+git clone https://github.com/freedv/rade_c
+cd rade_c &amp;&amp; git checkout 9d7a950
+mkdir build &amp;&amp; cd build
+cmake -DCMAKE_BUILD_TYPE=Release ..
+make -j2
+</code></pre>
+<p>(<code>9d7a950</code> ist der getestete Stand. Neuere Versionen von rade_c können die Programmnamen ändern.)</p>
+<p>Danach die AE5900 Remote neu starten, im FreeDV-Tab <strong>RADE V1</strong> wählen, <strong>Save</strong> und <strong>Start</strong> drücken. Beide Stationen brauchen RADE V1.</p>
+<ul>
+<li>Gesucht wird in <code>~/rade_c/build/src</code> und in <code>rade_c/build/src</code> im Programmordner. Anderer Ort (oder Server läuft unter einem anderen Benutzer): <code>"rade_path": "/voller/pfad/zu/rade_c/build/src"</code> in der <code>config.json</code>.</li>
+<li>Test ohne Funkgerät mit einer WAV-Datei (16 kHz, mono, 16 Bit): <code>arecord -r 16000 -c 1 -f S16_LE -d 30 ~/test.wav</code>, dann im Programmordner <code>python3 ae_rade.py ~/test.wav</code> und <code>aplay rade_test_out.wav</code>.</li>
+<li>Verzögerung: etwa 2 Sekunden vom Sprechen bis zum Hören (gemessen mit zwei Pi 4).</li>
+<li>Nach dem Loslassen der PTT sendet RADE zuerst ein Ende-Signal, die PTT fällt deshalb etwas später (etwa 0,5 bis 1,5 s).</li>
+<li>Schnauben oder ein Bart am Mikrofon können als kurze stimmenähnliche Laute ankommen: Der Codec macht aus allem „Sprache“.</li>
+<li>„Silence when there is no signal“ und die CPU-Anzeige gelten nicht für RADE V1.</li>
+<li>Unterstützt wird nur V1. RADE V2 wird vom FreeDV-Projekt noch entwickelt.</li>
+</ul>
 <h2 id="wspr">WSPR</h2>
 <blockquote>
 <p><strong>WSPR ist standardmäßig ausgeblendet.</strong> WSPR ist für lizenzierte Funkamateure gedacht (Standard-Rufzeichen, feste Leistungsstufen). Um den Tab anzuzeigen, setze <code>"digi_wspr_enable": true</code> in der <code>config.json</code> und lade die Seite neu.</p>

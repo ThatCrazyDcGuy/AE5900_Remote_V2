@@ -258,9 +258,11 @@ The installer has a few options, see <code>bash install.sh --help</code>:</p>
 <li>There's always something missing. What isn't there, will come later.</li>
 </ol>
 <h3 id="version-info-changelog">Version Info &amp; Changelog</h3>
-<p>Current version: <strong>V-211226 OPT</strong>. Always update using <code>git pull</code>.</p>
+<p>Current version: <strong>V-251226 RDF</strong>. Always update using <code>git pull</code>.</p>
 <ol>
-<li>New: key feedback (vibration) on touch devices, switchable per device in Setup &amp; Sync (off / short / strong; Android). A running digimode is marked with a green frame and dot on its tab and a green "● DIGIMODES" button.</li>
+<li>New (optional): FreeDV mode <strong>RADE V1</strong> (neural digital voice). It needs <a href="https://github.com/freedv/rade_c">rade_c</a>, built by yourself, and a Raspberry Pi 4 or newer: <a href="digimodes-intern.html#rade-v1-optional">build instructions</a>.</li>
+<li>Change: waiting transmit audio is discarded after every PTT release, so that no delay builds up.</li>
+<li>Also new since V-211226 OPT: key feedback (vibration) on touch devices, switchable per device in Setup &amp; Sync (off / short / strong; Android). A running digimode is marked with a green frame and dot on its tab and a green "● DIGIMODES" button.</li>
 <li>Fix: the Start/Stop keys of the digimode tabs no longer flicker, and the browser password manager no longer offers saved logins in the digimode text fields. New: a website with the manual and all documents.</li>
 <li>Also new since V-141226 DFV: FreeDV (digital voice) as a built-in digimode (700D, 700E, 700C, 1600, 800XA; needs the library <code>libcodec2</code>), and the digimode displays no longer jump when something is received.</li>
 <li>Also new since V-131226 CLU: PSK31 tab, the Logbook (ADIF/CSV export), WSPR hidden behind a config switch, FT8 hash call signs in plain text.</li>

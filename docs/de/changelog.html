@@ -16,7 +16,15 @@
 <p>English: <a href="../en/changelog.html">CHANGELOG.md</a> · Zurück zur <a href="readme.html">README_DE</a></p>
 <p>Aktualisieren immer mit <code>git pull</code>, danach das Programm neu starten.</p>
 <p>Hinweis: Einige Versionsbezeichnungen in älteren Einträgen wurden korrigiert (der Datumsteil ist TTMMJJ).</p>
-<h3 id="v-211226-opt-aktuell">V-211226 OPT (aktuell)</h3>
+<h3 id="v-251226-rdf-aktuell">V-251226 RDF (aktuell)</h3>
+<p>RADE V1 in FreeDV und weniger Verzögerung im Sendeweg.</p>
+<ol>
+<li>Neu (optional): FreeDV-Modus <strong>RADE V1</strong>, der neuronale Sprachmodus des FreeDV-Projekts (neue Datei <code>ae_rade.py</code>). Er braucht die selbst gebauten Programme von <a href="https://github.com/freedv/rade_c">rade_c</a> und einen <strong>Raspberry Pi 4 oder neuer</strong>: siehe <a href="digimodes-intern.html#rade-v1-optional">DIGIMODES_INTERN_DE.md</a>. Ohne rade_c ändert sich nichts.</li>
+<li>Neu (RADE): Beim Loslassen der PTT wird zuerst das Ende-Signal gesendet, die PTT fällt deshalb etwa 0,5 bis 1,5 s später. PTT-Timeout und Not-Abschaltung schalten weiterhin sofort ab.</li>
+<li>Änderung: Noch wartendes Sende-Audio wird nach jedem Loslassen der PTT und beim Start und Stopp von FreeDV verworfen, damit sich keine Verzögerung aufbaut.</li>
+</ol>
+<p>Getestet auf zwei Anlagen des Autors (Raspberry Pi 4, im Keller, auch mit schwachem Signal): etwa 2 s Verzögerung. Noch nicht über eine echte HF-Strecke getestet und nicht auf einem Pi 3.</p>
+<h3 id="v-211226-opt">V-211226 OPT</h3>
 <p>Feinschliff: Tastenfeedback, deutlichere Anzeige des laufenden Digimodes, zwei Korrekturen und eine Webseite.</p>
 <ol>
 <li>Neu (Tastenfeedback): Setup &amp; Sync → „Key feedback on this device“ mit <strong>off / short / strong</strong>. Das Handy vibriert kurz, wenn eine Taste gedrückt wird (15 ms oder 40 ms). Die Einstellung wird pro Gerät und Browser gespeichert, ist standardmäßig aus und reagiert nur auf Touch (nicht auf die Maus). Sie funktioniert unter Android (Chrome, Firefox); Apple-Browser (iPhone/iPad) erlauben Webseiten keine Vibration, die Einstellung weist dort darauf hin.</li>
