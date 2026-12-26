@@ -1289,8 +1289,20 @@ radio = RadioInterface()
 radio.mw_step_active = False  # NEU: "Kanal-Blaetterer" (Longpress MW)
 LAST_BROWSER_HEARTBEAT = time.time()
 
+def roger_beep_allowed():
+    """Kein Rogerbeep bei Digimodes: er liefe analog am FreeDV-Encoder vorbei bzw. hinter eine JS8-Aussendung."""
+    for running in ("freedv_running", "js8_running"):
+        fn = globals().get(running)
+        try:
+            if fn and fn():
+                return False
+        except Exception:
+            pass
+    return radio.config.get("roger_beep_enabled", True)
+
 def play_roger_beep():
     try:
+        if not roger_beep_allowed(): return
         chosen_beep = radio.config.get("current_beep", "None")
         if chosen_beep == "None": return
         beep_path = os.path.join(SCRIPT_DIR, "beeps", chosen_beep)
@@ -3059,7 +3071,7 @@ def api_cmd(cmd):
                     rade_tail()
                     print("PTT-RELEASE: Sende Rogerbeep aktiv ueber den Aether...")
                     chosen_beep = radio.config.get("current_beep", "None")
-                    if chosen_beep != "None" and radio.config.get("roger_beep_enabled", True):
+                    if chosen_beep != "None" and roger_beep_allowed():
                         beep_path = os.path.join(SCRIPT_DIR, "beeps", chosen_beep)
                         if os.path.exists(beep_path):
                             env = os.environ.copy()
@@ -3558,7 +3570,7 @@ def api_cmd(cmd):
                     
                     # --- ROGERBEEP ANKOPPELN ---
                     chosen_beep = radio.config.get("current_beep", "None")
-                    if chosen_beep != "None" and radio.config.get("roger_beep_enabled", True):
+                    if chosen_beep != "None" and roger_beep_allowed():
                         beep_path = os.path.join(SCRIPT_DIR, "beeps", chosen_beep)
                         if os.path.exists(beep_path):
                             subprocess.run(["paplay", "--latency-msec=1", beep_path], env=env, check=False)
@@ -3718,7 +3730,7 @@ def api_cmd(cmd):
                     
                     # --- ROGERBEEP ANKOPPELN ---
                     chosen_beep = radio.config.get("current_beep", "None")
-                    if chosen_beep != "None" and radio.config.get("roger_beep_enabled", True):
+                    if chosen_beep != "None" and roger_beep_allowed():
                         beep_path = os.path.join(SCRIPT_DIR, "beeps", chosen_beep)
                         if os.path.exists(beep_path):
                             subprocess.run(["paplay", "--latency-msec=1", beep_path], env=env, check=False)
@@ -7055,7 +7067,7 @@ def _svox_do_release():
     try:
         rade_tail()
         chosen_beep = radio.config.get("current_beep", "None")
-        if chosen_beep != "None" and radio.config.get("roger_beep_enabled", True):
+        if chosen_beep != "None" and roger_beep_allowed():
             beep_path = os.path.join(SCRIPT_DIR, "beeps", chosen_beep)
             if os.path.exists(beep_path):
                 env = os.environ.copy()
