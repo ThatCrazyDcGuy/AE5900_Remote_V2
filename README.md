@@ -6,6 +6,8 @@ Wechsle Sprache zu DE: [🇩🇪 Deutsch](https://github.com/ThatCrazyDcGuy/AE59
 
 A LAN/Web Remote Rig Control System for the Albrecht AE-5900 radio, simulating the AMM-500 microphone. This allows the AE5900 to be operated via a web browser in a webinterface.
 
+Built-in digital voice: **FreeDV including RADE V1 and RADE V2** (optional, Raspberry Pi 4 or newer), see [how to set it up](DIGIMODES_INTERN.md#rade-optional).
+
 ### The Foreword:
 
 **WARNING!!!** There is a risk that using this equipment may be illegal, depending on the laws of your country.
@@ -263,25 +265,27 @@ Check out OpenwebrxPlus: https://luarvique.github.io/ppa/ RTL-SDR Blog v4: https
 
 ### Version Info & Changelog
 
-Current version: **V-251226 RDF**. Always update using `git pull`.
+Current version: **V-271226 RV2**. Always update using `git pull`.
 
-1. New (optional): FreeDV mode **RADE V1** (neural digital voice). It needs [rade_c](https://github.com/freedv/rade_c), built by yourself, and a Raspberry Pi 4 or newer: [build instructions](DIGIMODES_INTERN.md#rade-v1-optional).
-2. Change: waiting transmit audio is discarded after every PTT release, so that no delay builds up.
-3. Also new since V-211226 OPT: key feedback (vibration) on touch devices, switchable per device in Setup & Sync (off / short / strong; Android). A running digimode is marked with a green frame and dot on its tab and a green "● DIGIMODES" button.
-4. Fix: the Start/Stop keys of the digimode tabs no longer flicker, and the browser password manager no longer offers saved logins in the digimode text fields. New: a website with the manual and all documents.
-5. Also new since V-141226 DFV: FreeDV (digital voice) as a built-in digimode (700D, 700E, 700C, 1600, 800XA; needs the library `libcodec2`), and the digimode displays no longer jump when something is received.
-6. Also new since V-131226 CLU: PSK31 tab, the Logbook (ADIF/CSV export), WSPR hidden behind a config switch, FT8 hash call signs in plain text.
-7. New: the VFO key in Setup & Sync (switches radio and web interface between channel mode and VFO, forces channel 01 or 27.555 MHz), the P4 key assignment through the radio menu, VFO step and display check with the camera ("Display read allowed"), clickable channel numbers in the RF waterfall and all 11 m channels in VFO. Changed for safety: the P1-P4 keys are no longer offered in the web interface. See the section "Camera: reading the radio display".
-8. New: VFO wheel instead of S-SCAN/MW in the VFO band (swipe or mouse wheel; one notch = "VFO freq. step"; fast turning sends the finished frequency). Also in VFO: 3-6 typed digits are filled with zeros (27555 gives 27.555 MHz). See the section "VFO mode". The "VFO freq. step" and the step on the radio must be the same.
-9. New: RF waterfall "around the channel" up to 400 kHz (about 40 channels).
-10. Fix: the PTT key no longer lights up orange when released (orange = software VOX transmits). Calmer look while keys are processed, and no more flickering of the "WebAudio rate" list on Android.
-11. Also new since V-201126 CTL: remote control of the radio menu (BACK, UP, DOWN, ENTER, MENU) under the camera picture and on `/cam`. MENU is held for 2 seconds; while the menu is open the normal keys are locked, and the program shows how many BACK presses close the menu. Do not press BACK more often than shown (in the closed menu it operates the EMG key of the radio).
-12. Also since V-201126 CTL: modulation quick row FM / AM / USB / LSB as 4th key row (respects Skip PA / Skip CW). Tested without FW 1.12; feedback with FW 1.12 is welcome.
-13. Also new since V-181126 CID: Security: the PTT kill switch now watches the device that is transmitting. If the device that holds PTT in the web interface disappears, TX is cut after 30 seconds, even if other browsers or phones stay connected (for example a forgotten computer at home). The web interface can be open on several devices at the same time.
-14. Also since V-181126 CID: fix: keypad channel entry. After a mistaken first digit ("0-" on the display) the first press of a device key (channel up/down, mode, A/SQ, ASQ, LOCK, MUTE, P1-P4, PTT) now only ends the input, on the radio and in the web interface alike; the next press acts on both. Before, the web interface and the radio ended up one step apart.
-15. Also since V-181126 CID: "Status correction override": the checkbox "VOX - Reverse status" is gone (the VOX is software now).
-16. Also new since V-111126 ADR: the VOX is now a software function (V-151126 VOX, Setup & Sync -> Radio & keys -> "VOX (software)"). The VOX of the radio itself is not used any more. After the update the VOX starts switched off; if it was on before, check in the AE-5900 menu that the VOX of the radio is off.
-17. Also new since V-111126 ADR (V-141126 TRS): the optional T/R switch that grounds an SDR on the same antenna while transmitting, see [TRSWITCH.md](TRSWITCH.md).
+1. New (optional): **FreeDV RADE V2** digital voice on the Albrecht AE-5900, next to RADE V1. Needs `rade_c` v2.0.0: [instructions](DIGIMODES_INTERN.md#rade-optional).
+2. Fix: no roger beep while FreeDV or JS8 is running.
+3. Also new since V-251226 RDF: FreeDV mode **RADE V1** (neural digital voice). It needs [rade_c](https://github.com/freedv/rade_c), built by yourself, and a Raspberry Pi 4 or newer: [build instructions](DIGIMODES_INTERN.md#rade-optional).
+4. Change: waiting transmit audio is discarded after every PTT release, so that no delay builds up.
+5. Also new since V-211226 OPT: key feedback (vibration) on touch devices, switchable per device in Setup & Sync (off / short / strong; Android). A running digimode is marked with a green frame and dot on its tab and a green "● DIGIMODES" button.
+6. Fix: the Start/Stop keys of the digimode tabs no longer flicker, and the browser password manager no longer offers saved logins in the digimode text fields. New: a website with the manual and all documents.
+7. Also new since V-141226 DFV: FreeDV (digital voice) as a built-in digimode (700D, 700E, 700C, 1600, 800XA; needs the library `libcodec2`), and the digimode displays no longer jump when something is received.
+8. Also new since V-131226 CLU: PSK31 tab, the Logbook (ADIF/CSV export), WSPR hidden behind a config switch, FT8 hash call signs in plain text.
+9. New: the VFO key in Setup & Sync (switches radio and web interface between channel mode and VFO, forces channel 01 or 27.555 MHz), the P4 key assignment through the radio menu, VFO step and display check with the camera ("Display read allowed"), clickable channel numbers in the RF waterfall and all 11 m channels in VFO. Changed for safety: the P1-P4 keys are no longer offered in the web interface. See the section "Camera: reading the radio display".
+10. New: VFO wheel instead of S-SCAN/MW in the VFO band (swipe or mouse wheel; one notch = "VFO freq. step"; fast turning sends the finished frequency). Also in VFO: 3-6 typed digits are filled with zeros (27555 gives 27.555 MHz). See the section "VFO mode". The "VFO freq. step" and the step on the radio must be the same.
+11. New: RF waterfall "around the channel" up to 400 kHz (about 40 channels).
+12. Fix: the PTT key no longer lights up orange when released (orange = software VOX transmits). Calmer look while keys are processed, and no more flickering of the "WebAudio rate" list on Android.
+13. Also new since V-201126 CTL: remote control of the radio menu (BACK, UP, DOWN, ENTER, MENU) under the camera picture and on `/cam`. MENU is held for 2 seconds; while the menu is open the normal keys are locked, and the program shows how many BACK presses close the menu. Do not press BACK more often than shown (in the closed menu it operates the EMG key of the radio).
+14. Also since V-201126 CTL: modulation quick row FM / AM / USB / LSB as 4th key row (respects Skip PA / Skip CW). Tested without FW 1.12; feedback with FW 1.12 is welcome.
+15. Also new since V-181126 CID: Security: the PTT kill switch now watches the device that is transmitting. If the device that holds PTT in the web interface disappears, TX is cut after 30 seconds, even if other browsers or phones stay connected (for example a forgotten computer at home). The web interface can be open on several devices at the same time.
+16. Also since V-181126 CID: fix: keypad channel entry. After a mistaken first digit ("0-" on the display) the first press of a device key (channel up/down, mode, A/SQ, ASQ, LOCK, MUTE, P1-P4, PTT) now only ends the input, on the radio and in the web interface alike; the next press acts on both. Before, the web interface and the radio ended up one step apart.
+17. Also since V-181126 CID: "Status correction override": the checkbox "VOX - Reverse status" is gone (the VOX is software now).
+18. Also new since V-111126 ADR: the VOX is now a software function (V-151126 VOX, Setup & Sync -> Radio & keys -> "VOX (software)"). The VOX of the radio itself is not used any more. After the update the VOX starts switched off; if it was on before, check in the AE-5900 menu that the VOX of the radio is off.
+19. Also new since V-111126 ADR (V-141126 TRS): the optional T/R switch that grounds an SDR on the same antenna while transmitting, see [TRSWITCH.md](TRSWITCH.md).
 
 The complete history is in the [CHANGELOG](CHANGELOG.md).
 

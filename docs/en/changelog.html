@@ -16,10 +16,16 @@
 <p>Deutsch: <a href="../de/changelog.html">CHANGELOG_DE.md</a> · Back to the <a href="readme.html">README</a></p>
 <p>Always update with <code>git pull</code>, then restart the program.</p>
 <p>Note: some version labels in older entries were corrected (the date part is DDMMYY).</p>
-<h3 id="v-251226-rdf-current">V-251226 RDF (current)</h3>
+<h3 id="v-271226-rv2-current">V-271226 RV2 (current)</h3>
+<p>RADE V2, and no roger beep with digimodes.</p>
+<ol>
+<li>New (optional): FreeDV mode <strong>RADE V2</strong> on the Albrecht AE-5900, next to RADE V1. It is narrower (about 820 Hz) and, according to the FreeDV project, copies about 2 dB weaker signals. It needs <code>rade_c</code> v2.0.0 or newer: see <a href="digimodes-intern.html#rade-optional">DIGIMODES_INTERN.md</a>. V1 and V2 do not understand each other.</li>
+<li>Fix: no roger beep while FreeDV or JS8 is running (it went out past the FreeDV encoder).</li>
+</ol>
+<h3 id="v-251226-rdf">V-251226 RDF</h3>
 <p>RADE V1 in FreeDV, and less delay in the transmit path.</p>
 <ol>
-<li>New (optional): FreeDV mode <strong>RADE V1</strong>, the neural voice mode of the FreeDV project (new file <code>ae_rade.py</code>). It needs the programs of <a href="https://github.com/freedv/rade_c">rade_c</a>, which you build yourself, and a <strong>Raspberry Pi 4 or newer</strong>: see <a href="digimodes-intern.html#rade-v1-optional">DIGIMODES_INTERN.md</a>. Without rade_c nothing changes.</li>
+<li>New (optional): FreeDV mode <strong>RADE V1</strong>, the neural voice mode of the FreeDV project (new file <code>ae_rade.py</code>). It needs the programs of <a href="https://github.com/freedv/rade_c">rade_c</a>, which you build yourself, and a <strong>Raspberry Pi 4 or newer</strong>: see <a href="digimodes-intern.html#rade-optional">DIGIMODES_INTERN.md</a>. Without rade_c nothing changes.</li>
 <li>New (RADE): when PTT is released, the end-of-over signal is sent first, so PTT drops about 0.5 to 1.5 s later. A PTT timeout or emergency cut-off still switches off at once.</li>
 <li>Change: audio still waiting to be sent is discarded after every PTT release and when FreeDV starts or stops, so that no delay builds up.</li>
 </ol>

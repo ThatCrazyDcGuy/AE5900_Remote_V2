@@ -16,6 +16,7 @@
 <p>Wechsle Sprache zu DE: <a href="../de/readme.html">🇩🇪 Deutsch</a> · Website: <a href="https://thatcrazydcguy.github.io/AE5900_Remote_V2/">thatcrazydcguy.github.io/AE5900_Remote_V2</a></p>
 <h2 id="english-version-of-readme">ENGLISH VERSION OF README</h2>
 <p>A LAN/Web Remote Rig Control System for the Albrecht AE-5900 radio, simulating the AMM-500 microphone. This allows the AE5900 to be operated via a web browser in a webinterface.</p>
+<p>Built-in digital voice: <strong>FreeDV including RADE V1 and RADE V2</strong> (optional, Raspberry Pi 4 or newer), see <a href="digimodes-intern.html#rade-optional">how to set it up</a>.</p>
 <h3 id="the-foreword">The Foreword:</h3>
 <p><strong>WARNING!!!</strong> There is a risk that using this equipment may be illegal, depending on the laws of your country.
 Consider this with your conscience. I'm not your mother! But anyway, here are some details:</p>
@@ -258,9 +259,11 @@ The installer has a few options, see <code>bash install.sh --help</code>:</p>
 <li>There's always something missing. What isn't there, will come later.</li>
 </ol>
 <h3 id="version-info-changelog">Version Info &amp; Changelog</h3>
-<p>Current version: <strong>V-251226 RDF</strong>. Always update using <code>git pull</code>.</p>
+<p>Current version: <strong>V-271226 RV2</strong>. Always update using <code>git pull</code>.</p>
 <ol>
-<li>New (optional): FreeDV mode <strong>RADE V1</strong> (neural digital voice). It needs <a href="https://github.com/freedv/rade_c">rade_c</a>, built by yourself, and a Raspberry Pi 4 or newer: <a href="digimodes-intern.html#rade-v1-optional">build instructions</a>.</li>
+<li>New (optional): <strong>FreeDV RADE V2</strong> digital voice on the Albrecht AE-5900, next to RADE V1. Needs <code>rade_c</code> v2.0.0: <a href="digimodes-intern.html#rade-optional">instructions</a>.</li>
+<li>Fix: no roger beep while FreeDV or JS8 is running.</li>
+<li>Also new since V-251226 RDF: FreeDV mode <strong>RADE V1</strong> (neural digital voice). It needs <a href="https://github.com/freedv/rade_c">rade_c</a>, built by yourself, and a Raspberry Pi 4 or newer: <a href="digimodes-intern.html#rade-optional">build instructions</a>.</li>
 <li>Change: waiting transmit audio is discarded after every PTT release, so that no delay builds up.</li>
 <li>Also new since V-211226 OPT: key feedback (vibration) on touch devices, switchable per device in Setup &amp; Sync (off / short / strong; Android). A running digimode is marked with a green frame and dot on its tab and a green "● DIGIMODES" button.</li>
 <li>Fix: the Start/Stop keys of the digimode tabs no longer flicker, and the browser password manager no longer offers saved logins in the digimode text fields. New: a website with the manual and all documents.</li>

@@ -2255,7 +2255,7 @@ if (authLocked) {
             socket.on('connect', () => {
                 console.log("Socket.IO verbunden via: " + socket.io.engine.transport.name);
                 const vInd = document.getElementById('versionIndicator');
-                if (vInd) vInd.textContent = "V-251226 RDF";
+                if (vInd) vInd.textContent = "V-271226 RV2";
                 wfJoined = false; if (typeof wfSync === 'function') wfSync();   // nach (Neu-)Verbindung wieder anmelden
             });
 
@@ -3622,15 +3622,15 @@ if (authLocked) {
             if (!d.available) { st.textContent = 'FreeDV module missing'; return; }
             if (!freedvInit) {
                 const sel = document.getElementById('freedvMode');
-                if (d.rade && !sel.querySelector('option[value="RADEV1"]')) sel.add(new Option('RADE V1', 'RADEV1'));
+                (d.rade_modes || []).forEach(m => { if (!sel.querySelector('option[value="' + m + '"]')) sel.add(new Option(m.replace('RADEV', 'RADE V'), m)); });
                 document.getElementById('freedvMode').value = d.mode; document.getElementById('freedvLevel').value = d.level;
                 document.getElementById('freedvLevelV').textContent = d.level + ' %'; document.getElementById('freedvSq').checked = !!d.squelch; freedvInit = true;
             }
-            st.textContent = d.running ? ('FreeDV ' + (d.mode === 'RADEV1' ? 'RADE V1' : d.mode) + ': ' + (d.ptt ? 'sending' : (d.tx_recent ? 'active' : (d.sync ? 'in sync' : 'listening')))) : 'FreeDV: stopped';
+            st.textContent = d.running ? ('FreeDV ' + String(d.mode).replace('RADEV', 'RADE V') + ': ' + (d.ptt ? 'sending' : (d.tx_recent ? 'active' : (d.sync ? 'in sync' : 'listening')))) : 'FreeDV: stopped';
             const hints = [];
             if (d.running && !d.mic_ready) hints.push('Microphone not started yet.');
             if (d.running && !d.webaudio) hints.push('Audio output ("Listen") is switched off in the settings.');
-            document.getElementById('freedvInfo').textContent = 'Signal quality: ' + (d.running && d.sync ? d.snr + ' dB' : '-') + ' | CPU: ' + (d.running && d.mode !== 'RADEV1' ? d.cpu_tx + ' / ' + d.cpu_rx + ' %' : '-');
+            document.getElementById('freedvInfo').textContent = 'Signal quality: ' + (d.running && d.sync ? d.snr + ' dB' : '-') + ' | CPU: ' + (d.running && !String(d.mode).startsWith('RADE') ? d.cpu_tx + ' / ' + d.cpu_rx + ' %' : '-');
             document.getElementById('freedvHint').textContent = hints.join(' ');
         }).catch(() => {});
     }

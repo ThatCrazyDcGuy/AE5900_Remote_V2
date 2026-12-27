@@ -160,27 +160,48 @@ Lässt sich eine Nachricht nicht genau wie getippt kodieren, sendet die App sie 
 <p><strong>Regeln:</strong> Bitte prüfe die aktuellen Regeln deines Landes. Oft sind nur wenige Kanäle für Digimodes vorgesehen. Auf jedem anderen Kanal zuerst fragen, ob die Frequenz frei ist, dein Rufzeichen nennen und den folgenden Test ankündigen.</p>
 </blockquote>
 <p>Einstellungen in der <code>config.json</code>: <code>freedv_mode</code>, <code>freedv_level</code>, <code>freedv_squelch</code>.</p>
-<h3 id="rade-v1-optional">RADE V1 (optional)</h3>
-<p><strong>RADE V1</strong> (Radio Autoencoder) ist der neuronale Sprachmodus des FreeDV-Projekts. In den Tests des Autors war die Sprache für einen HF-Digivoice-Modus ausgesprochen deutlich. RADE steckt <strong>nicht</strong> in <code>libcodec2</code>: Die Programme von <a href="https://github.com/freedv/rade_c">rade_c</a> (BSD-2-Clause) baust du einmal selbst. Ohne sie ändert sich nichts, der Modus wird dann einfach nicht angeboten.</p>
+<h3 id="rade-optional">RADE (optional)</h3>
+<p><strong>RADE</strong> (Radio Autoencoder) ist der neuronale Sprachmodus des FreeDV-Projekts, hier als <strong>RADE V1</strong> und <strong>RADE V2</strong>. RADE steckt <strong>nicht</strong> in <code>libcodec2</code>: Die Programme von <a href="https://github.com/freedv/rade_c">rade_c</a> (BSD-2-Clause) baust du einmal selbst. Ohne sie ändert sich nichts, die Modi werden dann einfach nicht angeboten.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>RADE V1</th>
+<th>RADE V2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Signalbreite</td>
+<td>etwa 1,5 kHz</td>
+<td>etwa 820 Hz</td>
+</tr>
+<tr>
+<td>Schwache Signale</td>
+<td>gut</td>
+<td>etwa 2 dB besser</td>
+</tr>
+</tbody>
+</table>
+<p>Die Angaben zu V2 stammen vom FreeDV-Projekt (<a href="https://freedv.org/rade-v2-release/">Ankündigung</a>). <strong>V1 und V2 verstehen sich nicht</strong>: Beide Stationen müssen dasselbe wählen.</p>
 <p><strong>Voraussetzung:</strong> Raspberry Pi 4 oder neuer (ein Pi 3 wurde nicht getestet und ist vermutlich zu langsam). Auch für FreeDV allgemein dürfte ein Pi 4 die bessere Wahl sein. Der Bau braucht Internet (er lädt die Opus-Bibliothek) und dauert eine Weile.</p>
 <pre><code class="language-bash">sudo apt install git cmake build-essential autoconf automake libtool
 cd ~
 git clone https://github.com/freedv/rade_c
-cd rade_c &amp;&amp; git checkout 9d7a950
+cd rade_c &amp;&amp; git checkout v2.0.0
 mkdir build &amp;&amp; cd build
 cmake -DCMAKE_BUILD_TYPE=Release ..
 make -j2
 </code></pre>
-<p>(<code>9d7a950</code> ist der getestete Stand. Neuere Versionen von rade_c können die Programmnamen ändern.)</p>
-<p>Danach die AE5900 Remote neu starten, im FreeDV-Tab <strong>RADE V1</strong> wählen, <strong>Save</strong> und <strong>Start</strong> drücken. Beide Stationen brauchen RADE V1.</p>
+<p>Für <code>v2.0.0</code> ist die App gemacht. <strong>rade_c schon früher gebaut?</strong> Prüfen mit <code>~/rade_c/build/src/rade_tx_iq --help</code>: Steht dort <code>--v2</code>, ist nichts zu tun. Sonst: <code>cd ~/rade_c &amp;&amp; git fetch --tags &amp;&amp; git checkout v2.0.0 &amp;&amp; cmake -S . -B build &amp;&amp; cmake --build build -j2</code>.</p>
+<p>Danach die AE5900 Remote neu starten, im FreeDV-Tab <strong>RADE V1</strong> oder <strong>RADE V2</strong> wählen, <strong>Save</strong> und <strong>Start</strong> drücken.</p>
 <ul>
 <li>Gesucht wird in <code>~/rade_c/build/src</code> und in <code>rade_c/build/src</code> im Programmordner. Anderer Ort (oder Server läuft unter einem anderen Benutzer): <code>"rade_path": "/voller/pfad/zu/rade_c/build/src"</code> in der <code>config.json</code>.</li>
-<li>Test ohne Funkgerät mit einer WAV-Datei (16 kHz, mono, 16 Bit): <code>arecord -r 16000 -c 1 -f S16_LE -d 30 ~/test.wav</code>, dann im Programmordner <code>python3 ae_rade.py ~/test.wav</code> und <code>aplay rade_test_out.wav</code>.</li>
-<li>Verzögerung: etwa 2 Sekunden vom Sprechen bis zum Hören (gemessen mit zwei Pi 4).</li>
-<li>Nach dem Loslassen der PTT sendet RADE zuerst ein Ende-Signal, die PTT fällt deshalb etwas später (etwa 0,5 bis 1,5 s).</li>
+<li>Test ohne Funkgerät mit einer WAV-Datei (16 kHz, mono, 16 Bit): <code>arecord -r 16000 -c 1 -f S16_LE -d 30 ~/test.wav</code>, dann im Programmordner <code>python3 ae_rade.py ~/test.wav</code> (für V2: <code>python3 ae_rade.py ~/test.wav v2</code>) und <code>aplay rade_test_out.wav</code>.</li>
+<li>Verzögerung mit V1: etwa 2 Sekunden vom Sprechen bis zum Hören (gemessen mit zwei Pi 4).</li>
+<li>Nach dem Loslassen der PTT sendet RADE zuerst ein Ende-Signal, die PTT fällt deshalb etwas später (bis etwa 1,5 s).</li>
 <li>Schnauben oder ein Bart am Mikrofon können als kurze stimmenähnliche Laute ankommen: Der Codec macht aus allem „Sprache“.</li>
-<li>„Silence when there is no signal“ und die CPU-Anzeige gelten nicht für RADE V1.</li>
-<li>Unterstützt wird nur V1. RADE V2 wird vom FreeDV-Projekt noch entwickelt.</li>
+<li>„Silence when there is no signal“ und die CPU-Anzeige gelten nicht für RADE.</li>
 </ul>
 <h2 id="wspr">WSPR</h2>
 <blockquote>

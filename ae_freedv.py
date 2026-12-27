@@ -1,4 +1,4 @@
-"""FreeDV (Digital Voice) fuer AE-5900 Remote. RADE V1 optional ueber ae_rade.py.
+"""FreeDV (Digital Voice) fuer AE-5900 Remote. RADE V1/V2 optional ueber ae_rade.py.
 
 Nutzt die FreeDV-Schnittstelle der Systembibliothek libcodec2 direkt per ctypes (kein Compiler, keine Entwicklungsdateien,
 keine Kommandozeilenprogramme noetig). Die Modus-Nummern wurden nicht aus einer Header-Datei uebernommen, sondern an
@@ -27,6 +27,8 @@ class FreedvError(RuntimeError):
 
 
 RADE = "RADEV1"
+RADE2 = "RADEV2"
+RADES = {RADE: 1, RADE2: 2}                        # Modus -> RADE-Version
 
 
 def rade_dir(path=""):
@@ -34,8 +36,11 @@ def rade_dir(path=""):
 
 
 def modes(path=""):
-    """Angebotene Modi; RADE nur, wenn ae_rade.py und die rade_c-Programme vorhanden sind."""
-    return VOICE_MODES + ((RADE,) if rade_dir(path) else ())
+    """Angebotene Modi; RADE nur mit ae_rade.py und den rade_c-Programmen, V2 nur wenn diese --v2 kennen."""
+    d = rade_dir(path)
+    if not d:
+        return VOICE_MODES
+    return VOICE_MODES + (RADE,) + ((RADE2,) if ae_rade.has_v2(d) else ())
 
 
 _lib = None
@@ -250,14 +255,14 @@ class FreedvEngine:
     def start(self):
         self.stop()
         self.mode = self.cfg_mode()
-        if self.mode == RADE:
+        if self.mode in RADES:
             try:
-                self.rade = ae_rade.Rade(rade_dir(str(self.get("rade_path", ""))), Resampler)
+                self.rade = ae_rade.Rade(rade_dir(str(self.get("rade_path", ""))), Resampler, RADES[self.mode])
             except OSError as e:
                 raise FreedvError("RADE could not be started: %s" % e)
             self.rx_sync, self.rx_snr, self.rx_frames, self.sq_open = False, 0.0, 0, False
             self.running = True
-            self.note = "Running (RADE V1)."
+            self.note = "Running (RADE V%d)." % RADES[self.mode]
             return
         self.tx, self.rx = Freedv(self.mode), Freedv(self.mode)
         self._rs = {}

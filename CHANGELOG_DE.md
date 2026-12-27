@@ -6,11 +6,18 @@ Aktualisieren immer mit `git pull`, danach das Programm neu starten.
 
 Hinweis: Einige Versionsbezeichnungen in älteren Einträgen wurden korrigiert (der Datumsteil ist TTMMJJ).
 
-### V-251226 RDF (aktuell)
+### V-271226 RV2 (aktuell)
+
+RADE V2, und kein Rogerbeep bei Digimodes.
+
+1. Neu (optional): FreeDV-Modus **RADE V2** auf dem Albrecht AE-5900, zusätzlich zu RADE V1. Er ist schmaler (etwa 820 Hz) und empfängt laut FreeDV-Projekt etwa 2 dB schwächere Signale. Er braucht `rade_c` v2.0.0 oder neuer: siehe [DIGIMODES_INTERN_DE.md](DIGIMODES_INTERN_DE.md#rade-optional). V1 und V2 verstehen sich nicht.
+2. Korrektur: Kein Rogerbeep, solange FreeDV oder JS8 läuft (er ging am FreeDV-Encoder vorbei hinaus).
+
+### V-251226 RDF
 
 RADE V1 in FreeDV und weniger Verzögerung im Sendeweg.
 
-1. Neu (optional): FreeDV-Modus **RADE V1**, der neuronale Sprachmodus des FreeDV-Projekts (neue Datei `ae_rade.py`). Er braucht die selbst gebauten Programme von [rade_c](https://github.com/freedv/rade_c) und einen **Raspberry Pi 4 oder neuer**: siehe [DIGIMODES_INTERN_DE.md](DIGIMODES_INTERN_DE.md#rade-v1-optional). Ohne rade_c ändert sich nichts.
+1. Neu (optional): FreeDV-Modus **RADE V1**, der neuronale Sprachmodus des FreeDV-Projekts (neue Datei `ae_rade.py`). Er braucht die selbst gebauten Programme von [rade_c](https://github.com/freedv/rade_c) und einen **Raspberry Pi 4 oder neuer**: siehe [DIGIMODES_INTERN_DE.md](DIGIMODES_INTERN_DE.md#rade-optional). Ohne rade_c ändert sich nichts.
 2. Neu (RADE): Beim Loslassen der PTT wird zuerst das Ende-Signal gesendet, die PTT fällt deshalb etwa 0,5 bis 1,5 s später. PTT-Timeout und Not-Abschaltung schalten weiterhin sofort ab.
 3. Änderung: Noch wartendes Sende-Audio wird nach jedem Loslassen der PTT und beim Start und Stopp von FreeDV verworfen, damit sich keine Verzögerung aufbaut.
 

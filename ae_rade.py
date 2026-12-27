@@ -1,10 +1,12 @@
-"""RADE V1 (FreeDV "Radio Autoencoder") fuer AE-5900 Remote - optional.
+"""RADE V1 und V2 (FreeDV "Radio Autoencoder") fuer AE-5900 Remote - optional.
 
 Nutzt die Programme aus https://github.com/freedv/rade_c (selbst bauen). Fehlen sie, passiert nichts:
 der FreeDV-Tab zeigt dann nur die Modi aus libcodec2.
     Senden:    Sprache 16 kHz -> lpcnet_demo -features -> rade_tx_iq -> IQ 8 kHz (Realteil) -> Funkgeraet
     Empfangen: Audio 8 kHz (als IQ mit Q = 0) -> rade_rx_iq -> lpcnet_demo -fargan-synthesis -> Sprache 16 kHz
 Selbsttest ohne Funkgeraet:  python3 ae_rade.py test.wav   (16 kHz, mono, 16 Bit) -> schreibt rade_test_out.wav
+Mit V2:                      python3 ae_rade.py test.wav v2
+V2 braucht rade_c ab v2.0.0 (Schalter --v2); die beiden Wellenformen verstehen sich nicht.
 """
 import os
 import queue
@@ -27,6 +29,22 @@ def find(extra=""):
         if d and all(os.access(os.path.join(d, n), os.X_OK) for n in NAMES):
             return d
     return None
+
+
+_v2_cache = {}
+
+
+def has_v2(bindir):
+    """Kennen die gebauten Programme RADE V2? Aeltere rade_c-Staende haben den Schalter --v2 nicht."""
+    try:
+        paths = [os.path.join(bindir, n) for n in ("rade_tx_iq", "rade_rx_iq")]
+        key = tuple((p, os.path.getmtime(p)) for p in paths)
+        if key not in _v2_cache:
+            out = [subprocess.run([p, "--help"], stdin=subprocess.DEVNULL, capture_output=True, timeout=5) for p in paths]
+            _v2_cache[key] = all(b"--v2" in r.stdout + r.stderr for r in out)
+        return _v2_cache[key]
+    except (OSError, TypeError, subprocess.TimeoutExpired):
+        return False
 
 
 class _Chain:
@@ -119,7 +137,8 @@ class _Chain:
 
 
 class Rade:
-    def __init__(self, bindir, resampler):
+    def __init__(self, bindir, resampler, version=1):
+        self.version = version
         exe = self.exe = {n: os.path.join(bindir, n) for n in NAMES}
         self._txlock = threading.Lock()             # Mikrofon-Thread und PTT-Loslassen nicht gleichzeitig
         self._mute_until = 0.0
@@ -127,7 +146,9 @@ class Rade:
         self.snr = 0.0
         self._sync_t = 0.0
         self.txc = self._new_tx()
-        self.rxc = _Chain([exe["rade_rx_iq"]], [exe["lpcnet_demo"], "-fargan-synthesis", "-", "-"], self._status_line)
+        # V2 schweigt ohne "-v 2" ueber Sync und SNR
+        rx_cmd = [exe["rade_rx_iq"]] + (["--v2", "-v", "2"] if version == 2 else [])
+        self.rxc = _Chain(rx_cmd, [exe["lpcnet_demo"], "-fargan-synthesis", "-", "-"], self._status_line)
         self._rs = {}
         self._tx_hold = np.zeros(0, dtype=np.int16)
         self._tx_last, self._tx_started = 0.0, False
@@ -135,10 +156,14 @@ class Rade:
         self._rx_play = False
 
     def _new_tx(self):
-        return _Chain([self.exe["lpcnet_demo"], "-features", "-", "-"], [self.exe["rade_tx_iq"]])
+        return _Chain([self.exe["lpcnet_demo"], "-features", "-", "-"], [self.exe["rade_tx_iq"]] + (["--v2"] if self.version == 2 else []))
 
     def _status_line(self, line):                   # rade_rx_iq meldet je Modem-Rahmen Zustand und SNR auf stderr
-        m = re.search(r"state:\s*(\w+).*?SNRdB:\s*(-?[\d.]+)", line)
+        # V1: "... state:  sync ... SNRdB: 5.0"    V2: "  12   3 sync sig: 1 ... snr:  5.0 dB ..."
+        if self.version == 2:
+            m = re.match(r"\s*\d+\s+\d+\s+(idle|sync)\s.*?snr:\s*(-?[\d.]+)", line)
+        else:
+            m = re.search(r"state:\s*(\w+).*?SNRdB:\s*(-?[\d.]+)", line)
         if m and m.group(1) == "sync":
             self.snr, self._sync_t = float(m.group(2)), time.time()
 
@@ -173,7 +198,7 @@ class Rade:
             if time.time() - self._tx_last > 0.5:       # es wurde nichts eingespeist
                 return np.zeros(0, dtype=np.int16)
             old, self.txc = self.txc, self._new_tx()
-            old.write(np.zeros(1920, dtype=np.int16).tobytes())     # angebrochenen Modem-Rahmen mit Stille fuellen
+            old.write(np.zeros(640 if self.version == 2 else 1920, dtype=np.int16).tobytes())     # angebrochenen Modem-Rahmen mit Stille fuellen
             old.finish()
             iq = old.take(np.complex64)
             out, self._tx_hold = self._tx_hold, np.zeros(0, dtype=np.int16)
@@ -237,7 +262,10 @@ if __name__ == "__main__":                          # Selbsttest: Sprache -> RAD
             sys.exit("input must be 16 kHz, mono, 16 bit")
         sp = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
     sp = np.concatenate([sp, np.zeros(32000, dtype=np.int16)])
-    r = Rade(bindir, Resampler)
+    version = 2 if "v2" in sys.argv[2:] else 1
+    if version == 2 and not has_v2(bindir):
+        sys.exit("these rade_c programs do not know --v2: update and rebuild rade_c")
+    r = Rade(bindir, Resampler, version)
     out, synced, t0 = [], 0, time.time()
     for k, i in enumerate(range(0, len(sp) - 319, 320)):          # 20-ms-Stuecke
         modem = r.tx_feed(sp[i:i + 320], 16000, 8000, 50)

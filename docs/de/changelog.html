@@ -16,10 +16,16 @@
 <p>English: <a href="../en/changelog.html">CHANGELOG.md</a> · Zurück zur <a href="readme.html">README_DE</a></p>
 <p>Aktualisieren immer mit <code>git pull</code>, danach das Programm neu starten.</p>
 <p>Hinweis: Einige Versionsbezeichnungen in älteren Einträgen wurden korrigiert (der Datumsteil ist TTMMJJ).</p>
-<h3 id="v-251226-rdf-aktuell">V-251226 RDF (aktuell)</h3>
+<h3 id="v-271226-rv2-aktuell">V-271226 RV2 (aktuell)</h3>
+<p>RADE V2, und kein Rogerbeep bei Digimodes.</p>
+<ol>
+<li>Neu (optional): FreeDV-Modus <strong>RADE V2</strong> auf dem Albrecht AE-5900, zusätzlich zu RADE V1. Er ist schmaler (etwa 820 Hz) und empfängt laut FreeDV-Projekt etwa 2 dB schwächere Signale. Er braucht <code>rade_c</code> v2.0.0 oder neuer: siehe <a href="digimodes-intern.html#rade-optional">DIGIMODES_INTERN_DE.md</a>. V1 und V2 verstehen sich nicht.</li>
+<li>Korrektur: Kein Rogerbeep, solange FreeDV oder JS8 läuft (er ging am FreeDV-Encoder vorbei hinaus).</li>
+</ol>
+<h3 id="v-251226-rdf">V-251226 RDF</h3>
 <p>RADE V1 in FreeDV und weniger Verzögerung im Sendeweg.</p>
 <ol>
-<li>Neu (optional): FreeDV-Modus <strong>RADE V1</strong>, der neuronale Sprachmodus des FreeDV-Projekts (neue Datei <code>ae_rade.py</code>). Er braucht die selbst gebauten Programme von <a href="https://github.com/freedv/rade_c">rade_c</a> und einen <strong>Raspberry Pi 4 oder neuer</strong>: siehe <a href="digimodes-intern.html#rade-v1-optional">DIGIMODES_INTERN_DE.md</a>. Ohne rade_c ändert sich nichts.</li>
+<li>Neu (optional): FreeDV-Modus <strong>RADE V1</strong>, der neuronale Sprachmodus des FreeDV-Projekts (neue Datei <code>ae_rade.py</code>). Er braucht die selbst gebauten Programme von <a href="https://github.com/freedv/rade_c">rade_c</a> und einen <strong>Raspberry Pi 4 oder neuer</strong>: siehe <a href="digimodes-intern.html#rade-optional">DIGIMODES_INTERN_DE.md</a>. Ohne rade_c ändert sich nichts.</li>
 <li>Neu (RADE): Beim Loslassen der PTT wird zuerst das Ende-Signal gesendet, die PTT fällt deshalb etwa 0,5 bis 1,5 s später. PTT-Timeout und Not-Abschaltung schalten weiterhin sofort ab.</li>
 <li>Änderung: Noch wartendes Sende-Audio wird nach jedem Loslassen der PTT und beim Start und Stopp von FreeDV verworfen, damit sich keine Verzögerung aufbaut.</li>
 </ol>

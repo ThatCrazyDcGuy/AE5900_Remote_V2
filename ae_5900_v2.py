@@ -5452,7 +5452,7 @@ def api_freedv_status():
         return jsonify({"available": False})
     st = e.status()
     st["available"] = True
-    st["rade"] = bool(ae_freedv.rade_dir(radio.config.get("rade_path", "")))
+    st["rade_modes"] = [m for m in ae_freedv.modes(radio.config.get("rade_path", "")) if m.startswith("RADE")]
     st["mic_ready"] = mic_tx_stream is not None
     st["webaudio"] = bool(radio.config.get("webaudio_enabled", False))
     st["ptt"] = bool(radio.is_tx)

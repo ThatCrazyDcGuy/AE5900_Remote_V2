@@ -131,9 +131,16 @@ Halbduplex: Senden und Empfangen wechseln sich ab. Nicht enthalten: 2400A/2400B 
 
 Einstellungen in der `config.json`: `freedv_mode`, `freedv_level`, `freedv_squelch`.
 
-### RADE V1 (optional)
+### RADE (optional)
 
-**RADE V1** (Radio Autoencoder) ist der neuronale Sprachmodus des FreeDV-Projekts. In den Tests des Autors war die Sprache für einen HF-Digivoice-Modus ausgesprochen deutlich. RADE steckt **nicht** in `libcodec2`: Die Programme von [rade_c](https://github.com/freedv/rade_c) (BSD-2-Clause) baust du einmal selbst. Ohne sie ändert sich nichts, der Modus wird dann einfach nicht angeboten.
+**RADE** (Radio Autoencoder) ist der neuronale Sprachmodus des FreeDV-Projekts, hier als **RADE V1** und **RADE V2**. RADE steckt **nicht** in `libcodec2`: Die Programme von [rade_c](https://github.com/freedv/rade_c) (BSD-2-Clause) baust du einmal selbst. Ohne sie ändert sich nichts, die Modi werden dann einfach nicht angeboten.
+
+| | RADE V1 | RADE V2 |
+|---|---|---|
+| Signalbreite | etwa 1,5 kHz | etwa 820 Hz |
+| Schwache Signale | gut | etwa 2 dB besser |
+
+Die Angaben zu V2 stammen vom FreeDV-Projekt ([Ankündigung](https://freedv.org/rade-v2-release/)). **V1 und V2 verstehen sich nicht**: Beide Stationen müssen dasselbe wählen.
 
 **Voraussetzung:** Raspberry Pi 4 oder neuer (ein Pi 3 wurde nicht getestet und ist vermutlich zu langsam). Auch für FreeDV allgemein dürfte ein Pi 4 die bessere Wahl sein. Der Bau braucht Internet (er lädt die Opus-Bibliothek) und dauert eine Weile.
 
@@ -141,23 +148,22 @@ Einstellungen in der `config.json`: `freedv_mode`, `freedv_level`, `freedv_squel
 sudo apt install git cmake build-essential autoconf automake libtool
 cd ~
 git clone https://github.com/freedv/rade_c
-cd rade_c && git checkout 9d7a950
+cd rade_c && git checkout v2.0.0
 mkdir build && cd build
 cmake -DCMAKE_BUILD_TYPE=Release ..
 make -j2
 ```
 
-(`9d7a950` ist der getestete Stand. Neuere Versionen von rade_c können die Programmnamen ändern.)
+Für `v2.0.0` ist die App gemacht. **rade_c schon früher gebaut?** Prüfen mit `~/rade_c/build/src/rade_tx_iq --help`: Steht dort `--v2`, ist nichts zu tun. Sonst: `cd ~/rade_c && git fetch --tags && git checkout v2.0.0 && cmake -S . -B build && cmake --build build -j2`.
 
-Danach die AE5900 Remote neu starten, im FreeDV-Tab **RADE V1** wählen, **Save** und **Start** drücken. Beide Stationen brauchen RADE V1.
+Danach die AE5900 Remote neu starten, im FreeDV-Tab **RADE V1** oder **RADE V2** wählen, **Save** und **Start** drücken.
 
 - Gesucht wird in `~/rade_c/build/src` und in `rade_c/build/src` im Programmordner. Anderer Ort (oder Server läuft unter einem anderen Benutzer): `"rade_path": "/voller/pfad/zu/rade_c/build/src"` in der `config.json`.
-- Test ohne Funkgerät mit einer WAV-Datei (16 kHz, mono, 16 Bit): `arecord -r 16000 -c 1 -f S16_LE -d 30 ~/test.wav`, dann im Programmordner `python3 ae_rade.py ~/test.wav` und `aplay rade_test_out.wav`.
-- Verzögerung: etwa 2 Sekunden vom Sprechen bis zum Hören (gemessen mit zwei Pi 4).
-- Nach dem Loslassen der PTT sendet RADE zuerst ein Ende-Signal, die PTT fällt deshalb etwas später (etwa 0,5 bis 1,5 s).
+- Test ohne Funkgerät mit einer WAV-Datei (16 kHz, mono, 16 Bit): `arecord -r 16000 -c 1 -f S16_LE -d 30 ~/test.wav`, dann im Programmordner `python3 ae_rade.py ~/test.wav` (für V2: `python3 ae_rade.py ~/test.wav v2`) und `aplay rade_test_out.wav`.
+- Verzögerung mit V1: etwa 2 Sekunden vom Sprechen bis zum Hören (gemessen mit zwei Pi 4).
+- Nach dem Loslassen der PTT sendet RADE zuerst ein Ende-Signal, die PTT fällt deshalb etwas später (bis etwa 1,5 s).
 - Schnauben oder ein Bart am Mikrofon können als kurze stimmenähnliche Laute ankommen: Der Codec macht aus allem „Sprache“.
-- „Silence when there is no signal“ und die CPU-Anzeige gelten nicht für RADE V1.
-- Unterstützt wird nur V1. RADE V2 wird vom FreeDV-Projekt noch entwickelt.
+- „Silence when there is no signal“ und die CPU-Anzeige gelten nicht für RADE.
 
 ## WSPR
 
