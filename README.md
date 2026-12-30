@@ -82,7 +82,7 @@ Flexible solutions provide better access. And that's exactly what this project s
 
 - Various features are demonstrated here. Rigctl and hamlib are implemented, and a Bluetooth S-meter.
 
-[![AE5900 Webinterface V2 ](https://img.youtube.com/vi/0-UP0ARVENU/0.jpg)](https://www.youtube.com/watch?v=0-UP0ARVENU)
+[![AE5900 Webinterface V2 ](https://img.youtube.com/vi/nTr5Ha4Fk_A/0.jpg)](https://www.youtube.com/watch?v=nTr5Ha4Fk_A)
 
 - A photo of the newest prototype without jack connector. All audio & control over RJ45.
 
