@@ -18,8 +18,8 @@ BASE = "https://thatcrazydcguy.github.io/AE5900_Remote_V2/"
 GITHUB = "https://github.com/ThatCrazyDcGuy/AE5900_Remote_V2"
 RAW = "https://raw.githubusercontent.com/ThatCrazyDcGuy/AE5900_Remote_V2/main/"
 YT_CHANNEL = "https://www.youtube.com/@MarioThatCrazyDcGuy"
-YT_VIDEO = "https://www.youtube.com/watch?v=0-UP0ARVENU"
-YT_THUMB = "https://img.youtube.com/vi/0-UP0ARVENU/0.jpg"
+YT_VIDEO = "https://www.youtube.com/watch?v=nTr5Ha4Fk_A"
+YT_THUMB = "https://img.youtube.com/vi/nTr5Ha4Fk_A/0.jpg"
 OGIMG = RAW + "pictures/webui_last.jpg"
 GOOGLE_VERIFY = "e5HdA0WSbvDCtP8jus-OEWLftUku1wOvwFT7ouOSsWY"   # Search Console; leer lassen = kein Tag
 

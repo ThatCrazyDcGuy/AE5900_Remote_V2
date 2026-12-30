@@ -80,7 +80,7 @@ Flexible solutions provide better access. And that's exactly what this project s
 
 > **Note:** The web interface can be open on several devices at the same time (for example a second screen). Transmit from one device at a time. If the device that holds PTT in the web interface disappears (crash, lost connection), the PTT kill switch cuts TX after 30 seconds (default, adjustable 5-45 s in Setup), even if other devices are still connected. Hamlib/Rigctl software (e.g. OpenWebRX, fldigi) next to a browser is fine.
 
-- Various features are demonstrated here. Rigctl and hamlib are implemented, and a Bluetooth S-meter.
+- A 45-minute tour of the features, mainly for those who don't know the project yet or can't use it themselves. It doesn't show everything, but a pot of coffee still helps.
 
 [![AE5900 Webinterface V2 ](https://img.youtube.com/vi/nTr5Ha4Fk_A/0.jpg)](https://www.youtube.com/watch?v=nTr5Ha4Fk_A)
 

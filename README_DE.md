@@ -109,9 +109,9 @@ Flexible Lösungen verschaffen besseren Zugang. Und genau das soll dieses Projek
 21. Eine VFO-Taste, die Funkgerät und Weboberfläche zwischen Kanalmodus und VFO umschaltet, optionale Kamera-Unterstützung für das Geräte-Menü (P4-Taste, VFO-Schrittweite, Display-Prüfung) und anklickbare Kanalnummern im HF-Wasserfall
 22. Tastenfeedback (Vibration) auf Touchgeräten, pro Gerät einstellbar
 
-Hier werden verschiedene Funktionen demonstriert. Rigctl und Hamlib sowie ein Bluetooth-S-Meter sind implementiert.
+- Rundgang durch die Funktionen (45 Minuten), vor allem für alle, die das Projekt noch nicht kennen oder nicht selbst nutzen können. Nicht alles wird gezeigt, eine Kanne Kaffee hilft trotzdem.
 
-[![AE5900 Webinterface V2 ](https://img.youtube.com/vi/0-UP0ARVENU/0.jpg)](https://www.youtube.com/watch?v=0-UP0ARVENU)
+[![AE5900 Webinterface V2 ](https://img.youtube.com/vi/nTr5Ha4Fk_A/0.jpg)](https://www.youtube.com/watch?v=nTr5Ha4Fk_A)
 
 - Ein Foto vom neusten Prototyp ohne Klinkenstecker. Audio und Steuerung über RJ45.
 
