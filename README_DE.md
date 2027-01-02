@@ -271,27 +271,18 @@ Ein guter WebSDR lässt sich einfach mit OpenWebRX, einem Raspberry Pi, einem RT
 
 ### Versionsinformationen & Änderungsübersicht
 
-Aktuell: **V-271226 RV2**. Aktualisieren immer mit `git pull`.
+Aktuell: **V-020127 WXS**. Aktualisieren immer mit `git pull`.
 
-1. Neu (optional): **FreeDV RADE V2**, digitale Sprache auf dem Albrecht AE-5900, zusätzlich zu RADE V1. Braucht `rade_c` v2.0.0: [Anleitung](DIGIMODES_INTERN_DE.md#rade-optional).
-2. Korrektur: Kein Rogerbeep, solange FreeDV oder JS8 läuft.
-3. Außerdem neu seit V-251226 RDF: FreeDV-Modus **RADE V1** (neuronale digitale Sprache). Er braucht [rade_c](https://github.com/freedv/rade_c), selbst gebaut, und einen Raspberry Pi 4 oder neuer: [Bauanleitung](DIGIMODES_INTERN_DE.md#rade-optional).
-4. Änderung: Wartendes Sende-Audio wird nach jedem Loslassen der PTT verworfen, damit sich keine Verzögerung aufbaut.
-5. Außerdem neu seit V-211226 OPT: Tastenfeedback (Vibration) auf Touchgeräten, pro Gerät im Setup & Sync einstellbar (off / short / strong; Android). Ein laufender Digimode wird mit grünem Rahmen und Punkt am Tab und einer grünen Taste „● DIGIMODES“ markiert.
-6. Korrektur: Die Tasten Start/Stop der Digimode-Tabs flackern nicht mehr, und der Passwortmanager des Browsers bietet in den Textfeldern der Digimodes keine gespeicherten Zugangsdaten mehr an. Neu: eine Webseite mit der Anleitung und allen Dokumenten.
-7. Außerdem neu seit V-141226 DFV: FreeDV (digitale Sprache) als eingebauter Digimode (700D, 700E, 700C, 1600, 800XA; braucht die Bibliothek `libcodec2`), und die Digimode-Anzeigen springen nicht mehr, wenn etwas empfangen wird.
-8. Außerdem neu seit V-131226 CLU: PSK31-Tab, das Logbuch (ADIF/CSV-Export), WSPR hinter einem Konfigurationsschalter, FT8-Hash-Rufzeichen im Klartext.
-9. Neu: die VFO-Taste im Setup & Sync (schaltet Funkgerät und Weboberfläche zwischen Kanalmodus und VFO um, erzwingt Kanal 01 oder 27,555 MHz), die P4-Zuweisung über das Geräte-Menü, VFO-Schrittweite und Display-Prüfung mit der Kamera („Display read allowed“), anklickbare Kanalnummern im HF-Wasserfall und alle 11-m-Kanäle im VFO. Zur Sicherheit geändert: Die Tasten P1-P4 werden in der Weboberfläche nicht mehr angeboten. Siehe Abschnitt „Kamera: das Geräte-Display lesen“.
-10. Neu: VFO-Rad statt S-SCAN/MW im VFO-Band (Wischen oder Mausrad; ein Rastpunkt = „VFO freq. step“; schnelles Drehen sendet die fertige Frequenz). Außerdem im VFO: 3-6 getippte Ziffern werden mit Nullen aufgefüllt (27555 ergibt 27,555 MHz). Siehe Abschnitt „VFO-Modus“. Die „VFO freq. step“ und die Schrittweite am Funkgerät müssen gleich sein.
-11. Neu: HF-Wasserfall „around the channel“ bis 400 kHz (etwa 40 Kanäle).
-12. Fehlerbehebung: Die PTT-Taste leuchtet beim Loslassen nicht mehr orange (Orange = Software-VOX sendet). Ruhigeres Aussehen, solange Tasten verarbeitet werden, und kein Flackern der Liste „WebAudio rate“ unter Android mehr.
-13. Außerdem neu seit V-201126 CTL: Fernbedienung des Funkgerät-Menüs (BACK, UP, DOWN, ENTER, MENU) unter dem Kamerabild und auf `/cam`. MENU wird 2 Sekunden gehalten; solange das Menü offen ist, sind die normalen Tasten gesperrt, und das Programm zeigt, wie oft BACK das Menü schließt. Nicht öfter BACK drücken als angezeigt (im geschlossenen Menü bedient es die EMG-Taste des Funkgeräts).
-14. Außerdem seit V-201126 CTL: Modulations-Schnellreihe FM / AM / USB / LSB als 4. Tastenreihe (beachtet Skip PA / Skip CW). Getestet ohne FW 1.12; Rückmeldungen mit FW 1.12 sind willkommen.
-15. Außerdem neu seit V-181126 CID: Sicherheit: Der PTT-Kill-Schalter beobachtet jetzt das Gerät, das gerade sendet. Verschwindet das Gerät, das PTT in der Weboberfläche hält, wird TX nach 30 Sekunden getrennt, auch wenn andere Browser oder Handys verbunden bleiben (zum Beispiel ein vergessener Rechner zu Hause). Die Weboberfläche kann auf mehreren Geräten gleichzeitig offen sein.
-16. Außerdem seit V-181126 CID: Fehlerbehebung: Kanaleingabe am Tastenfeld. Nach einer versehentlichen ersten Ziffer („0-“ im Display) beendet der erste Druck auf eine Gerätetaste (Kanal hoch/runter, Modus, A/SQ, ASQ, LOCK, MUTE, P1-P4, PTT) jetzt nur die Eingabe, am Funkgerät und in der Weboberfläche gleichermaßen; erst der nächste wirkt auf beide. Vorher lagen Weboberfläche und Funkgerät danach einen Schritt auseinander.
-17. Außerdem seit V-181126 CID: „Status correction override“: Die Checkbox „VOX - Reverse status“ entfällt (die VOX ist jetzt Software).
-18. Außerdem neu seit V-111126 ADR: Die VOX ist jetzt eine Software-Funktion (V-151126 VOX, Setup & Sync -> Radio & keys -> „VOX (software)“). Die VOX des Funkgeräts selbst wird nicht mehr benutzt. Nach dem Update startet die VOX ausgeschaltet; falls sie vorher an war, bitte im Menü des AE-5900 prüfen, dass die VOX des Funkgeräts aus ist.
-19. Außerdem neu seit V-111126 ADR (V-141126 TRS): der optionale T/R-Umschalter, der einen SDR an der gleichen Antenne beim Senden erdet, siehe [TRSWITCH_DE.md](TRSWITCH_DE.md).
+Gewitter- und Sturmanzeige.
+
+1. Neu: Unter dem S-Meter zwei Anzeigen mit je drei Balken (grün / gelb / rot) für **Gewitter** (TS) und **Wind** (WS), Vorhersage für die nächsten 6 Stunden (neue Datei `ae_weather.py`). Locator unter Setup & Sync eintragen (leer = FT8-Locator), am besten 6-stellig. Ohne Locator erscheint nichts; pro Gerät abschaltbar.
+2. Gewitter: rot = in den nächsten 2 Stunden vorhergesagt, gelb = in 3 bis 6 Stunden oder gewitteranfällige Luft. Wind: gelb ab 50 km/h, rot ab 75 km/h Böen. Leere Balken = keine Daten.
+3. **Keine Blitzortung** und kein Ersatz für den Blitzschutz. Wetterdaten von [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0, gratis nur nicht-kommerziell); der Server braucht dafür Internet und übermittelt die Koordinaten des Locators an Open-Meteo.
+
+Sperrliste für den Suchlauf.
+
+1. Neu: Setup & Sync → **Scan does not stop on CH**. Auf den eingetragenen Kanälen (z. B. `13, 14`) hält S-SCAN bei einem Signal nicht an, sondern sucht weiter. Gedacht für Dauerträger, etwa um 27,120 MHz. Die Kanäle werden weiterhin kurz durchlaufen; Multi-Watch ist nicht betroffen. Leeres Feld = wie bisher.
+2. Doku: Tipp zu Mikrofon und Umgebung bei RADE.
 
 Die vollständige Historie steht in der [Änderungsübersicht](CHANGELOG_DE.md).
 
