@@ -6,7 +6,22 @@ Aktualisieren immer mit `git pull`, danach das Programm neu starten.
 
 Hinweis: Einige Versionsbezeichnungen in älteren Einträgen wurden korrigiert (der Datumsteil ist TTMMJJ).
 
-### V-271226 RV2 (aktuell)
+### V-020127 WXS (aktuell)
+
+Gewitter- und Sturmanzeige.
+
+1. Neu: Unter dem S-Meter zwei Anzeigen mit je drei Balken (grün / gelb / rot) für **Gewitter** (TS) und **Wind** (WS), Vorhersage für die nächsten 6 Stunden (neue Datei `ae_weather.py`). Locator unter Setup & Sync eintragen (leer = FT8-Locator), am besten 6-stellig. Ohne Locator erscheint nichts; pro Gerät abschaltbar.
+2. Gewitter: rot = in den nächsten 2 Stunden vorhergesagt, gelb = in 3 bis 6 Stunden oder gewitteranfällige Luft. Wind: gelb ab 50 km/h, rot ab 75 km/h Böen. Leere Balken = keine Daten.
+3. **Keine Blitzortung** und kein Ersatz für den Blitzschutz. Wetterdaten von [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0, gratis nur nicht-kommerziell); der Server braucht dafür Internet und übermittelt die Koordinaten des Locators an Open-Meteo.
+
+### V-020127 SSL
+
+Sperrliste für den Suchlauf.
+
+1. Neu: Setup & Sync → **Scan does not stop on CH**. Auf den eingetragenen Kanälen (z. B. `13, 14`) hält S-SCAN bei einem Signal nicht an, sondern sucht weiter. Gedacht für Dauerträger, etwa um 27,120 MHz. Die Kanäle werden weiterhin kurz durchlaufen; Multi-Watch ist nicht betroffen. Leeres Feld = wie bisher.
+2. Doku: Tipp zu Mikrofon und Umgebung bei RADE.
+
+### V-271226 RV2
 
 RADE V2, und kein Rogerbeep bei Digimodes.
 

@@ -16,7 +16,20 @@
 <p>English: <a href="../en/changelog.html">CHANGELOG.md</a> · Zurück zur <a href="readme.html">README_DE</a></p>
 <p>Aktualisieren immer mit <code>git pull</code>, danach das Programm neu starten.</p>
 <p>Hinweis: Einige Versionsbezeichnungen in älteren Einträgen wurden korrigiert (der Datumsteil ist TTMMJJ).</p>
-<h3 id="v-271226-rv2-aktuell">V-271226 RV2 (aktuell)</h3>
+<h3 id="v-020127-wxs-aktuell">V-020127 WXS (aktuell)</h3>
+<p>Gewitter- und Sturmanzeige.</p>
+<ol>
+<li>Neu: Unter dem S-Meter zwei Anzeigen mit je drei Balken (grün / gelb / rot) für <strong>Gewitter</strong> (TS) und <strong>Wind</strong> (WS), Vorhersage für die nächsten 6 Stunden (neue Datei <code>ae_weather.py</code>). Locator unter Setup &amp; Sync eintragen (leer = FT8-Locator), am besten 6-stellig. Ohne Locator erscheint nichts; pro Gerät abschaltbar.</li>
+<li>Gewitter: rot = in den nächsten 2 Stunden vorhergesagt, gelb = in 3 bis 6 Stunden oder gewitteranfällige Luft. Wind: gelb ab 50 km/h, rot ab 75 km/h Böen. Leere Balken = keine Daten.</li>
+<li><strong>Keine Blitzortung</strong> und kein Ersatz für den Blitzschutz. Wetterdaten von <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0, gratis nur nicht-kommerziell); der Server braucht dafür Internet und übermittelt die Koordinaten des Locators an Open-Meteo.</li>
+</ol>
+<h3 id="v-020127-ssl">V-020127 SSL</h3>
+<p>Sperrliste für den Suchlauf.</p>
+<ol>
+<li>Neu: Setup &amp; Sync → <strong>Scan does not stop on CH</strong>. Auf den eingetragenen Kanälen (z. B. <code>13, 14</code>) hält S-SCAN bei einem Signal nicht an, sondern sucht weiter. Gedacht für Dauerträger, etwa um 27,120 MHz. Die Kanäle werden weiterhin kurz durchlaufen; Multi-Watch ist nicht betroffen. Leeres Feld = wie bisher.</li>
+<li>Doku: Tipp zu Mikrofon und Umgebung bei RADE.</li>
+</ol>
+<h3 id="v-271226-rv2">V-271226 RV2</h3>
 <p>RADE V2, und kein Rogerbeep bei Digimodes.</p>
 <ol>
 <li>Neu (optional): FreeDV-Modus <strong>RADE V2</strong> auf dem Albrecht AE-5900, zusätzlich zu RADE V1. Er ist schmaler (etwa 820 Hz) und empfängt laut FreeDV-Projekt etwa 2 dB schwächere Signale. Er braucht <code>rade_c</code> v2.0.0 oder neuer: siehe <a href="digimodes-intern.html#rade-optional">DIGIMODES_INTERN_DE.md</a>. V1 und V2 verstehen sich nicht.</li>

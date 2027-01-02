@@ -20,6 +20,10 @@ except ImportError as _e:
     _sys.exit(1)
 from flask import Flask, render_template, request, jsonify, send_from_directory, Response
 import re
+try:
+    import ae_weather
+except ImportError:
+    ae_weather = None
 from flask_socketio import SocketIO, emit
 import serial
 import serial.tools.list_ports
@@ -525,7 +529,7 @@ class RadioInterface:
         default = {
             "ptt_timeout": 300, "conn_timeout": 30, "last_ch": 1, "last_mode": 2, "skip_pa": False, "skip_cw": False,
             "p1_label": "(/)", "p2_label": "(/)", "p3_label": "(/)", "p4_label": "(/)",
-            "scan_speed": 0.5, "fft_rx_gain": 25000, "fft_tx_gain": 55000, "fft_rx_gate": 40000,
+            "scan_speed": 0.5, "scan_ignore": "", "wx_grid": "", "fft_rx_gain": 25000, "fft_tx_gain": 55000, "fft_rx_gate": 40000,
             "vox_enabled": False, "mute_enabled": False, "asq_enabled": False, "asq_memory": False,
             "clar_step": "STEP", "clar_offsets": {str(ch).zfill(2): 0 for ch in range(1, 41)},
             "ptt_hotkey": "F6", "current_beep": "None", "roger_beep_enabled": True, "max_sq_steps": 80, 
@@ -1133,6 +1137,11 @@ class RadioInterface:
             time.sleep(0.08)
             self.ser.write(bytes.fromhex(hex_release))
 
+    def scan_ignores_signal(self, ch):
+        # Sperrliste: auf diesen Kanaelen haelt S-SCAN nicht an (z.B. Dauertraeger auf 27,120 MHz).
+        # Erlaubt ist jede Trennung: "13, 14" / "13 14" / "13;14"
+        return ch in {int(c) for c in re.findall(r"[0-9]+", str(self.config.get("scan_ignore", "")))}
+
     def sw_scan_loop(self):
         print("Software-Scan gestartet.")
         # NEU: statt blockierend "solange Signal da ist" zu warten und beim Verschwinden sofort
@@ -1146,7 +1155,7 @@ class RadioInterface:
             if self.is_tx:
                 self.sw_scan_active = False
                 break
-            if self.is_rx:
+            if self.is_rx and not self.scan_ignores_signal(self.current_ch):
                 last_signal_time = time.time()
                 time.sleep(0.2)
                 continue
@@ -3962,6 +3971,7 @@ def api_cmd(cmd):
                 if val == "None" or val in list_beeps(): radio.config["current_beep"] = val
             elif "PTTHOTKEY" in cmd: radio.config["ptt_hotkey"] = val
             elif "MW_LABEL" in cmd: radio.config["mw_label"] = val
+            elif cmd == "SET_SCANIGNORE": radio.config["scan_ignore"] = val[:120]
             elif "SKIP" in cmd: 
                 key_name = "skip_pa" if "PA" in cmd else "skip_cw"
                 radio.config[key_name] = (val.lower() == 'true')
@@ -4246,6 +4256,23 @@ def digi_check():
 def api_digi_check():
     return jsonify(digi_check())
 
+
+@app.route('/api/weather')
+def api_weather():
+    """Gewitter/Sturm fuer den Locator (eigenes Feld, sonst der FT8-Locator)."""
+    if ae_weather is None:
+        return jsonify({"configured": False})
+    return jsonify(ae_weather.status(radio.config.get("wx_grid") or radio.config.get("ft8_grid", "")))
+
+@app.route('/api/weather/setgrid')
+def api_weather_setgrid():
+    raw = request.args.get("grid", "").strip()
+    grid = ae_weather.clean_grid(raw) if ae_weather else ""
+    if raw and not grid:
+        return jsonify({"ok": False, "note": "Not a locator, e.g. JN47PL."})
+    radio.config["wx_grid"] = grid
+    radio.save_config()
+    return jsonify({"ok": True, "note": "Saved."})
 
 @app.route('/api/digi/active')
 def api_digi_active():
@@ -5509,7 +5536,7 @@ except ImportError as _e:
     print("[LOG] ae_logbook.py fehlt (%s): Logbuch nicht verfuegbar. Bitte ALLE Dateien aktualisieren." % _e)
 
 LOGBOOK = {"book": None}
-APP_VERSION_LABEL = "V-211226 OPT"
+APP_VERSION_LABEL = "V-020127 WXS"
 
 def logbook():
     if ae_logbook is None:

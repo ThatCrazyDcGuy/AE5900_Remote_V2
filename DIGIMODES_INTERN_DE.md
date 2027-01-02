@@ -142,6 +142,8 @@ Einstellungen in der `config.json`: `freedv_mode`, `freedv_level`, `freedv_squel
 
 Die Angaben zu V2 stammen vom FreeDV-Projekt ([Ankündigung](https://freedv.org/rade-v2-release/)). **V1 und V2 verstehen sich nicht**: Beide Stationen müssen dasselbe wählen.
 
+**Tipp:** RADE klingt am besten mit einem guten Mikrofon in ruhiger Umgebung.
+
 **Voraussetzung:** Raspberry Pi 4 oder neuer (ein Pi 3 wurde nicht getestet und ist vermutlich zu langsam). Auch für FreeDV allgemein dürfte ein Pi 4 die bessere Wahl sein. Der Bau braucht Internet (er lädt die Opus-Bibliothek) und dauert eine Weile.
 
 ```bash

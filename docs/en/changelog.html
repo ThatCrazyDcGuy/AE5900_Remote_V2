@@ -16,7 +16,20 @@
 <p>Deutsch: <a href="../de/changelog.html">CHANGELOG_DE.md</a> · Back to the <a href="readme.html">README</a></p>
 <p>Always update with <code>git pull</code>, then restart the program.</p>
 <p>Note: some version labels in older entries were corrected (the date part is DDMMYY).</p>
-<h3 id="v-271226-rv2-current">V-271226 RV2 (current)</h3>
+<h3 id="v-020127-wxs-current">V-020127 WXS (current)</h3>
+<p>Thunderstorm and wind indicator.</p>
+<ol>
+<li>New: two indicators with three bars each (green / yellow / red) below the S-meter for <strong>thunderstorm</strong> (TS) and <strong>wind</strong> (WS), forecast for the next 6 hours (new file <code>ae_weather.py</code>). Enter your locator in Setup &amp; Sync (empty = FT8 locator), 6 characters are best. Without a locator nothing is shown; can be switched off per device.</li>
+<li>Thunderstorm: red = forecast within 2 hours, yellow = in 3 to 6 hours or unstable air. Wind: yellow from 50 km/h, red from 75 km/h gusts. Empty bars = no data.</li>
+<li><strong>Not a lightning detector</strong> and no substitute for lightning protection. Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0, free for non-commercial use only); the server needs internet access and sends the coordinates of the locator to Open-Meteo.</li>
+</ol>
+<h3 id="v-020127-ssl">V-020127 SSL</h3>
+<p>Ignore list for the scan.</p>
+<ol>
+<li>New: Setup &amp; Sync → <strong>Scan does not stop on CH</strong>. On the listed channels (e.g. <code>13, 14</code>) S-SCAN does not halt on a signal and keeps searching. Meant for permanent carriers, for example around 27.120 MHz. The channels are still stepped through briefly; Multi-Watch is not affected. Empty field = as before.</li>
+<li>Docs: tip about microphone and surroundings for RADE.</li>
+</ol>
+<h3 id="v-271226-rv2">V-271226 RV2</h3>
 <p>RADE V2, and no roger beep with digimodes.</p>
 <ol>
 <li>New (optional): FreeDV mode <strong>RADE V2</strong> on the Albrecht AE-5900, next to RADE V1. It is narrower (about 820 Hz) and, according to the FreeDV project, copies about 2 dB weaker signals. It needs <code>rade_c</code> v2.0.0 or newer: see <a href="digimodes-intern.html#rade-optional">DIGIMODES_INTERN.md</a>. V1 and V2 do not understand each other.</li>

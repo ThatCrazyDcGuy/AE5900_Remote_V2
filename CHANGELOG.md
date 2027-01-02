@@ -6,7 +6,22 @@ Always update with `git pull`, then restart the program.
 
 Note: some version labels in older entries were corrected (the date part is DDMMYY).
 
-### V-271226 RV2 (current)
+### V-020127 WXS (current)
+
+Thunderstorm and wind indicator.
+
+1. New: two indicators with three bars each (green / yellow / red) below the S-meter for **thunderstorm** (TS) and **wind** (WS), forecast for the next 6 hours (new file `ae_weather.py`). Enter your locator in Setup & Sync (empty = FT8 locator), 6 characters are best. Without a locator nothing is shown; can be switched off per device.
+2. Thunderstorm: red = forecast within 2 hours, yellow = in 3 to 6 hours or unstable air. Wind: yellow from 50 km/h, red from 75 km/h gusts. Empty bars = no data.
+3. **Not a lightning detector** and no substitute for lightning protection. Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0, free for non-commercial use only); the server needs internet access and sends the coordinates of the locator to Open-Meteo.
+
+### V-020127 SSL
+
+Ignore list for the scan.
+
+1. New: Setup & Sync → **Scan does not stop on CH**. On the listed channels (e.g. `13, 14`) S-SCAN does not halt on a signal and keeps searching. Meant for permanent carriers, for example around 27.120 MHz. The channels are still stepped through briefly; Multi-Watch is not affected. Empty field = as before.
+2. Docs: tip about microphone and surroundings for RADE.
+
+### V-271226 RV2
 
 RADE V2, and no roger beep with digimodes.
 

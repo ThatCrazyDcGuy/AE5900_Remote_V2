@@ -97,6 +97,18 @@
         }
         .s-segment.active-cyan { background: #00ffff; box-shadow: 0 0 3px #00ffff77; }
         .s-segment.active-red { background: #ff4400; box-shadow: 0 0 3px #ff440077; }
+        /* Gewitter-/Sturmanzeige unter dem S-Meter (nur mit Locator und wenn auf diesem Geraet eingeschaltet) */
+        #wxRow { display: none; position: absolute; bottom: 5px; left: 85px; right: 110px; z-index: 3; gap: 10px; font-size: 0.62em; color: #00ccff; line-height: 1; cursor: help; }
+        .display.wx-on #wxRow { display: flex; }
+        .display.wx-on { padding-bottom: 34px !important; }
+        .display.wx-on .s-meter-container { bottom: 20px; }
+        @media (max-width: 420px) { #wxRow { left: 70px; right: 104px; gap: 5px; } }
+        .wx-item { flex: 1; display: flex; align-items: center; gap: 4px; }
+        .wx-bars { flex: 1; min-width: 20px; display: flex; gap: 1px; padding: 1px; height: 6px; background: #111; border: 1px solid #333; }
+        .wx-bars i { flex: 1; background: #222; }
+        .wx-bars[data-level="1"] i:nth-child(1), .wx-bars[data-level="2"] i:nth-child(1), .wx-bars[data-level="3"] i:nth-child(1) { background: #00cc44; }
+        .wx-bars[data-level="2"] i:nth-child(2), .wx-bars[data-level="3"] i:nth-child(2) { background: #ffcc00; }
+        .wx-bars[data-level="3"] i:nth-child(3) { background: #ff2200; box-shadow: 0 0 3px #ff220099; }
         #audioVisualizer { 
             position: absolute; 
             top: 0; left: 0; 
@@ -375,6 +387,7 @@
                 flex-direction: column;
                 justify-content: center;
             }
+        .display.wx-on { height: 236px; }
         .s-meter-labels {
             display: grid !important;
             grid-template-columns: repeat(15, 1fr) !important; 
@@ -686,6 +699,11 @@ if (authLocked) {
             </div>
         </div>
 
+        <div id="wxRow">
+            <div class="wx-item"><span>TS</span><div class="wx-bars" id="wxThunder"><i></i><i></i><i></i></div></div>
+            <div class="wx-item"><span>WS</span><div class="wx-bars" id="wxStorm"><i></i><i></i><i></i></div></div>
+        </div>
+
         <div id="sqDisplayLabel" class="hud-badge" style="position: absolute; bottom: 5px; left: 10px; font-size: 0.9em; color: #0f0;">SQ: 0%</div>
     </div>
 
@@ -791,6 +809,7 @@ if (authLocked) {
             <label><input type="checkbox" onchange="fetch('/api/cmd/SET_SKIP_CW?val=' + this.checked)" {% if config.skip_cw %}checked{% endif %}> CW</label>
         </p>
         <p>Multi-Watch-CH ( 09,19,28): <input type="text" value="{{ config.mw_label if config.mw_label else '09,19' }}" onchange="fetch('/api/cmd/SET_MW_LABEL?val=' + encodeURIComponent(this.value))" style="width:100px;"></p>
+        <p>Scan does not stop on CH: <input type="text" value="{{ config.scan_ignore or '' }}" placeholder="e.g. 13, 14" maxlength="120" onchange="fetch('/api/cmd/SET_SCANIGNORE?val=' + encodeURIComponent(this.value))" style="width:100px;" title="S-SCAN ignores signals on these channels and moves on (e.g. a permanent carrier). Multi-Watch is not affected."></p>
 
         <p>Modular keys in the 4th row: 
                <select id="pBlockSelect" onchange="pSet(this.value)" style="background: #333; color: white; border: 1px solid #555; padding: 3px; border-radius: 3px;">
@@ -906,6 +925,10 @@ if (authLocked) {
         </p>
         <p>Keyboard shortcuts on this device (U/D channel, M mode, A ASQ, S scan, hold S scroll): <input type="checkbox" id="kbdShortcutsToggle" onchange="setKbdShortcuts(this.checked)" title="Off by default. Can also be switched on once with the address ?keys=1 (off again with ?keys=0)."></p>
         <p>Key feedback on this device (vibration when a button is pressed): <select id="hapticSel" onchange="setHaptic(this.value)" title="Per device and browser. Works on Android (Chrome, Firefox). Apple browsers (iPhone/iPad) do not allow web pages to vibrate."><option value="0">off</option><option value="1">short</option><option value="2">strong</option></select> <span id="hapticNote" class="digi-note"></span></p>
+        <p>Thunderstorm / wind bars on this device: <input type="checkbox" id="wxToggle" onchange="setWx(this.checked)">
+            &nbsp; Locator: <input type="text" id="wxGrid" maxlength="6" autocomplete="off" data-1p-ignore data-lpignore="true" value="{{ config.wx_grid or '' }}" placeholder="{{ config.ft8_grid or 'JN47PL' }}" style="width:80px; text-transform:uppercase;" onchange="saveWxGrid(this.value)">
+            <span id="wxNote" class="digi-note"></span><br>
+            <span style="font-size:0.8em; color:#888;">Forecast for the next 6 hours, not a lightning detector. Empty locator = the FT8 locator. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:#00ccff;">Open-Meteo.com</a> (CC BY 4.0).</span></p>
 
         <div id="svoxBox" style="border-left: 2px solid #ff8800; padding-left: 10px; margin: 14px 0 6px 0;">
             <p style="color: #ff8800; font-weight: bold; margin-bottom: 5px;">VOX (software: the microphone triggers PTT)</p>
@@ -2255,7 +2278,7 @@ if (authLocked) {
             socket.on('connect', () => {
                 console.log("Socket.IO verbunden via: " + socket.io.engine.transport.name);
                 const vInd = document.getElementById('versionIndicator');
-                if (vInd) vInd.textContent = "V-271226 RV2";
+                if (vInd) vInd.textContent = "V-020127 WXS";
                 wfJoined = false; if (typeof wfSync === 'function') wfSync();   // nach (Neu-)Verbindung wieder anmelden
             });
 
@@ -2763,6 +2786,32 @@ if (authLocked) {
     function setKbdShortcuts(on) { try { if (on) localStorage.setItem('ae5900_keys', '1'); else localStorage.removeItem('ae5900_keys'); } catch (err) {} }
     // Tasten-Feedback (Vibration) pro Geraet: aus / kurz / kraeftig. Nur wo der Browser navigator.vibrate erlaubt (Android; iOS nicht).
     function hapticLevel() { try { return parseInt(localStorage.getItem('ae5900_haptic') || '0', 10) || 0; } catch (err) { return 0; } }
+    // Gewitter-/Sturmanzeige: pro Geraet abschaltbar; der Server holt und puffert die Vorhersage.
+    function wxEnabled() { try { return localStorage.getItem('ae5900_wx') !== '0'; } catch (e) { return true; } }
+    function wxPoll() {
+        const box = document.querySelector('.display'); if (!box) return;
+        if (!wxEnabled()) { box.classList.remove('wx-on'); return; }
+        fetch('/api/weather').then(r => r.json()).then(d => {
+            box.classList.toggle('wx-on', !!d.configured && wxEnabled());
+            if (!d.configured) return;
+            document.getElementById('wxThunder').dataset.level = d.valid ? d.thunder : 0;
+            document.getElementById('wxStorm').dataset.level = d.valid ? d.storm : 0;
+            document.getElementById('wxRow').title = (d.valid ? d.grid + ', next 6 h: gusts up to ' + d.gust + ' km/h' : d.grid + ': no weather data') + ' | forecast, not a lightning detector | Open-Meteo.com';
+        }).catch(() => {
+            document.getElementById('wxThunder').dataset.level = 0; document.getElementById('wxStorm').dataset.level = 0;
+        });
+    }
+    function setWx(on) { try { localStorage.setItem('ae5900_wx', on ? '1' : '0'); } catch (e) {} wxPoll(); }
+    function saveWxGrid(v) {
+        fetch('/api/weather/setgrid?grid=' + encodeURIComponent(v)).then(r => r.json()).then(d => {
+            document.getElementById('wxNote').textContent = d.note; wxPoll();
+        });
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+        const c = document.getElementById('wxToggle'); if (c) c.checked = wxEnabled();
+        wxPoll(); setInterval(wxPoll, 60000);
+    });
+
     function setHaptic(v) {
         v = parseInt(v, 10) || 0;
         try { if (v) localStorage.setItem('ae5900_haptic', String(v)); else localStorage.removeItem('ae5900_haptic'); } catch (err) {}
