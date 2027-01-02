@@ -265,27 +265,18 @@ Check out OpenwebrxPlus: https://luarvique.github.io/ppa/ RTL-SDR Blog v4: https
 
 ### Version Info & Changelog
 
-Current version: **V-271226 RV2**. Always update using `git pull`.
+Current version: **V-020127 WXS**. Always update using `git pull`.
 
-1. New (optional): **FreeDV RADE V2** digital voice on the Albrecht AE-5900, next to RADE V1. Needs `rade_c` v2.0.0: [instructions](DIGIMODES_INTERN.md#rade-optional).
-2. Fix: no roger beep while FreeDV or JS8 is running.
-3. Also new since V-251226 RDF: FreeDV mode **RADE V1** (neural digital voice). It needs [rade_c](https://github.com/freedv/rade_c), built by yourself, and a Raspberry Pi 4 or newer: [build instructions](DIGIMODES_INTERN.md#rade-optional).
-4. Change: waiting transmit audio is discarded after every PTT release, so that no delay builds up.
-5. Also new since V-211226 OPT: key feedback (vibration) on touch devices, switchable per device in Setup & Sync (off / short / strong; Android). A running digimode is marked with a green frame and dot on its tab and a green "● DIGIMODES" button.
-6. Fix: the Start/Stop keys of the digimode tabs no longer flicker, and the browser password manager no longer offers saved logins in the digimode text fields. New: a website with the manual and all documents.
-7. Also new since V-141226 DFV: FreeDV (digital voice) as a built-in digimode (700D, 700E, 700C, 1600, 800XA; needs the library `libcodec2`), and the digimode displays no longer jump when something is received.
-8. Also new since V-131226 CLU: PSK31 tab, the Logbook (ADIF/CSV export), WSPR hidden behind a config switch, FT8 hash call signs in plain text.
-9. New: the VFO key in Setup & Sync (switches radio and web interface between channel mode and VFO, forces channel 01 or 27.555 MHz), the P4 key assignment through the radio menu, VFO step and display check with the camera ("Display read allowed"), clickable channel numbers in the RF waterfall and all 11 m channels in VFO. Changed for safety: the P1-P4 keys are no longer offered in the web interface. See the section "Camera: reading the radio display".
-10. New: VFO wheel instead of S-SCAN/MW in the VFO band (swipe or mouse wheel; one notch = "VFO freq. step"; fast turning sends the finished frequency). Also in VFO: 3-6 typed digits are filled with zeros (27555 gives 27.555 MHz). See the section "VFO mode". The "VFO freq. step" and the step on the radio must be the same.
-11. New: RF waterfall "around the channel" up to 400 kHz (about 40 channels).
-12. Fix: the PTT key no longer lights up orange when released (orange = software VOX transmits). Calmer look while keys are processed, and no more flickering of the "WebAudio rate" list on Android.
-13. Also new since V-201126 CTL: remote control of the radio menu (BACK, UP, DOWN, ENTER, MENU) under the camera picture and on `/cam`. MENU is held for 2 seconds; while the menu is open the normal keys are locked, and the program shows how many BACK presses close the menu. Do not press BACK more often than shown (in the closed menu it operates the EMG key of the radio).
-14. Also since V-201126 CTL: modulation quick row FM / AM / USB / LSB as 4th key row (respects Skip PA / Skip CW). Tested without FW 1.12; feedback with FW 1.12 is welcome.
-15. Also new since V-181126 CID: Security: the PTT kill switch now watches the device that is transmitting. If the device that holds PTT in the web interface disappears, TX is cut after 30 seconds, even if other browsers or phones stay connected (for example a forgotten computer at home). The web interface can be open on several devices at the same time.
-16. Also since V-181126 CID: fix: keypad channel entry. After a mistaken first digit ("0-" on the display) the first press of a device key (channel up/down, mode, A/SQ, ASQ, LOCK, MUTE, P1-P4, PTT) now only ends the input, on the radio and in the web interface alike; the next press acts on both. Before, the web interface and the radio ended up one step apart.
-17. Also since V-181126 CID: "Status correction override": the checkbox "VOX - Reverse status" is gone (the VOX is software now).
-18. Also new since V-111126 ADR: the VOX is now a software function (V-151126 VOX, Setup & Sync -> Radio & keys -> "VOX (software)"). The VOX of the radio itself is not used any more. After the update the VOX starts switched off; if it was on before, check in the AE-5900 menu that the VOX of the radio is off.
-19. Also new since V-111126 ADR (V-141126 TRS): the optional T/R switch that grounds an SDR on the same antenna while transmitting, see [TRSWITCH.md](TRSWITCH.md).
+Thunderstorm and wind indicator.
+
+1. New: two indicators with three bars each (green / yellow / red) below the S-meter for **thunderstorm** (TS) and **wind** (WS), forecast for the next 6 hours (new file `ae_weather.py`). Enter your locator in Setup & Sync (empty = FT8 locator), 6 characters are best. Without a locator nothing is shown; can be switched off per device.
+2. Thunderstorm: red = forecast within 2 hours, yellow = in 3 to 6 hours or unstable air. Wind: yellow from 50 km/h, red from 75 km/h gusts. Empty bars = no data.
+3. **Not a lightning detector** and no substitute for lightning protection. Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0, free for non-commercial use only); the server needs internet access and sends the coordinates of the locator to Open-Meteo.
+
+Ignore list for the scan.
+
+1. New: Setup & Sync → **Scan does not stop on CH**. On the listed channels (e.g. `13, 14`) S-SCAN does not halt on a signal and keeps searching. Meant for permanent carriers, for example around 27.120 MHz. The channels are still stepped through briefly; Multi-Watch is not affected. Empty field = as before.
+2. Docs: tip about microphone and surroundings for RADE.
 
 The complete history is in the [CHANGELOG](CHANGELOG.md).
 
